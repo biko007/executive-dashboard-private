@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/dashboard/css/assets.css">
 <link rel="stylesheet" href="/dashboard/css/entity-tile.css">
 <link rel="stylesheet" href="/dashboard/css/wiki.css">
+<link rel="stylesheet" href="/dashboard/css/system.css">
 <link rel="stylesheet" href="/dashboard/css/datenstand.css">
 <link rel="stylesheet" href="/dashboard/css/tagesuebersicht.css">
 <link rel="stylesheet" href="/dashboard/css/instagram-material.css">
@@ -820,6 +821,7 @@ pre, code { overflow-wrap: anywhere; }
 <script defer src="/dashboard/js/miet-ampel.js"></script>
 <script defer src="/dashboard/js/banking-connect.js"></script>
 <script defer src="/dashboard/js/wiki.js"></script>
+<script defer src="/dashboard/js/system.js"></script>
 <script defer src="/dashboard/js/reise-ableitung.js"></script>
 <script defer src="/dashboard/js/reise-ansicht.js"></script>
 <script defer src="/dashboard/vendor/alpine.csp.min.js"></script>
@@ -996,6 +998,7 @@ const DASHBOARD_TABS = [
   { id: 'wiki',       label: 'Wiki',            icon: 'book-open' },
   { id: 'agents',     label: 'Automatisierung', kurz: 'Automatik', icon: 'refresh-cw' },
   { id: 'status',     label: 'Status',          icon: 'plug' },
+  { id: 'system',     label: 'System',          icon: 'info' },
 ];
 const DASHBOARD_TAB_IDS = DASHBOARD_TABS.map(t => t.id);
 
@@ -1071,7 +1074,7 @@ function showTab(tab, opt) {
   if (typeof closeDrawer === 'function') closeDrawer();
   closeModal();
   document.getElementById('content').innerHTML = '<div class="spinner">Laden…</div>';
-  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus })[tab]();
+  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus, system: loadSystem })[tab]();
 }
 
 /* Holt die aktive Schaltflaeche in den sichtbaren Teil der scrollenden

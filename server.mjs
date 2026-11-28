@@ -12,6 +12,7 @@ import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import SunCalc from 'suncalc';
 import { kalenderHolen, standLesen, standSchreiben } from './kalender-abruf.mjs';
+import { ladeHandbuch } from './handbuch.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.HOME || '/root';
@@ -3230,6 +3231,16 @@ function safeWikiFilename(name) {
 }
 
 // JSON-Routen: Liste, Suche, Kategorien, Kennzahlen, Revisionen
+// Systemhandbuch (Tab „System", Owner-Auftrag 28.11.2026): nur lesen, Quelle
+// executive-agent/docs/SYSTEMHANDBUCH.md, gerendert und saniert in handbuch.mjs.
+app.get('/api/system/handbuch', requireSession, (req, res) => {
+  try {
+    res.json(ladeHandbuch());
+  } catch (e) {
+    res.status(500).json({ error: 'Systemhandbuch nicht lesbar', detail: String(e?.code || e?.message || e).slice(0, 80) });
+  }
+});
+
 app.get('/api/wiki/pages', requireSession, proxyToCore);
 
 // Morgen- und Abendbriefing (26.10.2026): nur lesend, Daten aus dem Core.
