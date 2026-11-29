@@ -218,3 +218,54 @@ test('ohne Darlehen keine Zeile Verbindlichkeiten', () => {
   k.accounts = k.accounts.filter(a => a.accountType !== 'darlehen');
   assert.equal(k.verbindlichkeitZeilen().length, 0);
 });
+
+/* Kontoinhaber je Bank (Owner-Auftrag 29.11.2026 19:36) */
+function ladeInhaber() {
+  const kontext = { ENDPOINT_MAP: {}, console, approvalMutation: async () => ({}), document: { addEventListener: () => {} },
+    Alpine: { data: () => {}, store: () => ({}) }, window: {}, setTimeout, clearTimeout };
+  vm.createContext(kontext);
+  const code = readFileSync(new URL('../public/js/banking-connect.js', import.meta.url), 'utf8');
+  vm.runInContext(code + '\n;globalThis.__f = { bankingNachInhaber, bankingInhaberGruppe };', kontext);
+  return kontext.__f;
+}
+
+test('Inhaber: Gesellschaften alphabetisch, dann privat, Immobilien, offen; Darlehen am Ende, nicht in der Zwischensumme', () => {
+  const { bankingNachInhaber } = ladeInhaber();
+  const k = (id, ownerName, displayName, bal, accountType) => ({ id, ownerName, displayName, currentBalance: bal, currency: 'EUR', accountType, status: 'active' });
+  const g = bankingNachInhaber([
+    k(1, 'La Perla GmbH', 'Darlehen …4413', -620444.85, 'darlehen'),
+    k(2, 'Jürgen Bickel', 'Immobilien Bickel — Mietkonto', 83122.19),
+    k(3, 'La Perla GmbH', 'La Perla GmbH — Geschäftsgiro', 11213.34),
+    k(4, null, 'Stromkonto MG24 (…8621)', 1612.61),
+    k(5, 'Sängerheim Holding GmbH', 'Sängerheim', 17173.71),
+    k(6, 'bikolino GmbH', 'bikolino', 3944.49),
+    k(7, 'Jürgen Bickel (zahlt)', 'Kreditkarte …6411 (Claudia, zahlt Owner)', -705.74),
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(g.map(x => x.inhaber))), ['bikolino GmbH', 'La Perla GmbH', 'Sängerheim Holding GmbH', 'Jürgen Bickel privat', 'Jürgen Bickel – Immobilien', 'Zuordnung offen']);
+  const lp = g.find(x => x.inhaber === 'La Perla GmbH');
+  assert.deepEqual(JSON.parse(JSON.stringify(lp.konten.map(a => a.id))), [3, 1]);
+  assert.match(lp.summeText, /11\.213,34/);
+  assert.doesNotMatch(lp.summeText, /620/);
+  assert.match(lp.darlehenText, /-620\.444,85/);
+  assert.deepEqual(JSON.parse(JSON.stringify(g.find(x => x.inhaber === 'Jürgen Bickel privat').konten.map(a => a.id))), [7]);
+});
+
+test('Inhaber wird nie aus der Bezeichnung geraten: leerer Inhaber = Zuordnung offen', () => {
+  const { bankingInhaberGruppe } = ladeInhaber();
+  assert.equal(bankingInhaberGruppe({ ownerName: '', displayName: 'Immobilien Bickel — Mietkonto' }), 'Zuordnung offen');
+  assert.equal(bankingInhaberGruppe({ ownerName: null, displayName: 'bikolino GmbH (…4305)' }), 'Zuordnung offen');
+});
+
+test('Inhaber in Bank-Schreibweise: Jürgen-Varianten → privat, Firmen ohne Groß-/Kleinschreibung zusammen', () => {
+  const { bankingNachInhaber, bankingInhaberGruppe } = ladeInhaber();
+  assert.equal(bankingInhaberGruppe({ ownerName: 'BICKEL, JUERGEN', displayName: 'Giro' }), 'Jürgen Bickel privat');
+  assert.equal(bankingInhaberGruppe({ ownerName: 'Herrn Jürgen Bickel', displayName: 'Stromkonto N24' }), 'Jürgen Bickel – Immobilien');
+  assert.equal(bankingInhaberGruppe({ ownerName: 'Claudia Link / Jürgen Bickel', displayName: 'Karte' }), 'Claudia Link / Jürgen Bickel');
+  const g = bankingNachInhaber([
+    { id: 1, ownerName: 'La Perla GmbH', currentBalance: 1, currency: 'EUR' },
+    { id: 2, ownerName: 'LA PERLA GMBH', currentBalance: 2, currency: 'EUR' },
+  ]);
+  assert.equal(g.length, 1);
+  assert.equal(g[0].inhaber, 'La Perla GmbH');
+  assert.match(g[0].summeText, /3,00/);
+});

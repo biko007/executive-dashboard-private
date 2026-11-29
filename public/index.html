@@ -463,6 +463,15 @@ button, .btn, .btn-ghost, .btn-logout, .subtab-btn, .drawer-close {
 .bank-summe { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
 .bank-summe-zeile { font-size: 15px; font-weight: 700; }
 .bank-summe-hinweis { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+/* Kontoinhaber je Bank (29.11.2026) */
+.bank-inhaber-gruppe { margin-top: 10px; }
+.bank-inhaber-gruppe:first-child { margin-top: 0; }
+.bank-inhaber-kopf { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 6px 0 2px; border-bottom: 1px solid var(--border); }
+.bank-inhaber-kopf.bank-inhaber-offen { color: #b54708; }
+.bank-inhaber-summe { text-align: right; font-size: 13px; font-weight: 600; padding: 6px 0 2px; }
+.bank-inhaber-summe.bank-inhaber-darlehen { font-weight: 400; color: var(--muted); padding-top: 0; }
+.bank-inhaber-gesamt { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 3px 0; }
+.bank-inhaber-betrag { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .bank-archiv { margin-top: 14px; border-top: 1px solid var(--border); }
 .bank-archiv summary {

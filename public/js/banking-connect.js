@@ -146,6 +146,95 @@ function istDarlehen(acct) {
   return String(acct.accountType || '').toLowerCase() === 'darlehen';
 }
 
+/* Kontoinhaber (Owner-Auftrag 29.11.2026, 19:36): Innerhalb jeder Bank stehen die
+   Konten nach Inhaber gruppiert, mit Zwischensumme. Der Inhaber kommt aus
+   `ownerName` (banking_accounts.owner_name: FinTS-Stammdaten oder vom Owner
+   gesetzt) — er wird NIE aus Bezeichnung oder Kontonummer geraten. Ohne Inhaber
+   steht ein Konto unter „Zuordnung offen", bis der Owner entscheidet.
+   Einzige Ableitung aus der Bezeichnung: Ist der Inhaber Jürgen Bickel und heißt
+   das Konto Mietkonto/Immobilien/Stromkonto, steht es in der Untergruppe
+   „Jürgen Bickel – Immobilien" (Owner-Vorgabe); alles andere von ihm, auch
+   Claudias Karte mit dem Zusatz „(zahlt)", unter „Jürgen Bickel privat". */
+const BANK_INHABER_OFFEN = 'Zuordnung offen';
+const BANK_JB_PRIVAT = 'Jürgen Bickel privat';
+const BANK_JB_IMMO = 'Jürgen Bickel – Immobilien';
+
+/* Banken liefern den Inhaber in eigener Schreibweise („BICKEL, JUERGEN“,
+   „Herrn Jürgen Bickel“, Großbuchstaben). Für den Vergleich wird normalisiert:
+   klein, Umlaute ausgeschrieben, Anrede und Satzzeichen weg. */
+function bankingNameNorm(s) {
+  return String(s || '').toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/\b(herrn?|frau|firma)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/* Erster genannter Inhaber ist Jürgen Bickel (auch „Bickel, Jürgen“ und „Jürgen Bickel (zahlt)“). */
+function bankingIstJuergen(inhaber) {
+  const erster = String(inhaber).split('/')[0];
+  const w = bankingNameNorm(erster).split(' ');
+  return w.includes('juergen') && w.includes('bickel');
+}
+
+function bankingInhaberGruppe(acct) {
+  const inhaber = String(acct.ownerName || '').trim();
+  if (!inhaber) return BANK_INHABER_OFFEN;
+  if (bankingIstJuergen(inhaber)) {
+    return /immobilien|mietkonto|stromkonto/i.test(String(acct.displayName || '')) ? BANK_JB_IMMO : BANK_JB_PRIVAT;
+  }
+  return inhaber;
+}
+
+/* Reihenfolge: Gesellschaften alphabetisch, dann privat, dann Immobilien, zuletzt offen. */
+function bankingInhaberRang(name) {
+  if (name === BANK_JB_PRIVAT) return 1;
+  if (name === BANK_JB_IMMO) return 2;
+  if (name === BANK_INHABER_OFFEN) return 3;
+  return 0;
+}
+
+function bankingBetrag(n, w) {
+  return Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + w;
+}
+
+/* Summe je Währung ohne Darlehen; Darlehen getrennt. Kein Saldo zählt nicht als 0. */
+function bankingSummen(konten) {
+  const summe = {}; const darlehen = {};
+  for (const a of konten) {
+    if (a.currentBalance == null) continue;
+    const w = a.currency || 'ohne Währung';
+    const ziel = istDarlehen(a) ? darlehen : summe;
+    ziel[w] = (ziel[w] || 0) + Number(a.currentBalance);
+  }
+  const text = (o) => Object.keys(o).sort().map(w => bankingBetrag(Math.round(o[w] * 100) / 100, w)).join(' · ');
+  return { summe: text(summe), darlehen: text(darlehen) };
+}
+
+/** Konten nach Inhaber gruppieren; Darlehen am Ende ihrer Gruppe. */
+function bankingNachInhaber(konten) {
+  /* Schlüssel normalisiert („LA PERLA GMBH“ = „La Perla GmbH“), angezeigt wird
+     die zuerst gesehene Schreibweise. */
+  const gruppen = new Map();
+  const titel = new Map();
+  for (const a of konten) {
+    const g = bankingInhaberGruppe(a);
+    const schluessel = bankingInhaberRang(g) ? g : bankingNameNorm(g);
+    if (!gruppen.has(schluessel)) { gruppen.set(schluessel, []); titel.set(schluessel, g); }
+    gruppen.get(schluessel).push(a);
+  }
+  return [...gruppen.entries()].map(([k, liste]) => [titel.get(k), liste])
+    .sort((x, y) => bankingInhaberRang(x[0]) - bankingInhaberRang(y[0]) || x[0].localeCompare(y[0], 'de'))
+    .map(([inhaber, liste]) => {
+      const sortiert = liste.filter(a => !istDarlehen(a)).concat(liste.filter(istDarlehen));
+      const s = bankingSummen(sortiert);
+      return {
+        inhaber,
+        konten: sortiert,
+        summeText: s.summe ? 'Zwischensumme ' + inhaber + ': ' + s.summe : '',
+        darlehenText: s.darlehen ? 'Darlehen (nicht in der Summe): ' + s.darlehen : '',
+      };
+    });
+}
+
 function bankingBank(blz) {
   return BANKING_BANKEN.find(b => b.blz === blz) || BANKING_BANKEN[0];
 }
@@ -409,7 +498,11 @@ function bankingOverviewHtml() {
                   </div>
                   <template x-if="accountsForInst(inst.id).length > 0">
                     <div style="margin-top:8px">
-                      <template x-for="acct in accountsForInst(inst.id)" :key="acct.id">
+                      <!-- 29.11.2026: je Bank nach Kontoinhaber gruppiert, mit Zwischensumme. -->
+                      <template x-for="g in inhaberGruppenFuer(inst.id)" :key="g.inhaber">
+                      <div class="bank-inhaber-gruppe">
+                      <div class="bank-inhaber-kopf" :class="inhaberKopfKlasse(g)" x-text="g.inhaber"></div>
+                      <template x-for="acct in g.konten" :key="acct.id">
                         <!-- P2-3: eigene Klasse, damit die Zeile schmal stapeln kann.
                              P2-9: die Zeile nennt jetzt Kontobezeichnung, Status,
                              Waehrung und den Datenstand des Saldos und fuehrt per
@@ -441,6 +534,10 @@ function bankingOverviewHtml() {
                           </span>
                         </div>
                       </template>
+                      <div class="bank-inhaber-summe" x-show="g.summeText" x-text="g.summeText"></div>
+                      <div class="bank-inhaber-summe bank-inhaber-darlehen" x-show="g.darlehenText" x-text="g.darlehenText"></div>
+                      </div>
+                      </template>
                     </div>
                   </template>
                   <template x-if="accountsForInst(inst.id).length === 0">
@@ -459,6 +556,17 @@ function bankingOverviewHtml() {
                   </div>
                 </template>
                 <div class="bank-summe-hinweis" x-text="summeHinweis()"></div>
+              </div>
+              <!-- 29.11.2026: Vermögensblick je Rechtsträger über alle Banken. -->
+              <div class="bank-summe" x-show="inhaberSummenZeilen().length > 0">
+                <div class="bank-summe-zeile"><span class="bank-summe-text">Je Inhaber über alle Banken</span></div>
+                <template x-for="z in inhaberSummenZeilen()" :key="z.inhaber">
+                  <div class="bank-inhaber-gesamt">
+                    <span x-text="z.inhaber"></span>
+                    <span class="bank-inhaber-betrag" x-text="z.betrag"></span>
+                  </div>
+                </template>
+                <div class="bank-summe-hinweis">Ohne Darlehen. Inhaber laut Bank bzw. Kontostammdaten; „Zuordnung offen“ bis zur Entscheidung des Owners.</div>
               </div>
               <!-- Darlehen (23.10.2026): nicht in der Kontensumme, getrennt als
                    Verbindlichkeit ausgewiesen. -->
@@ -730,7 +838,10 @@ document.addEventListener('alpine:init', () => {
         hinweis: aktive + ' aktive Konten von ' + this.accounts.length
           + '. Dies ist der Stand des letzten ABGLEICHS, nicht des letzten '
           + 'Verbindungsaufbaus. Ein Abgleich läuft montags 13:00 von selbst und '
-          + 'lässt sich über „Abgleich jetzt" auslösen.',
+          + 'lässt sich über „Abgleich jetzt" auslösen.'
+          + (this.inhaberSummenZeilen().length
+            ? ' Je Inhaber: ' + this.inhaberSummenZeilen().map(z => z.inhaber + ' ' + z.betrag).join(' · ') + '.'
+            : ''),
       }]);
     },
 
@@ -797,6 +908,21 @@ document.addEventListener('alpine:init', () => {
 
     aktiveKonten() {
       return this.accounts.filter(a => a.status === 'active');
+    },
+
+    inhaberGruppenFuer(instId) {
+      return bankingNachInhaber(this.accountsForInst(instId));
+    },
+
+    inhaberKopfKlasse(g) {
+      return g.inhaber === BANK_INHABER_OFFEN ? 'bank-inhaber-offen' : '';
+    },
+
+    /* Eine Zeile je Inhaber über alle Banken (ohne Darlehen). */
+    inhaberSummenZeilen() {
+      return bankingNachInhaber(this.aktiveKonten())
+        .map(g => ({ inhaber: g.inhaber, betrag: bankingSummen(g.konten).summe }))
+        .filter(z => z.betrag);
     },
 
     /* Archiviert sind nur archivierte Konten; neu gemeldete stehen getrennt. */
