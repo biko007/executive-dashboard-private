@@ -269,3 +269,9 @@ test('Inhaber in Bank-Schreibweise: Jürgen-Varianten → privat, Firmen ohne Gr
   assert.equal(g[0].inhaber, 'La Perla GmbH');
   assert.match(g[0].summeText, /3,00/);
 });
+
+test('KSK-Schreibweise „Bickel / Jürgen“ ist Jürgen Bickel (Stromkonto → Immobilien)', () => {
+  const { bankingInhaberGruppe } = ladeInhaber();
+  assert.equal(bankingInhaberGruppe({ ownerName: 'Bickel / Jürgen', displayName: 'Stromkonto MG24 (…8621)' }), 'Jürgen Bickel – Immobilien');
+  assert.equal(bankingInhaberGruppe({ ownerName: 'Bickel / Jürgen', displayName: 'Giro' }), 'Jürgen Bickel privat');
+});

@@ -168,10 +168,13 @@ function bankingNameNorm(s) {
     .replace(/\b(herrn?|frau|firma)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-/* Erster genannter Inhaber ist Jürgen Bickel (auch „Bickel, Jürgen“ und „Jürgen Bickel (zahlt)“). */
+/* Erster genannter Inhaber ist Jürgen Bickel (auch „Bickel, Jürgen“, „Jürgen Bickel (zahlt)“).
+   Die KSK liefert „Nachname / Vorname“ („Bickel / Jürgen“, 29.11.2026): zwei einwortige Teile
+   sind EINE Person; „Claudia Link / Jürgen Bickel“ sind zwei Personen, maßgeblich die erste. */
 function bankingIstJuergen(inhaber) {
-  const erster = String(inhaber).split('/')[0];
-  const w = bankingNameNorm(erster).split(' ');
+  const teile = String(inhaber).split('/').map(bankingNameNorm).filter(Boolean);
+  const person = teile.length === 2 && teile.every(t => !t.includes(' ')) ? teile.join(' ') : (teile[0] || '');
+  const w = person.split(' ');
   return w.includes('juergen') && w.includes('bickel');
 }
 
