@@ -21,7 +21,8 @@ function peDatum(iso) {
 }
 
 function peZeile(label, wert) {
-  return `<tr><th style="text-align:left;width:34%;vertical-align:top">${esc(label)}</th><td>${wert}</td></tr>`;
+  /* data-table hält Zellen sonst einzeilig — lange Quellen und Hinweise würden rechts abgeschnitten. */
+  return `<tr><th style="text-align:left;width:30%;vertical-align:top">${esc(label)}</th><td style="white-space:normal;overflow-wrap:anywhere">${wert}</td></tr>`;
 }
 
 function peGesellschaftKarte(g) {
@@ -31,7 +32,7 @@ function peGesellschaftKarte(g) {
   return `
     <div class="card" style="padding:16px">
       <h3 style="font-size:15px;margin:0 0 8px">${esc(g.name)}${g.status === 'ehemalig' ? ' <span style="color:var(--muted);font-weight:400">· ehemalig</span>' : ''}</h3>
-      <table class="data-table" style="width:100%">
+      <table class="data-table" style="width:100%;table-layout:fixed">
         ${peZeile('Rechtsform', esc(g.rechtsform || '–'))}
         ${peZeile('Sitz', esc(g.sitz || '–'))}
         ${peZeile('Register', esc(g.register || '–'))}
@@ -66,8 +67,8 @@ async function loadPrivateEquity() {
   const s = d.struktur;
   const stand = d.stand ? new Date(d.stand).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
   const forderungen = (s.forderungen || []).map((f) => `
-      <tr><td>${esc(f.text)}</td><td style="white-space:nowrap">${peEuro(f.betrag_eur)}</td><td>${esc(f.status || '–')}</td>
-      <td style="font-size:12px">${esc(f.quelle || '')}${f.historie ? '<br><span style="color:var(--muted)">Historie: ' + esc(f.historie) + '</span>' : ''}</td></tr>`).join('');
+      <tr><td style="white-space:normal">${esc(f.text)}</td><td style="white-space:nowrap">${peEuro(f.betrag_eur)}</td><td>${esc(f.status || '–')}</td>
+      <td style="font-size:12px;white-space:normal;overflow-wrap:anywhere">${esc(f.quelle || '')}${f.historie ? '<br><span style="color:var(--muted)">Historie: ' + esc(f.historie) + '</span>' : ''}</td></tr>`).join('');
   const offen = (s.offene_punkte || []).map((o) =>
     `<li>${esc(o.text)} – <b>fällig ${peDatum(o.faellig)}</b>${o.frist ? ' <span style="color:var(--muted)">(' + esc(o.frist) + ')</span>' : ''}</li>`).join('');
   c.innerHTML = `
