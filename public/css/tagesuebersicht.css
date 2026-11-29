@@ -63,6 +63,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5);
     grid-template-areas: "handlung termine" "gesundheit gesundheit" "briefing briefing" "quellen offen";
   }
+  /* Nur mit ruhenden Punkten eine eigene Zeile (sonst bliebe ein leerer Abstand). */
+  .tu-raster.mit-ruhend { grid-template-areas: "handlung termine" "gesundheit gesundheit" "briefing briefing" "ruhend ruhend" "quellen offen"; }
   .tu-kacheln { display: none; }
   .tu-handlung { grid-area: handlung; } .tu-termine { grid-area: termine; }
   .tu-gesundheit { grid-area: gesundheit; }
@@ -70,6 +72,9 @@
      gestreckt entstünde eine Karte mit leerer Fläche. Sie behalten ihre Höhe. */
   .tu-quellen, .tu-offen { align-self: start; }
   .tu-briefing { grid-area: briefing; } .tu-quellen { grid-area: quellen; } .tu-offen { grid-area: offen; }
+  /* Telegram-Diät 29.11.2026: ruhende „Jetzt handeln"-Punkte unter dem Briefing, volle Breite;
+     die Zeile gibt es nur mit der Klasse mit-ruhend (heuteRuhendFuellen). */
+  .tu-ruhend { grid-area: ruhend; }
 }
 @media (min-width: 1024px) {
   .tu-raster {
@@ -79,6 +84,9 @@
        Briefing über die volle Breite, damit daneben keine gestreckte leere
        Karte steht. Zeile 3: Datenquellen (2 Spalten) und Offene Punkte. */
     grid-template-areas: "handlung termine gesundheit" "briefing briefing briefing" "quellen quellen offen";
+  }
+  .tu-raster.mit-ruhend {
+    grid-template-areas: "handlung termine gesundheit" "briefing briefing briefing" "ruhend ruhend ruhend" "quellen quellen offen";
   }
 }
 
@@ -200,8 +208,9 @@
 /* ── Offene Punkte ────────────────────────────────────────────────────────── */
 .tu-offen-titel { font-weight: 700; }
 .list-row .zeile-sub.tu-umbruch { white-space: normal; overflow: visible; font-size: var(--fs-13); color: var(--muted); }
-.tu-offen li.tu-ueber { display: none; }
-.tu-offen.alle-offen li.tu-ueber { display: grid; }
+.tu-ruhend[hidden] { display: none; }
+.tu-offen li.tu-ueber, .tu-ruhend li.tu-ueber { display: none; }
+.tu-offen.alle-offen li.tu-ueber, .tu-ruhend.alle-offen li.tu-ueber { display: grid; }
 
 /* ── Tagesbogen v2 (CP1-9) ────────────────────────────────────────────────
    Übernommen aus dem Owner-Prototyp tagesbogen-prototyp.html (Block

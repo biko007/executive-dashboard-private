@@ -652,3 +652,27 @@ test('Zustellzeit gekennzeichnet bei abweichender Zone: Chip und Bogenkopf „�
     assert.ok(kartenText.includes(z) || (kopfZeilen.has(z) && kopfWoerter(B1010.textHtml, z).every(w => kartenText.includes(w))), `fehlt „${z}“`);
   }
 });
+
+// ── Telegram-Diät (Owner-Freigabe 29.11.2026 22:05) ──
+test('Ruhend: Zeilentext aus Frist, Anzahl und Freigabewort; Karte nur mit Daten', () => {
+  const text = new Function(`${funktion('heuteRuhendText')}\nreturn heuteRuhendText;`)();
+  assert.equal(text({ tage: -9, anzahl: 3, freigabe: 'Freigabe Vorgang X' }), '9 Tg. überfällig · in 3 Briefings gezeigt · Freigabe Vorgang X');
+  assert.equal(text({ tage: 0, anzahl: 4 }), 'heute fällig · in 4 Briefings gezeigt');
+  const fuellen = funktion('heuteRuhendFuellen');
+  assert.match(fuellen, /k\.karte\.hidden = !zeigen/);
+  assert.doesNotMatch(fuellen, /innerHTML|insertAdjacentHTML|outerHTML/);
+  assert.match(js, /heuteRuhendFuellen\(kR, briefing && briefing\.ruhend\)/);
+});
+
+test('Tagesbogen liest die Kopfzeilen, die der Agent für das Telegram-Bild erzeugt (tageslicht-bild.ts)', () => {
+  const lesen = new Function(`${funktion('heuteTagesbogenLesen')}\nreturn heuteTagesbogenLesen;`)();
+  const d = lesen(['Montag, 30. November 2026 — 07:00 Uhr', 'Tuttlingen', 'Sonne Aufgang 07:53 · Untergang 16:36',
+    'Abnehmender Mond (60%)', 'Mond Aufgang 23:18 · Untergang 12:45']);
+  assert.ok(d);
+  assert.equal(d.ort, 'Tuttlingen');
+  assert.equal(d.sonneAufText, '07:53');
+  assert.equal(d.mond.prozent, 60);
+  assert.equal(d.mond.ueberNacht, true);
+  const reise = lesen(['Montag, 30. November 2026 — 07:00 Uhr', 'Vancouver (Ortszeit, MEZ −9 h)', 'Sonne Aufgang 07:40 · Untergang 16:20', 'Abnehmender Mond (60%)']);
+  assert.equal(reise.ortZusatz, 'MEZ −9 h');
+});

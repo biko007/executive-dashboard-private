@@ -1344,6 +1344,29 @@ function heuteQuellenFuellen(k, bewertet) {
 
 /* ── Offene Punkte ────────────────────────────────────────────────────────── */
 
+/* ── Ruhend (Telegram-Diät 29.11.2026) ─────────────────────────────────────
+   „Jetzt handeln"-Punkte, die Telegram dreimal gezeigt hat, ruhen: Telegram
+   nennt nur noch die Zahl, die Liste steht hier. Ein Punkt wird wieder aktiv
+   bei neuer Frist oder Statusänderung (Agent, briefing/diaet.ts). Felder:
+   bereich, titel, termin (YYYY-MM-DD), tage, anzahl, freigabe?, ruhendSeit?.
+   Texte nur per textContent. Keine Daten → Karte bleibt verborgen. */
+function heuteRuhendText(e) {
+  const tage = Number(e.tage);
+  const frist = !Number.isFinite(tage) ? '' : tage < 0 ? Math.abs(tage) + ' Tg. überfällig' : tage === 0 ? 'heute fällig' : 'in ' + tage + ' Tg.';
+  const teile = [frist, 'in ' + (Number(e.anzahl) || 0) + ' Briefings gezeigt'];
+  if (e.freigabe) teile.push(e.freigabe);
+  return teile.filter(Boolean).join(' · ');
+}
+
+function heuteRuhendFuellen(k, liste) {
+  const zeigen = Array.isArray(liste) && liste.length > 0;
+  k.karte.hidden = !zeigen;
+  /* Rasterzeile „ruhend" nur, wenn die Karte sichtbar ist (tagesuebersicht.css). */
+  if (k.karte.parentElement) k.karte.parentElement.classList.toggle('mit-ruhend', zeigen);
+  if (!zeigen) return;
+  heuteOffenFuellen(k, liste.map(e => ({ titel: String(e.bereich || '') + ' — ' + String(e.titel || ''), text: heuteRuhendText(e) })));
+}
+
 function heuteOffenFuellen(k, punkte) {
   if (!punkte.length) {
     heuteFuellen(k.koerper, heuteHtmlKnoten(zustandBlock('keine_daten', 'Keine offenen Punkte')));
@@ -1395,7 +1418,10 @@ async function loadHeute() {
   kQ.koerper.appendChild(heuteSkelett('skeleton-chip', 4));
   const kO = heuteKarte('tu-offen', 'Offene Punkte');
   kO.koerper.appendChild(heuteSkelett('skeleton-zeile', 2));
-  raster.append(kH.karte, kacheln, kG.karte, kT.karte, kB.karte, kQ.karte, kO.karte);
+  /* Telegram-Diät 29.11.2026: ruhende „Jetzt handeln"-Punkte; die Karte erscheint nur, wenn es welche gibt. */
+  const kR = heuteKarte('tu-ruhend', 'Ruhend (aus „Jetzt handeln“)');
+  kR.karte.hidden = true;
+  raster.append(kH.karte, kacheln, kG.karte, kT.karte, kB.karte, kR.karte, kQ.karte, kO.karte);
   c.replaceChildren(raster);
 
   /* 2. Abrufe — unverändert seit P2-5. */
@@ -1437,6 +1463,7 @@ async function loadHeute() {
   heuteGesundheitFuellen(kG, health);
   heuteTermineFuellen(kT, kalender);
   heuteBriefingBlock(kB, briefing && briefing.briefings);
+  heuteRuhendFuellen(kR, briefing && briefing.ruhend);
 
   const letzterKontoAbgleich = Array.isArray(konten)
     ? (konten.map(k => k.lastSyncAt).filter(Boolean).sort().slice(-1)[0] || null) : null;
