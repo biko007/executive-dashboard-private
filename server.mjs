@@ -3132,6 +3132,8 @@ app.get('/api/wiki/pages', requireSession, proxyToCore);
 
 // Morgen- und Abendbriefing (26.10.2026): nur lesend, Daten aus dem Core.
 app.get('/api/briefing', requireSession, proxyToCore);
+/* Bereich Familie (Owner-Auftrag 29.11.2026): nur lesen, Daten und Logik im Core (modules/familie). */
+app.get('/api/familie', requireSession, proxyToCore);
 app.get('/api/wiki/search', requireSession, proxyToCore);
 app.get('/api/wiki/categories', requireSession, proxyToCore);
 app.get('/api/wiki/stats', requireSession, proxyToCore);

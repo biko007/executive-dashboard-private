@@ -63,7 +63,7 @@ async function proxyStarten() {
 }
 
 const TABS = ['heute', 'health', 'trips', 'calendar', 'fleet', 'assets', 'trading', 'banking',
-  'pe', 'instagram', 'sharepoint', 'wiki', 'agents', 'status'];
+  'familie', 'pe', 'instagram', 'sharepoint', 'wiki', 'agents', 'status'];
 const BREITEN = [
   { name: 'mobil-390', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { name: 'desktop-1440', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },

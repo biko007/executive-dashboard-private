@@ -825,6 +825,7 @@ pre, code { overflow-wrap: anywhere; }
 <script defer src="/dashboard/js/wiki.js"></script>
 <script defer src="/dashboard/js/system.js"></script>
 <script defer src="/dashboard/js/pe.js"></script>
+<script defer src="/dashboard/js/familie.js"></script>
 <script defer src="/dashboard/js/reise-ableitung.js"></script>
 <script defer src="/dashboard/js/reise-ansicht.js"></script>
 <script defer src="/dashboard/vendor/alpine.csp.min.js"></script>
@@ -995,6 +996,7 @@ const DASHBOARD_TABS = [
   { id: 'assets',     label: 'Immobilien',      icon: 'building' },
   { id: 'trading',    label: 'Trading',         icon: 'trending-up' },
   { id: 'banking',    label: 'Banking',         icon: 'wallet' },
+  { id: 'familie',    label: 'Familie',         icon: 'id-card' },
   { id: 'pe',         label: 'Private Equity',  kurz: 'PE',        icon: 'briefcase' },
   { id: 'instagram',  label: 'Instagram',       kurz: 'Insta',     icon: 'camera' },
   { id: 'sharepoint', label: 'SharePoint',      kurz: 'SP',        icon: 'file-text' },
@@ -1077,7 +1079,7 @@ function showTab(tab, opt) {
   if (typeof closeDrawer === 'function') closeDrawer();
   closeModal();
   document.getElementById('content').innerHTML = '<div class="spinner">Laden…</div>';
-  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus, system: loadSystem })[tab]();
+  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, familie: loadFamilie, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus, system: loadSystem })[tab]();
 }
 
 /* Holt die aktive Schaltflaeche in den sichtbaren Teil der scrollenden
