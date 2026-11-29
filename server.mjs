@@ -13,6 +13,7 @@ import sanitizeHtml from 'sanitize-html';
 import SunCalc from 'suncalc';
 import { kalenderHolen, standLesen, standSchreiben } from './kalender-abruf.mjs';
 import { ladeHandbuch } from './handbuch.mjs';
+import { pruefeStruktur, mermaidAusStruktur, tabelleAusStruktur } from './pe-struktur.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.HOME || '/root';
@@ -85,7 +86,6 @@ const COSTS_DIR   = path.join(ASSETS_DIR, 'operating-costs');
 const IMAGES_DIR  = path.join(HOME, '.openclaw/workspace/artifacts/personal/images');
 const PE_DIR      = path.join(HOME, '.openclaw/workspace/artifacts/personal/private-equity');
 const PE_FILE     = path.join(PE_DIR, 'investments.json');
-const PE_VAL_FILE = path.join(PE_DIR, 'valuations.jsonl');
 
 // ── Session Management (Sprint 5.5a-1) ──────────────────────────────────────
 
@@ -2530,178 +2530,48 @@ app.patch('/api/assets/*', requireSession, requireCsrf, proxyToCore);
 app.put('/api/assets/*', requireSession, requireCsrf, proxyToCore);
 app.delete('/api/assets/*', requireSession, requireCsrf, proxyToCore);
 
-// ── API: Private Equity ───────────────────────────────────────────────────────
+// ── API: Private Equity (Beteiligungsstruktur, nur lesen) ─────────────────────
+/* Owner-Freigabe 29.11.2026 16:12 „Freigabe Beteiligungsstruktur Schritt 2“:
+   investments.json ist jetzt die Beteiligungsstruktur (schema
+   beteiligungsstruktur-v1, siehe pe-struktur.mjs). Das Dashboard liest nur;
+   gepflegt wird per Freigabe. Die früheren Anlege-/Bewertungs-Routen sind
+   deshalb entfernt, Schreibversuche bekommen 405 mit Begründung — sonst
+   könnte ein alter Browser-Tab die Struktur mit dem Listenformat überschreiben. */
 
-function readPE() {
-  try { return JSON.parse(fs.readFileSync(PE_FILE, 'utf8')); } catch { return []; }
-}
-function writePE(investments) {
-  fs.mkdirSync(PE_DIR, { recursive: true });
-  fs.writeFileSync(PE_FILE, JSON.stringify(investments, null, 2));
-}
-function slugifyPE(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-}
-function makePEId(company, existingIds) {
-  const base = slugifyPE(company);
-  if (!base) return 'pe-' + Date.now();
-  if (!existingIds.includes(base)) return base;
-  let n = 2;
-  while (existingIds.includes(`${base}-${n}`)) n++;
-  return `${base}-${n}`;
-}
-
-// List investments
-app.get('/api/pe', auth, (req, res) => {
-  try { res.json(readPE()); } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-/* E4 (10.10.2026) — „nicht eingerichtet" von „keine Daten" unterscheiden.
-
-   BEFUND Ist-Stand-Diagnose: Der Bereich Private Equity zeigte einen sehr
-   duennen Leerzustand, der offenliess, ob die Ablage fehlt oder ob sie da
-   ist und nichts enthaelt.
-
-   URSACHE: `readPE()` faengt JEDEN Fehler ab und liefert `[]` — eine fehlende
-   Datei, eine defekte Datei und eine leere Liste sehen von aussen gleich aus.
-
-   JETZT: Diese Route sagt, welcher der drei Faelle vorliegt. `/api/pe` bleibt
-   unveraendert eine Liste, damit keine bestehende Auswertung bricht. Es wird
-   nichts angelegt — nur nachgesehen. */
-app.get('/api/pe-zustand', auth, (req, res) => {
+/** Liest die Ablage und unterscheidet: nicht eingerichtet / Fehler / altes Format / Struktur. */
+function lesePEStruktur() {
   const ablage = path.relative(HOME, PE_FILE);
-  if (!fs.existsSync(PE_FILE)) {
-    return res.json({ zustand: 'nicht_eingerichtet', anzahl: 0, ablage, stand: null });
-  }
-  let roh;
+  if (!fs.existsSync(PE_FILE)) return { zustand: 'nicht_eingerichtet', ablage, stand: null };
+  let daten;
   try {
-    roh = fs.readFileSync(PE_FILE, 'utf8');
+    daten = JSON.parse(fs.readFileSync(PE_FILE, 'utf8'));
   } catch (e) {
-    return res.json({ zustand: 'fehler', anzahl: 0, ablage, stand: null, grund: e.message });
+    return { zustand: 'fehler', ablage, stand: null, grund: 'Die Ablage ist kein gültiges JSON: ' + e.message };
   }
-  let liste;
-  try {
-    liste = JSON.parse(roh);
-  } catch (e) {
-    return res.json({ zustand: 'fehler', anzahl: 0, ablage, stand: null,
-      grund: 'Die Ablage ist kein gültiges JSON: ' + e.message });
-  }
-  if (!Array.isArray(liste)) {
-    return res.json({ zustand: 'fehler', anzahl: 0, ablage, stand: null,
-      grund: 'Die Ablage enthält keine Liste.' });
-  }
-  const stand = (() => {
-    try { return fs.statSync(PE_FILE).mtime.toISOString(); } catch { return null; }
-  })();
-  res.json({
-    zustand: liste.length ? 'daten' : 'keine_daten',
-    anzahl: liste.length, ablage, stand,
-  });
+  const stand = (() => { try { return fs.statSync(PE_FILE).mtime.toISOString(); } catch { return null; } })();
+  if (Array.isArray(daten)) return { zustand: 'altes_format', ablage, stand, anzahl: daten.length };
+  const pruefung = pruefeStruktur(daten);
+  if (!pruefung.ok) return { zustand: 'fehler', ablage, stand, grund: pruefung.fehler.join(' ') };
+  return {
+    zustand: 'daten', ablage, stand,
+    struktur: daten,
+    mermaid: mermaidAusStruktur(daten),
+    tabelle: tabelleAusStruktur(daten),
+  };
+}
+
+app.get('/api/pe', auth, (req, res) => {
+  try { res.json(lesePEStruktur()); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Create investment
-app.post('/api/pe', auth, (req, res) => {
-  try {
-    const { company, sector, investedAmount, shares, totalShares, investmentDate, valuationMethod, contactPerson, notes, status } = req.body;
-    if (!company || investedAmount == null || shares == null || totalShares == null) {
-      return res.status(400).json({ error: 'company, investedAmount, shares, totalShares are required' });
-    }
-    const amt = Number(investedAmount), sh = Number(shares), ts = Number(totalShares);
-    const all = readPE();
-    const now = new Date().toISOString();
-    const ownershipPct = ts > 0 ? Math.round((sh / ts) * 10000) / 100 : 0;
-    const inv = {
-      id: makePEId(String(company), all.map(i => i.id)),
-      company: String(company),
-      sector: String(sector || ''),
-      investmentDate: investmentDate || now.slice(0, 10),
-      shares: sh, totalShares: ts, ownershipPct,
-      investedAmount: amt,
-      currentValuation: amt,
-      valuationDate: now.slice(0, 10),
-      valuationMethod: valuationMethod || 'cost',
-      status: status || 'active',
-      contactPerson: contactPerson || undefined,
-      notes: notes || undefined,
-      createdAt: now, updatedAt: now,
-    };
-    all.push(inv);
-    writePE(all);
-    res.status(201).json(inv);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+/* Alter Zustands-Endpunkt (E4, 10.10.2026) bleibt als Kurzform erhalten. */
+app.get('/api/pe-zustand', auth, (req, res) => {
+  const { zustand, ablage, stand, grund } = lesePEStruktur();
+  res.json({ zustand, ablage, stand, grund });
 });
 
-// Get single investment
-app.get('/api/pe/:id', auth, (req, res) => {
-  try {
-    const inv = readPE().find(i => i.id === req.params.id);
-    if (!inv) return res.status(404).json({ error: 'Investment not found' });
-    res.json(inv);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Update investment
-app.put('/api/pe/:id', auth, (req, res) => {
-  try {
-    const all = readPE();
-    const idx = all.findIndex(i => i.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: 'Investment not found' });
-    const allowed = ['company', 'sector', 'investmentDate', 'shares', 'totalShares', 'investedAmount', 'currentValuation', 'valuationDate', 'valuationMethod', 'status', 'contactPerson', 'notes'];
-    for (const key of allowed) {
-      if (req.body[key] !== undefined) all[idx][key] = req.body[key];
-    }
-    // Recalc ownership
-    const sh = Number(all[idx].shares), ts = Number(all[idx].totalShares);
-    all[idx].ownershipPct = ts > 0 ? Math.round((sh / ts) * 10000) / 100 : 0;
-    all[idx].updatedAt = new Date().toISOString();
-    writePE(all);
-    res.json(all[idx]);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Delete investment
-app.delete('/api/pe/:id', auth, (req, res) => {
-  try {
-    const all = readPE();
-    const idx = all.findIndex(i => i.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: 'Investment not found' });
-    all.splice(idx, 1);
-    writePE(all);
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Add valuation
-app.post('/api/pe/:id/valuation', auth, (req, res) => {
-  try {
-    const all = readPE();
-    const idx = all.findIndex(i => i.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: 'Investment not found' });
-    const { amount, method, notes } = req.body;
-    if (amount == null) return res.status(400).json({ error: 'amount is required' });
-    const now = new Date().toISOString();
-    const entry = { investmentId: req.params.id, date: now.slice(0, 10), amount: Number(amount), method: method || all[idx].valuationMethod, notes: notes || undefined };
-    fs.mkdirSync(PE_DIR, { recursive: true });
-    fs.appendFileSync(PE_VAL_FILE, JSON.stringify(entry) + '\n', 'utf8');
-    all[idx].currentValuation = Number(amount);
-    all[idx].valuationDate = entry.date;
-    if (method) all[idx].valuationMethod = method;
-    all[idx].updatedAt = now;
-    writePE(all);
-    res.status(201).json(all[idx]);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Get valuation history
-app.get('/api/pe/:id/valuations', auth, (req, res) => {
-  try {
-    if (!fs.existsSync(PE_VAL_FILE)) return res.json([]);
-    const entries = fs.readFileSync(PE_VAL_FILE, 'utf8')
-      .split('\n').filter(l => l.trim())
-      .map(l => JSON.parse(l))
-      .filter(e => e.investmentId === req.params.id);
-    res.json(entries);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+app.all(['/api/pe', '/api/pe/*'], auth, (req, res) => {
+  res.status(405).json({ error: 'Beteiligungsstruktur nur lesen – Pflege per Owner-Freigabe.' });
 });
 
 /* Pause: die Trading-Schnittstellen antworten mit einem klaren Hinweis statt eines Netzfehlers. */

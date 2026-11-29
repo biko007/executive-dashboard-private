@@ -1,0 +1,113 @@
+{
+  "schema": "beteiligungsstruktur-v1",
+  "stand": "2026-11-29",
+  "freigabe": "Owner 29.11.2026 16:12 „Freigabe Beteiligungsstruktur Schritt 2“",
+  "hinweis": "Struktur 1:1 für spätere Tabellen mandanten (Personen/Gesellschaften) und beteiligungen (Kanten). Pflege nur per Owner-Freigabe; Dashboard und Telegram lesen nur. Dritte nur mit Kürzel.",
+  "mandanten": [
+    {
+      "id": "owner",
+      "name": "Jürgen Bickel",
+      "typ": "person",
+      "status": "aktiv",
+      "quelle": "Owner"
+    },
+    {
+      "id": "saengerheim",
+      "name": "Sängerheim Holding GmbH",
+      "typ": "gesellschaft",
+      "rechtsform": "GmbH",
+      "sitz": "Neuhausen ob Eck (seit 23.10.2024 take-off GewerbePark 9)",
+      "register": "AG Stuttgart HRB 774799",
+      "geschaeftsfuehrer": "Jürgen Bickel (allein, § 181 BGB befreit)",
+      "stammkapital_eur": 25000,
+      "status": "aktiv",
+      "stand": "2023-09-04",
+      "quelle": "SharePoint 1-Sängerheim Holding GmbH/1-Unternehmensdaten/BW-Stuttgart_HRB_774799_Sängerheim_Holding_GmbH.pdf; Beschluss 18.02.2022; Brief 04.09.2023"
+    },
+    {
+      "id": "bikolino",
+      "name": "bikolino GmbH",
+      "typ": "gesellschaft",
+      "rechtsform": "GmbH",
+      "sitz": "Neuhausen ob Eck (bis 11.05.2021 Buchheim)",
+      "register": "AG Stuttgart HRB 774837",
+      "geschaeftsfuehrer": "Jürgen Bickel",
+      "stammkapital_eur": 25000,
+      "hinweis": "zusätzlich 100.000 € Kapitalrücklage (Beschluss 18.05.2022)",
+      "status": "aktiv",
+      "stand": "2021-05-07",
+      "quelle": "Gesellschafterbeschluss 07.05.2021; SharePoint 2-bikolino GmbH/2-Finanzen/2022-05-18_Gesellschafterbeschluss Sängerheim Einlage bikolino.pdf"
+    },
+    {
+      "id": "laperla",
+      "name": "La Perla GmbH",
+      "typ": "gesellschaft",
+      "rechtsform": "GmbH",
+      "sitz": "Neuhausen ob Eck",
+      "register": "AG Stuttgart HRB 774849",
+      "geschaeftsfuehrer": "Jürgen Bickel",
+      "stammkapital_eur": 25000,
+      "hinweis": "Eigentümerin N24",
+      "status": "aktiv",
+      "stand": "2026-11-29",
+      "quelle": "Registerauszug 2020; Gesellschafterin bestätigt Owner 29.11.2026 (Gesellschafterliste noch nicht eingescannt)"
+    },
+    {
+      "id": "tobagrown",
+      "name": "TobaGrown Inc.",
+      "typ": "gesellschaft",
+      "rechtsform": "Corporation",
+      "sitz": "Manitoba (Kanada)",
+      "register": null,
+      "geschaeftsfuehrer": "President/Sole Director: J. L. (Stand 2023)",
+      "stammkapital_eur": null,
+      "hinweis": "Zahlung 06.03.2025 über 1.500.000 CAD (968.992,25 €) ging an „TobaRolling Inc“ – gleiche Gruppe, gehört zur TobaGrown-Beteiligung (Owner 29.11.2026); Verbuchung ggf. mit Doris/Heni klären. Erste Zahlung 30.08.2023: 1.000.000 CAD (678.380,03 €).",
+      "status": "aktiv",
+      "stand": "2025-03-03",
+      "quelle": "SharePoint 1-Sängerheim Holding GmbH/5 TobaGrown Inc/ (Zertifikate 2AP/3AP/12BC/13BC, Zeichnung, Beschluss); Vereinbarung 03.03.2025"
+    },
+    {
+      "id": "bs-baukult",
+      "name": "B&S BauKult GmbH",
+      "typ": "gesellschaft",
+      "rechtsform": "GmbH",
+      "sitz": "Tuttlingen",
+      "register": "AG Stuttgart HRB 773162",
+      "geschaeftsfuehrer": "M. S. (J. Bickel bis 14.02.2023 abberufen)",
+      "stammkapital_eur": 25000,
+      "status": "ehemalig",
+      "stand": "2023-02-14",
+      "quelle": "SharePoint 4-B&S BauKult GmbH/ (Gründung 19.02.2020, Gesellschafterliste 14.12.2020); Notarurkunde UVZ 257/2023 vom 14.02.2023; Übertragung vollzogen lt. Owner 29.11.2026"
+    }
+  ],
+  "beteiligungen": [
+    { "id": "b1", "von": "owner", "an": "saengerheim", "klasse": null, "quote_prozent": 100, "quote_text": "100 % (25.000 €)", "anteile": null, "status": "aktiv", "ab": "2020-07-08", "bis": null, "quelle": "Gesellschaftsvertrag 08.07.2020; Brief 04.09.2023", "hinweis": null },
+    { "id": "b2", "von": "saengerheim", "an": "bikolino", "klasse": null, "quote_prozent": 100, "quote_text": "100 % (Anteil Nr. 1, 25.000 €)", "anteile": null, "status": "aktiv", "ab": "2021-05-07", "bis": null, "quelle": "Gesellschafterbeschluss 07.05.2021", "hinweis": null },
+    { "id": "b3", "von": "saengerheim", "an": "laperla", "klasse": null, "quote_prozent": 100, "quote_text": "100 %", "anteile": null, "status": "aktiv", "ab": null, "bis": null, "quelle": "Owner 29.11.2026 (bestätigt); Gesellschafterliste noch einzuscannen", "hinweis": null },
+    { "id": "b4", "von": "saengerheim", "an": "tobagrown", "klasse": "B (Stamm)", "quote_prozent": 51.3, "quote_text": "B: 51,3 % (lt. Owner; Vertrag 50 %, letzte Ausgabe nicht voll gezeichnet)", "anteile": 1067, "status": "aktiv", "ab": "2023-08-30", "bis": null, "quelle": "Zertifikate 12BC/13BC; Owner 29.11.2026; kein Aktionärsregister vorhanden", "hinweis": "Prüfung Aktionärsregister bis 07.03.2027" },
+    { "id": "b5", "von": "saengerheim", "an": "tobagrown", "klasse": "A (Vorzug)", "quote_prozent": 50, "quote_text": "A: 50 %", "anteile": 100, "status": "aktiv", "ab": "2023-08-30", "bis": null, "quelle": "Zertifikate 2AP/3AP; Vereinbarung 03.03.2025", "hinweis": null },
+    { "id": "b6", "von": "jl", "an": "tobagrown", "klasse": "A (Vorzug)", "quote_prozent": 50, "quote_text": "A: 50 %", "anteile": null, "status": "aktiv", "ab": null, "bis": null, "quelle": "Vereinbarung 03.03.2025", "hinweis": "Mitgesellschafter J. L." },
+    { "id": "b7", "von": "saengerheim", "an": "bs-baukult", "klasse": null, "quote_prozent": 50, "quote_text": "ehemals 50 % bis 14.02.2023", "anteile": null, "status": "ehemalig", "ab": "2020-12-14", "bis": "2023-02-14", "quelle": "Gesellschafterliste 14.12.2020; UVZ 257/2023", "hinweis": "Verkauf an M. S. für 12.500 €" }
+  ],
+  "dritte": [
+    { "id": "jl", "name": "Mitgesellschafter J. L.", "typ": "person" },
+    { "id": "ms", "name": "M. S.", "typ": "person" }
+  ],
+  "forderungen": [
+    {
+      "id": "f1",
+      "glaeubiger": "saengerheim",
+      "schuldner": "ms",
+      "art": "Darlehen",
+      "betrag_eur": 700000,
+      "text": "Darlehen an M. S., offen 700.000 € (lt. Owner)",
+      "status": "offen",
+      "quelle": "Owner 29.11.2026; Darlehensvertrag SharePoint Scans/2026-06-29_Darlehensvertrag B&S BauKult - JB.pdf (700.000 €)",
+      "historie": "Notarurkunde UVZ 257/2023 vom 14.02.2023 nannte 800.000 €; Übergang der Anteile u. a. bedingt durch Rückzahlung von 100.000 € des Darlehens"
+    }
+  ],
+  "offene_punkte": [
+    { "id": "o1", "text": "TobaGrown: Aktionärsregister / Gesamtzahl Aktien prüfen (51,3 % B)", "faellig": "2027-03-07", "verantwortlich": "owner", "frist": "Sekretariat-Vorgang (Frist, Vorlauf 7 Tage)" },
+    { "id": "o2", "text": "Gesellschafterlisten Sängerheim + La Perla einscannen (Ordner Neuhausen) → SharePoint 1-Unternehmensdaten", "faellig": "2027-01-31", "verantwortlich": "owner", "frist": "Sekretariat-Vorgang (Frist, nicht dringend)" }
+  ]
+}
