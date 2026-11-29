@@ -1700,7 +1700,7 @@ function reiseFluege(t, reise) {
     const seg = segmente.find(sg => sg.title === titel);
     const kalender = seg
       ? (seg.calendarEventId
-        ? `<a href="${esc(seg.calendarWebLink || '')}" target="_blank" rel="noopener"
+        ? `<a href="${esc(reiseKalenderLink(seg))}" target="_blank" rel="noopener"
             title="Kalendereintrag öffnen" aria-label="Kalendereintrag öffnen" style="text-decoration:none">${reiseIcon('calendar')}</a>`
         : `<button class="btn" style="padding:1px 6px;font-size:13px;background:var(--accent-weak);color:var(--accent);border:1px solid var(--accent)"
             aria-label="Flug in den Kalender eintragen" title="Kalendereintrag erstellen"
@@ -1948,7 +1948,7 @@ async function loadTrips() {
             <span style="color:var(--muted);font-size:13px">${esc(s.datetime_local)} (${esc(s.timezone)})</span>
             ${s.confirmation ? `<span style="color:var(--green);font-size:13px">${reiseIcon('check', 'ic-14')} ${esc(s.confirmation)}</span>` : ''}
             ${s.calendarEventId
-              ? `<a href="${esc(s.calendarWebLink||'')}" target="_blank" title="Kalendereintrag öffnen" aria-label="Kalendereintrag öffnen" style="text-decoration:none;cursor:pointer">${reiseIcon('calendar')}</a>`
+              ? `<a href="${esc(reiseKalenderLink(s))}" target="_blank" title="Kalendereintrag öffnen" aria-label="Kalendereintrag öffnen" style="text-decoration:none;cursor:pointer">${reiseIcon('calendar')}</a>`
               : `<button aria-label="Segment in den Kalender eintragen" class="btn" style="padding:1px 6px;font-size:13px;background:var(--accent-weak);color:var(--accent);border:1px solid var(--accent)" onclick="event.stopPropagation();syncSegCal('${esc(t.id)}','${esc(s.id)}')" title="Kalendereintrag erstellen">${reiseIcon('calendar')}+</button>`
             }
           </div>`).join('')}
@@ -3256,6 +3256,15 @@ async function spLoadDefault() {
    nachzuziehen.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Kalenderlink eines Reisesegments (Linkprüfung 29.11.2026): Der Reise-Import übernimmt nur
+   die Termin-Kennung, nicht den webLink – der Link war leer und öffnete das Dashboard neu.
+   Ersatz im Format, das Microsoft Graph selbst als webLink liefert. */
+function reiseKalenderLink(seg) {
+  if (seg && seg.calendarWebLink) return seg.calendarWebLink;
+  if (!seg || !seg.calendarEventId) return '';
+  return 'https://outlook.office365.com/owa/?itemid=' + encodeURIComponent(seg.calendarEventId) + '&exvsurl=1&path=/calendar/item';
+}
+
 function spSite(roh) {
   const name = (roh.site_name || '').trim();
   return {
@@ -3263,6 +3272,8 @@ function spSite(roh) {
     name: name,
     nameFehlt: !name,
     dateien: roh.file_count != null ? Number(roh.file_count) : null,
+    /* Site-Wurzel aus dem Index (Core leitet sie aus den Dateiadressen ab, 29.11.2026) */
+    url: roh.site_url || '',
   };
 }
 
@@ -3413,15 +3424,16 @@ function renderSPSites(sites) {
     <td>${spNameOderHinweis(x)}${mehrfach[x.id] > 1 && x.nameFehlt
       ? '<div style="color:var(--muted);font-size:13px;margin-top:3px">Alteintrag mit derselben Site-Kennung</div>' : ''}</td>
     <td style="color:var(--muted);font-size:13px">${esc(spDateienText(x.dateien))}</td>
-    <td style="white-space:nowrap">${spOeffnenAktion('')}</td>
+    <td style="white-space:nowrap">${spIstWebAdresse(x.url)
+      ? `<a href="${esc(x.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Öffnet die Site in SharePoint">Site öffnen ↗</a>`
+      : spOeffnenAktion('')}</td>
   </tr>`).join('');
 
   wrap.innerHTML = `<table>
     <thead><tr><th>Site</th><th>Umfang im Index</th><th>Aktion</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-  <div class="sp-hinweis">Der Index enthält keine Site-Adresse. Einzelne Dokumente lassen sich
-  über „Öffnen ↗" in der Dateiliste direkt in SharePoint aufrufen.</div>`;
+  <div class="sp-hinweis">Einzelne Dokumente lassen sich über „Öffnen ↗" in der Dateiliste direkt in SharePoint aufrufen.</div>`;
 }
 
 async function spOpenSite(siteId) {
@@ -5098,7 +5110,11 @@ async function loadAgents() {
   const c = document.getElementById('content');
   let d = null;
   let fehler = null;
+  /* Zustand des Dienstes n8n aus derselben Quelle wie die Statusseite (Owner-Auftrag
+     29.11.2026: vorher hier grün, dort „unbekannt“). Die Workflow-Liste bleibt n8n-API. */
+  const statusVorab = apiFetch('/api/dashboard/status').catch(() => null);
   try { d = await apiFetch('/api/agents/workflows'); } catch (e) { fehler = netzFehlerText(e); }
+  const n8nDienst = ((await statusVorab)?.services || []).find(s => s.name === 'n8n') || null;
 
   if (fehler) {
     c.innerHTML = zustandBlock('fehler',
@@ -5223,12 +5239,13 @@ async function loadAgents() {
   stamp();
   setDatenstand([
     { quelle: 'n8n (Automatisierung)', live: true,
-      zustand: wf ? 'erreichbar' : 'getrennt',
+      zustand: n8nDienst ? (n8nDienst.status === 'up' ? 'laeuft' : 'gestoert') : (wf ? 'erreichbar' : 'getrennt'),
       stand: d.abgerufen,
-      hinweis: wf
-        ? wf.length + ' Workflows, ' + wf.filter(w => w.aktiv).length + ' davon aktiv. '
-          + 'Lesender Abruf über die n8n-API.'
-        : 'Workflow-Liste nicht abrufbar.' },
+      hinweis: (n8nDienst ? 'Dienst: ' + (n8nDienst.hinweis || '') + ' (gleiche Prüfung wie Statusseite). ' : '')
+        + (wf
+          ? wf.length + ' Workflows, ' + wf.filter(w => w.aktiv).length + ' davon aktiv. '
+            + 'Lesender Abruf über die n8n-API.'
+          : 'Workflow-Liste nicht abrufbar.') },
     { quelle: 'Freigaben im Dashboard', live: !!f,
       zustand: f ? 'erreichbar' : 'getrennt',
       stand: d.abgerufen,
@@ -5606,55 +5623,27 @@ async function loadStatus() {
        JETZT: live geprüft → erreichbar/getrennt. Gespeichert → „unbekannt",
        mit dem eingetragenen Wert und dem Prüfzeitpunkt im Klartext. Die
        Zusammenfassung über der Tabelle nennt die Verteilung. */
-    const svcOrder = ['Core','Dashboard','Trading','n8n','Postgres','IB Gateway'];
-    const svcMap = {};
-    (d.services || []).forEach(s => { svcMap[s.name] = s; });
-    const svcListe = svcOrder.map(n => svcMap[n]).filter(Boolean);
-    const svcLive = svcListe.filter(s => s.source === 'live');
-    const svcGespeichert = svcListe.filter(s => s.source !== 'live');
-    const svcPruefzeiten = svcGespeichert.map(s => s.checked_at).filter(Boolean).sort();
-    const svcAeltesterPruefzeitpunkt = svcPruefzeiten[0] || null;
-    const svcZusammenfassung = [
-      svcLive.length + (svcLive.length === 1 ? ' Dienst live geprüft' : ' Dienste live geprüft'),
-      svcGespeichert.length
-        ? svcGespeichert.length
-          + (svcGespeichert.length === 1 ? ' gespeicherter Zustand' : ' gespeicherte Zustände')
-          + (svcAeltesterPruefzeitpunkt ? ' (ältester vom ' + fmtDate(svcAeltesterPruefzeitpunkt) + ')' : '')
-        : null,
-    ].filter(Boolean).join(', ') + '.'
-      + (svcGespeichert.length
-          ? ' Ein gespeicherter Zustand ist nicht nachgeprüft.'
-          : '');
-
-    const svcStatusWort = { up: 'läuft', down: 'nicht erreichbar' };
-    const svcHtml = svcOrder.map(name => {
-      const s = svcMap[name];
-      if (!s) {
-        return `<tr>
-          <td style="padding:6px 12px;white-space:nowrap">${esc(name)}</td>
-          <td style="padding:6px 12px">${zustandsBadge('unbekannt')}</td>
-          <td style="padding:6px 12px;color:var(--muted);font-size:13px">kein Statuseintrag vorhanden</td>
-        </tr>`;
-      }
-      const live = s.source === 'live';
-      /* Ohne Live-Prüfung ist der Zustand unbekannt — nicht „erreichbar". */
-      const code = live
-        ? (s.status === 'up' ? 'erreichbar' : s.status === 'down' ? 'getrennt' : s.status === 'paused' ? 'pausiert' : 'unbekannt')
-        : 'unbekannt';
-      const herkunft = live && s.status === 'paused'
-        ? (s.hinweis || 'pausiert')
-        : live
-        ? 'live geprüft ' + (s.checked_at ? fmtDT(s.checked_at) : 'ohne Zeitangabe')
-          + (s.status === 'up' && s.uptime_seconds > 0 ? ' · Laufzeit ' + fmtUptime(s.uptime_seconds) : '')
-        : 'gespeicherter Zustand „' + (svcStatusWort[s.status] || String(s.status || 'unbekannt')) + '“'
-          + (s.checked_at ? ', eingetragen ' + fmtDT(s.checked_at) + ' (' + altersText(s.checked_at) + ')' : '')
-          + ' — seither nicht nachgeprüft';
-      return `<tr>
-        <td style="padding:6px 12px;white-space:nowrap">${esc(name)}</td>
-        <td style="padding:6px 12px">${zustandsBadge(code)}</td>
-        <td style="padding:6px 12px;color:var(--muted);font-size:13px">${esc(herkunft)}</td>
+    /* Seit 29.11.2026 (Owner-Auftrag Teil A): der Core prüft JEDEN Dienst live und liefert
+       die Integrationen mit letztem Erfolg (src/shared/lebenszeichen). Zustand nur
+       läuft / gestört / pausiert — kein „unbekannt“ und kein gespeicherter Zustand mehr. */
+    const lzCode = (s) => s.status === 'up' ? 'laeuft' : s.status === 'paused' ? 'pausiert' : 'gestoert';
+    const svcListe = d.services || [];
+    const intListe = d.integrationen || [];
+    const svcAeltesterPruefzeitpunkt = svcListe.map(s => s.checked_at).filter(Boolean).sort()[0] || null;
+    const zaehle = (l, st) => l.filter(s => s.status === st).length;
+    const svcZusammenfassung = svcListe.length + ' Dienste live geprüft: ' + zaehle(svcListe, 'up') + ' laufen'
+      + (zaehle(svcListe, 'down') ? ', ' + zaehle(svcListe, 'down') + ' gestört' : '')
+      + (zaehle(svcListe, 'paused') ? ', ' + zaehle(svcListe, 'paused') + ' pausiert' : '')
+      + (intListe.length ? ' · Integrationen: ' + zaehle(intListe, 'up') + ' von ' + intListe.length + ' mit frischem Lebenszeichen' : '')
+      + '.';
+    const lzZeile = (s, mitErfolg) => `<tr>
+        <td style="padding:6px 12px;white-space:nowrap">${esc(s.name)}</td>
+        <td style="padding:6px 12px">${zustandsBadge(lzCode(s))}</td>
+        <td style="padding:6px 12px;color:var(--muted);font-size:13px">${esc(s.hinweis || '')}${mitErfolg && s.letzter_erfolg ? esc(' · ' + fmtDT(s.letzter_erfolg)) : ''}${s.owner_aktion ? '<div style="color:var(--fg);margin-top:3px"><strong>Ihre Aktion:</strong> ' + esc(s.owner_aktion) + '</div>' : ''}</td>
       </tr>`;
-    }).join('');
+    const svcHtml = svcListe.map(s => lzZeile(s, false)).join('')
+      + (intListe.length ? `<tr><th colspan="3" style="padding:10px 12px 4px;text-align:left">Integrationen (letzter erfolgreicher Abruf)</th></tr>`
+        + intListe.map(s => lzZeile(s, true)).join('') : '');
 
     // Backup
     const backupTime = d.backup?.last ? fmtDT(d.backup.last) : '–';
@@ -5682,7 +5671,7 @@ async function loadStatus() {
         <div class="status-abrufzeit">${esc('Abrufzeit der Statusquelle: ' + (d.timestamp ? fmtDT(d.timestamp) : 'unbekannt')
           + ' \u00b7 Prüfzeitpunkt steht je Dienst in der letzten Spalte.')}</div>
         <table style="width:100%;border-collapse:collapse;font-size:13px">
-          <thead><tr><th style="padding:6px 12px">Dienst</th><th style="padding:6px 12px">Zustand</th><th style="padding:6px 12px">Herkunft und Prüfzeitpunkt</th></tr></thead>
+          <thead><tr><th style="padding:6px 12px">Dienst</th><th style="padding:6px 12px">Zustand</th><th style="padding:6px 12px">Befund</th></tr></thead>
           <tbody>${svcHtml}</tbody>
         </table>
       </div>
@@ -5719,7 +5708,7 @@ async function loadStatus() {
     setDatenstand([{
       quelle: 'Systemstatus (Core)',
       live: false,
-      zustand: d._stale ? 'degradiert' : (svcGespeichert.length ? 'degradiert' : 'aktuell'),
+      zustand: d._stale ? 'degradiert' : (svcListe.some(s => s.status === 'down') ? 'degradiert' : 'aktuell'),
       stand: d.timestamp || new Date().toISOString(),
       abgleich: svcAeltesterPruefzeitpunkt,
       standLabel: 'Abrufzeit',

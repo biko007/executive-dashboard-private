@@ -1304,15 +1304,17 @@ function heuteQuelleSystemstatus(status) {
   }
   satz += '.';
   if (nichtOben) satz += ' ' + nichtOben + (nichtOben === 1 ? ' Dienst' : ' Dienste') + ' nicht auf „läuft“.';
+  const intGestoert = (status.integrationen || []).filter(d => d.status === 'down').map(d => d.name);
+  if (intGestoert.length) satz += ' Integration gestört: ' + intGestoert.join(', ') + '.';
   return {
     kurz: 'Systemstatus', quelle: 'Systemstatus (Core)',
-    zustand: status._stale || gespeichert.length ? 'degradiert' : 'aktuell',
+    zustand: status._stale || gespeichert.length || nichtOben || intGestoert.length ? 'degradiert' : 'aktuell',
     stand: status.timestamp || null, abgleich: aeltester, hinweis: satz,
   };
 }
 
 function heuteQuellenBewerten(quellen) {
-  const rang = { getrennt: 0, unbekannt: 1, veraltet: 2, degradiert: 3, aktuell: 4, erreichbar: 4 };
+  const rang = { getrennt: 0, unbekannt: 1, veraltet: 2, degradiert: 3, aktuell: 4, erreichbar: 4, laeuft: 4, pausiert: 4, gestoert: 0 };
   return quellen.map(q => ({ ...q, _code: q.zustand || (q.live ? 'aktuell' : datenstandZustand(q.stand, q.schwelleTage)) }))
     .sort((a, b) => (rang[a._code] ?? 9) - (rang[b._code] ?? 9));
 }
