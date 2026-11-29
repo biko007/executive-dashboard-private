@@ -439,6 +439,20 @@ app.use((req, res, next) => {
   next();
 });
 
+/* Trading-Pause (Owner-Entscheidung 29.11.2026): Schalter TRADING_PAUSIERT in
+   ~/.config/openclaw/env (gleicher Schalter wie im Gateway). Pause, kein Rückbau:
+   der Reiter wird nur ausgeblendet, Code und Daten bleiben. */
+const TRADING_PAUSE_TEXT = 'pausiert (Owner-Entscheidung 29.11.2026)';
+/* Die Dashboard-Unit hat kein EnvironmentFile: der Schalter kommt aus readEnvFile() (ENV), process.env nur ersatzweise (Review 29.11.). */
+const tradingPausiert = () => /^["']?(1|true|ja|yes)["']?$/i.test(String(ENV.TRADING_PAUSIERT ?? process.env.TRADING_PAUSIERT ?? '').trim());
+
+/* Schalter für die Oberfläche, vor dem statischen Ausliefern: index.html lädt die
+   Datei synchron vor DASHBOARD_TABS. Enthält nur Ja/Nein-Werte, nichts Vertrauliches. */
+app.get('/js/flags.js', (_req, res) => {
+  res.type('application/javascript').set('Cache-Control', 'no-store')
+    .send(`window.DASHBOARD_FLAGS = ${JSON.stringify({ tradingPausiert: tradingPausiert() })};\n`);
+});
+
 // Serve frontend
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -490,7 +504,7 @@ app.get('/api/status', async (_req, res) => {
   const [gateway, trading] = await Promise.all([check(18789), check(18793)]);
   res.json({
     status: gateway ? 'ok' : 'degraded',
-    services: { gateway, dashboard: true, trading },
+    services: { gateway, dashboard: true, trading: tradingPausiert() ? 'pausiert' : trading },
     timestamp: new Date().toISOString()
   });
 });
@@ -512,7 +526,7 @@ app.get('/ready', async (_req, res) => {
   res.json({
     ok: true,
     service: 'executive-dashboard',
-    dependencies: { gateway, trading },
+    dependencies: { gateway, trading: tradingPausiert() ? 'pausiert' : trading },
   });
 });
 
@@ -2689,6 +2703,9 @@ app.get('/api/pe/:id/valuations', auth, (req, res) => {
     res.json(entries);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+/* Pause: die Trading-Schnittstellen antworten mit einem klaren Hinweis statt eines Netzfehlers. */
+app.use('/api/trading', (req, res, next) => (tradingPausiert() ? res.status(503).json({ error: `Trading ${TRADING_PAUSE_TEXT}` }) : next()));
 
 // ── Trading Proxy ────────────────────────────────────────────────────────────
 

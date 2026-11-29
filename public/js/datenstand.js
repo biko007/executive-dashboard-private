@@ -32,6 +32,7 @@ const ZUSTAND_VOKABULAR = {
   veraltet:   { symbol: '⚠️', label: 'Daten veraltet',  badge: 'badge-yellow' },
   getrennt:   { symbol: '🔴', label: 'getrennt',        badge: 'badge-red'    },
   unbekannt:  { symbol: '❔', label: 'unbekannt',       badge: 'badge-muted'  },
+  pausiert:   { symbol: '⏸', label: 'pausiert',        badge: 'badge-muted'  },
 };
 
 function zustandsEintrag(code) {

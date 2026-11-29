@@ -1295,7 +1295,8 @@ function heuteQuelleSystemstatus(status) {
   const live = dienste.filter(d => d.source === 'live');
   const gespeichert = dienste.filter(d => d.source !== 'live');
   const aeltester = gespeichert.map(d => d.checked_at).filter(Boolean).sort()[0] || null;
-  const nichtOben = dienste.filter(d => d.status !== 'up').length;
+  /* Pausierte Dienste (Trading, Owner 29.11.2026) sind bewusst aus und kein Befund. */
+  const nichtOben = dienste.filter(d => d.status !== 'up' && d.status !== 'paused').length;
   let satz = live.length + (live.length === 1 ? ' Dienst live geprüft' : ' Dienste live geprüft');
   if (gespeichert.length) {
     satz += ', ' + gespeichert.length + (gespeichert.length === 1 ? ' gespeicherter Zustand' : ' gespeicherte Zustände')

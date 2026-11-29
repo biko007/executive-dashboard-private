@@ -797,6 +797,8 @@ pre, code { overflow-wrap: anywhere; }
 .summary-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .insta-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 </style>
+<!-- Schalter (Trading-Pause 29.11.2026): synchron, vor DASHBOARD_TABS. -->
+<script src="/dashboard/js/flags.js"></script>
 <script defer src="/dashboard/js/netz.js"></script>
 <script defer src="/dashboard/js/nav.js"></script>
 <script defer src="/dashboard/js/zeit.js"></script>
@@ -999,7 +1001,7 @@ const DASHBOARD_TABS = [
   { id: 'agents',     label: 'Automatisierung', kurz: 'Automatik', icon: 'refresh-cw' },
   { id: 'status',     label: 'Status',          icon: 'plug' },
   { id: 'system',     label: 'System',          icon: 'info' },
-];
+].filter(t => !(t.id === 'trading' && window.DASHBOARD_FLAGS?.tradingPausiert)); /* Trading pausiert (Owner 29.11.2026): Reiter aus, Code bleibt */
 const DASHBOARD_TAB_IDS = DASHBOARD_TABS.map(t => t.id);
 
 /* Ohne eigene Schaltflaeche, aber gueltige Ziele: 'drafts' und 'documents'
@@ -5637,9 +5639,11 @@ async function loadStatus() {
       const live = s.source === 'live';
       /* Ohne Live-Prüfung ist der Zustand unbekannt — nicht „erreichbar". */
       const code = live
-        ? (s.status === 'up' ? 'erreichbar' : s.status === 'down' ? 'getrennt' : 'unbekannt')
+        ? (s.status === 'up' ? 'erreichbar' : s.status === 'down' ? 'getrennt' : s.status === 'paused' ? 'pausiert' : 'unbekannt')
         : 'unbekannt';
-      const herkunft = live
+      const herkunft = live && s.status === 'paused'
+        ? (s.hinweis || 'pausiert')
+        : live
         ? 'live geprüft ' + (s.checked_at ? fmtDT(s.checked_at) : 'ohne Zeitangabe')
           + (s.status === 'up' && s.uptime_seconds > 0 ? ' · Laufzeit ' + fmtUptime(s.uptime_seconds) : '')
         : 'gespeicherter Zustand „' + (svcStatusWort[s.status] || String(s.status || 'unbekannt')) + '“'
