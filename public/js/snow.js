@@ -297,7 +297,7 @@ function snowRegionalZeichnen() {
   const karte = (titel, xs, hinweis) => `<div class="card"><h3>${esc(titel)}</h3>${xs.length ? `<ul class="snow-liste">${xs.map((g) => `<li data-snow-gebiet="${esc(g.id)}"><span>${esc(snowKurz(g.name))}<small>72 h ${snowCm(g.n72)} · 7 T+ ${snowCm(g.f7)} cm · HS ${snowCm(g.schneehoehe)}</small></span><span>${snowScore(g.travel)}</span></li>`).join('')}</ul>` : '<div class="snow-meta">keine Gebiete im Filter</div>'}${hinweis ? `<div class="snow-meta">${esc(hinweis)}</div>` : ''}</div>`;
   const top = (pred) => frisch.filter(pred).sort((a, b) => b.travel - a.travel).slice(0, 5);
   const gems = frisch.filter((g) => g.kategorie !== 'kern').sort((a, b) => ((b.anomalie ?? 0) + b.travel) - ((a.anomalie ?? 0) + a.travel)).slice(0, 5);
-  el.innerHTML = Object.entries(SNOW_REGIONEN).map(([r, n]) => karte(n, top((g) => g.region === r && g.kategorie !== 'hidden_gem'))).join('')
+  el.innerHTML = Object.entries(SNOW_REGIONEN).map(([r, n]) => karte(n, top((g) => g.region === r))).join('')
     + karte('💎 Hidden Gems & Extraordinary Destinations', gems, 'Sortiert nach Anomalie + Travel. Einreise, Sicherheitslage und Liftbetrieb vor Buchung prüfen.');
   snowDetailLinks(el);
 }
@@ -379,7 +379,7 @@ async function snowDetail(id) {
   const progTabelle = Object.keys(progJeTag).sort().slice(0, 14).map((datum) => {
     const zeilen = d.verlauf.prognosen.filter((p) => p.datum === datum);
     const m = (f) => median(zeilen.map((p) => p[f]));
-    return `<tr><td style="text-align:left">${snowTag(datum)}</td><td>${zeilen.map((p) => `<span title="${esc(d.modellNamen[p.modell] || p.modell)}">${snowCm(p.neuschnee_cm)}</span>`).join(' / ')}</td><td>${snowCm(m('temp_min'))} / ${snowCm(m('temp_max'))}</td><td>${snowCm(m('nullgrad_m'))}</td><td>${snowCm(m('boeen_max_kmh'))}</td><td>${snowCm(m('bewoelkung_tag'))}</td></tr>`;
+    return `<tr><td style="text-align:left">${snowTag(datum)}</td><td>${zeilen.map((p) => `<span title="${esc(d.modellNamen[p.modell] || p.modell)}">${snowCm(p.neuschnee_cm)}</span>`).join(' / ')}</td><td>${snowCm(m('temp_min'))} / ${snowCm(m('temp_max'))}</td><td>${m('nullgrad_m') === 0 ? 'am Boden' : snowCm(m('nullgrad_m'))}</td><td>${snowCm(m('boeen_max_kmh'))}</td><td>${snowCm(m('bewoelkung_tag'))}</td></tr>`;
   }).join('');
   const fenster = b?.begruendung?.fenster;
   c.innerHTML = `
