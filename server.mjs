@@ -3134,6 +3134,10 @@ app.get('/api/wiki/pages', requireSession, proxyToCore);
 app.get('/api/briefing', requireSession, proxyToCore);
 /* Bereich Familie (Owner-Auftrag 29.11.2026): nur lesen, Daten und Logik im Core (modules/familie). */
 app.get('/api/familie', requireSession, proxyToCore);
+/* Global Snow Monitor (Owner-Auftrag 30.11.2026): Daten und Logik im Core (modules/snow).
+   Lesen hinter der Sitzung, Einstellungen ändern zusätzlich hinter CSRF (Audit im Core). */
+app.get('/api/snow/*', requireSession, proxyToCore);
+app.put('/api/snow/einstellungen', requireSession, requireCsrf, proxyToCore);
 app.get('/api/wiki/search', requireSession, proxyToCore);
 app.get('/api/wiki/categories', requireSession, proxyToCore);
 app.get('/api/wiki/stats', requireSession, proxyToCore);

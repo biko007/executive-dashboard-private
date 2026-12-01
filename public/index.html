@@ -835,6 +835,12 @@ pre, code { overflow-wrap: anywhere; }
 <script defer src="/dashboard/js/system.js"></script>
 <script defer src="/dashboard/js/pe.js"></script>
 <script defer src="/dashboard/js/familie.js"></script>
+<link rel="stylesheet" href="/dashboard/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/dashboard/vendor/leaflet/MarkerCluster.css">
+<link rel="stylesheet" href="/dashboard/css/snow.css">
+<script defer src="/dashboard/vendor/leaflet/leaflet.js"></script>
+<script defer src="/dashboard/vendor/leaflet/leaflet.markercluster.js"></script>
+<script defer src="/dashboard/js/snow.js"></script>
 <script defer src="/dashboard/js/reise-ableitung.js"></script>
 <script defer src="/dashboard/js/reise-ansicht.js"></script>
 <script defer src="/dashboard/vendor/alpine.csp.min.js"></script>
@@ -1000,6 +1006,7 @@ const DASHBOARD_TABS = [
   { id: 'heute',      label: 'Heute',           icon: 'sun' },
   { id: 'health',     label: 'Gesundheit',      icon: 'heart-pulse' },
   { id: 'trips',      label: 'Reisen',          icon: 'plane' },
+  { id: 'snow',       label: 'Snow Monitor',    kurz: 'Snow',      icon: 'snowflake' },
   { id: 'calendar',   label: 'Kalender',        icon: 'calendar' },
   { id: 'fleet',      label: 'Fuhrpark',        icon: 'car' },
   { id: 'assets',     label: 'Immobilien',      icon: 'building' },
@@ -1037,7 +1044,7 @@ function istBekannterTab(tab) {
    Sprung aus „Heute“ nur den Unterbereich; Objekt und Jahr blieben auf den
    Vorgabewerten des Nebenkosten-Speichers stehen (d4/2024) — deshalb oeffnete
    „Nebenkosten 2025 – I83“ die Ansicht D4/2024. */
-const BEREICHSPARAMETER = ['fleet_code','fleet_subtab','assets_subtab','assets_entity_id','assets_action','assets_prop','assets_year','page'];
+const BEREICHSPARAMETER = ['fleet_code','fleet_subtab','assets_subtab','assets_entity_id','assets_action','assets_prop','assets_year','page','gebiet','briefing','snow_ansicht'];
 
 function setzeTabAdresse(tab, ersetzen) {
   const url = new URL(window.location.href);
@@ -1088,7 +1095,7 @@ function showTab(tab, opt) {
   if (typeof closeDrawer === 'function') closeDrawer();
   closeModal();
   document.getElementById('content').innerHTML = '<div class="spinner">Laden…</div>';
-  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, familie: loadFamilie, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus, system: loadSystem })[tab]();
+  ({ heute: loadHeute, health: loadHealth, trips: loadTrips, drafts: loadDrafts, calendar: loadCalendar, documents: loadDocuments, sharepoint: loadSharePoint, fleet: loadFleet, assets: loadAssets, instagram: loadInstagram, trading: loadTrading, banking: loadBanking, familie: loadFamilie, snow: loadSnow, pe: loadPrivateEquity, wiki: loadWiki, agents: loadAgents, status: loadStatus, system: loadSystem })[tab]();
 }
 
 /* Holt die aktive Schaltflaeche in den sichtbaren Teil der scrollenden
