@@ -116,12 +116,12 @@
 .snow-kartenblock > summary::-webkit-details-marker { display: none; }
 .snow-kartenblock > summary h3 { display: inline; }
 /* Desktop: Karte an zweiter Stelle; Telefon: nach den Listen, eingeklappt */
-.snow-kartenblock { order: 1; }
-.snow-hero { order: 0; }
-.snow-uebersicht > :not(.snow-hero):not(.snow-kartenblock) { order: 2; }
+.snow-uebersicht > * { order: 4; }
+.snow-uebersicht > .snow-hero { order: 0; }
+.snow-uebersicht > .snow-kartenblock { order: 1; }
+.snow-uebersicht > .snow-oben { order: 2; }
 @media (max-width: 640px) {
-  .snow-kartenblock { order: 3; }
-  .snow-uebersicht > #snowRangliste, .snow-uebersicht > #snowRegional, .snow-uebersicht > .snow-zeile, .snow-uebersicht > .snow-fuss { order: 4; }
+  .snow-uebersicht > .snow-kartenblock { order: 3; }
   .snow-kartenblock > summary::after { content: " ▸ aufklappen"; color: var(--muted); font-size: 13px; }
   .snow-kartenblock[open] > summary::after { content: " ▾"; }
   .snow-hero-titel { font-size: 19px; }
