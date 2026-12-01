@@ -11,8 +11,9 @@
 .snow-chip.fehler::before { content: "✕ "; color: var(--red); }
 .snow-chip.alt::before { content: "⏱ "; color: var(--gold-dark, #8A5E12); }
 
-.snow-unternav { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
-.snow-unternav button { border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-chip, 999px); padding: 6px 14px; font: inherit; cursor: pointer; min-height: 36px; }
+.snow-unternav { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; margin: 12px 0; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.snow-unternav::-webkit-scrollbar { display: none; }
+.snow-unternav button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-chip, 999px); padding: 6px 14px; font: inherit; cursor: pointer; min-height: 36px; }
 .snow-unternav button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
 
 .snow-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -102,3 +103,32 @@
 .snow-briefing ul { margin: 4px 0; padding-left: 20px; }
 .snow-option { background: var(--surface-3); border-radius: var(--r-inner, 12px); padding: 10px 12px; margin: 8px 0; }
 .snow-option b { font-size: 15px; }
+
+/* ── Übersicht (Owner 01.12.2026): Ergebnis zuerst, ruhige Karten ─────────── */
+.snow-uebersicht { display: flex; flex-direction: column; gap: 12px; }
+.snow-uebersicht > .card, .snow-karte-block, .snow-kartenblock { padding: 14px 16px; }
+.snow-hero-titel { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.snow-hero-titel small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.snow-hero.gelegenheit { border-left: 6px solid var(--snow-4); cursor: pointer; }
+.snow-hero .snow-kennzahlen { margin-top: 10px; }
+.snow-karte-block h3, .snow-kartenblock h3 { margin: 0 0 8px; font-size: 15px; }
+.snow-kartenblock > summary { list-style: none; cursor: pointer; }
+.snow-kartenblock > summary::-webkit-details-marker { display: none; }
+.snow-kartenblock > summary h3 { display: inline; }
+/* Desktop: Karte an zweiter Stelle; Telefon: nach den Listen, eingeklappt */
+.snow-kartenblock { order: 1; }
+.snow-hero { order: 0; }
+.snow-uebersicht > :not(.snow-hero):not(.snow-kartenblock) { order: 2; }
+@media (max-width: 640px) {
+  .snow-kartenblock { order: 3; }
+  .snow-uebersicht > #snowRangliste, .snow-uebersicht > #snowRegional, .snow-uebersicht > .snow-zeile, .snow-uebersicht > .snow-fuss { order: 4; }
+  .snow-kartenblock > summary::after { content: " ▸ aufklappen"; color: var(--muted); font-size: 13px; }
+  .snow-kartenblock[open] > summary::after { content: " ▾"; }
+  .snow-hero-titel { font-size: 19px; }
+}
+.snow-zeile { font-size: 14px; padding: 0 4px; }
+.snow-zeile summary { cursor: pointer; color: var(--text-soft); }
+.snow-zeile ul { margin: 6px 0; padding-left: 20px; }
+.snow-fuss { font-size: 13px; color: var(--muted); padding: 0 4px 8px; line-height: 1.6; }
+.snow-fuss a { color: var(--text-soft); }
+.snow-fuss .snow-stoerung { color: var(--on-red-weak, #9C3324); }

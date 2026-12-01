@@ -73,7 +73,7 @@ function snowRahmen(inhalt) {
   const knopf = (id, text) => `<button type="button" data-snow-reiter="${id}" aria-pressed="${SNOW.unterreiter === id}">${text}</button>`;
   document.getElementById('content').innerHTML = `
     <nav class="snow-unternav" aria-label="Snow Monitor">
-      ${knopf('uebersicht', 'Übersicht')}${knopf('saison', 'Saison')}${knopf('briefings', 'Snow Briefings')}${knopf('einstellungen', 'Einstellungen')}${knopf('status', 'Datenstatus')}
+      ${knopf('uebersicht', 'Übersicht')}${knopf('saison', 'Saison')}${knopf('briefings', 'Briefings')}${knopf('einstellungen', 'Einstellungen')}${knopf('status', 'Datenstatus')}
     </nav>
     <div id="snowInhalt">${inhalt}</div>`;
   document.querySelectorAll('[data-snow-reiter]').forEach((b) => b.addEventListener('click', () => {
@@ -106,59 +106,119 @@ function snowGefiltert() {
     && (!f.kategorie || g.kategorie === f.kategorie) && (g.ski ?? 0) >= f.minSki);
 }
 
+/* Übersicht (Owner 01.12.2026 08:31): Ergebnis zuerst, keine Technik in der Ansicht.
+   Reihenfolge: Kernaussage → (Desktop: Karte) → Top 5 → Neuschnee-Schwerpunkte →
+   (Telefon: Karte eingeklappt) → alle Gebiete/Regionen → ENSO-Zeile → letztes Briefing → Stand.
+   Quellen, Läufe und Fehler stehen nur im Unterreiter „Datenstatus". */
+
+/** Beste Reisegelegenheit über den Alarm-Schwellen (Europa / Fernreise), sonst null. */
+function snowGelegenheit(gebiete, schwellen) {
+  const s = schwellen || {};
+  const passt = (g) => g.alterStunden <= 18 && g.travel >= (g.fern ? (s.travelMinFern ?? 78) : (s.travelMin ?? 72));
+  return [...(gebiete || [])].filter(passt).sort((a, b) => b.travel - a.travel)[0] || null;
+}
+
+/** Eine Störung für die Fußzeile — oder null, wenn alles läuft. */
+function snowStoerung(d, jetzt) {
+  const lauf = d?.stand?.letzterLauf;
+  if (!lauf) return 'noch kein Lauf';
+  if (lauf.status === 'fehler') return 'letzter Lauf fehlgeschlagen';
+  if (jetzt - Date.parse(lauf.beendet) > 14 * 3600e3) return 'letzter Lauf älter als 14 h';
+  if ((d.stand.veraltet || []).length) return `${d.stand.veraltet.length} Gebiete veraltet`;
+  return null;
+}
+
+/** ENSO in einer Zeile: „El Niño stark – Hintergrund". Stärke nach |ONI| (NOAA-Klassen). */
+function snowEnsoZeile(enso) {
+  if (!enso) return null;
+  const name = { el_nino: 'El Niño', la_nina: 'La Niña', neutral: 'ENSO neutral' }[enso.phase] || 'ENSO unbekannt';
+  const oni = typeof enso.oniWert === 'number' ? Math.abs(enso.oniWert) : null;
+  const staerke = enso.phase === 'neutral' || oni === null ? '' : oni >= 1.5 ? ' stark' : oni >= 1.0 ? ' mäßig' : ' schwach';
+  return `${name}${staerke} – Hintergrund`;
+}
+
+const snowReisezeit = (h) => (h === null || h === undefined ? '–' : `${String(h).replace('.', ',')} h`);
+
 async function snowUebersicht() {
   const d = await apiFetch('/api/snow/uebersicht');
   SNOW.daten = d;
   const ziel = document.getElementById('snowInhalt');
   if (!d.gebiete.length) {
-    ziel.innerHTML = '<div class="empty">Noch keine Bewertungen. Der erste planmäßige Lauf füllt den Snow Monitor (Timer 05:15 und 17:15 Berlin).</div>';
+    ziel.innerHTML = '<div class="empty">Noch keine Bewertungen. Der erste planmäßige Lauf füllt den Snow Monitor (05:15 und 17:15).</div>';
     return;
   }
-  const lauf = d.stand.letzterLauf;
-  const jetzt = Date.now();
-  const quellenChips = Object.entries(lauf?.quellen || {}).map(([q, s]) => {
-    const letzt = d.stand.letzteErfolge[q];
-    const alt = letzt && (jetzt - Date.parse(letzt)) > 36 * 3600e3;
-    const cls = s.ok > 0 && !alt ? 'ok' : alt ? 'alt' : 'fehler';
-    return `<span class="snow-chip ${cls}" title="${esc(s.letzteMeldung || '')}">${esc(q)}: ${s.ok} ok${s.fehler ? `, ${s.fehler} Fehler` : ''}${letzt ? ` · zuletzt ${fmtDT(letzt)}` : ''}</span>`;
-  }).join('');
-  const veraltet = d.stand.veraltet.length
-    ? `<div class="snow-warn" role="status">⚠️ Veraltete Bewertungen (älter als 18 h): ${d.stand.veraltet.length} Gebiete – Quelle ausgefallen oder Lauf fehlgeschlagen.</div>` : '';
-  const laufAlt = lauf && (jetzt - Date.parse(lauf.beendet)) > 14 * 3600e3
-    ? `<div class="snow-warn" role="status">⚠️ Letzter Lauf vor mehr als 14 h (${fmtDT(lauf.beendet)}). Planmäßig laufen 05:15 und 17:15 Berlin.</div>` : '';
-  const enso = d.enso ? `<div class="snow-hinweis"><b>ENSO (NOAA CPC):</b> ${esc(d.enso.status || 'unbekannt')}${d.enso.oniWert !== null ? ` · ONI ${esc(d.enso.oniSaison)} ${d.enso.oniWert > 0 ? '+' : ''}${esc(d.enso.oniWert)} °C` : ''}
-      <details><summary>Typische Auswirkungen (Hintergrund, keine Reisegrundlage)</summary><ul>${(d.enso.tendenzen || []).map((t) => `<li><b>${esc(t.region)}:</b> ${esc(t.tendenz)} <span class="snow-meta">(${esc(t.staerke)})</span></li>`).join('')}</ul>
-      <div class="snow-meta">${esc(d.enso.synopsis || '')}</div></details></div>` : '';
+  const frisch = d.gebiete.filter((g) => g.alterStunden <= 18);
+  const bestes = [...frisch].sort((a, b) => b.travel - a.travel)[0] || null;
+  const chance = snowGelegenheit(d.gebiete, d.schwellen);
+
+  const kachel = (wert, text) => `<div class="snow-kz"><b>${wert}</b><span>${text}</span></div>`;
+  const hero = chance
+    ? `<div class="card snow-hero gelegenheit" data-snow-gebiet="${esc(chance.id)}">
+        <div class="snow-hero-titel">Reisegelegenheit: ${esc(snowKurz(chance.name))} <small>${esc(chance.land)} · ${esc(SNOW_REGIONEN[chance.region] || chance.region)}</small></div>
+        <div class="snow-kennzahlen">${kachel(snowScore(chance.travel), 'Travel Score')}${kachel(`${snowCm(chance.n7)} cm`, 'Neuschnee 7 Tage')}${kachel(chance.lawine ?? '–', 'Lawinenstufe')}${kachel(snowReisezeit(chance.reiseStunden), 'Reisezeit')}</div>
+      </div>`
+    : `<div class="card snow-hero">
+        <div class="snow-hero-titel">Keine Reisegelegenheit</div>
+        ${bestes ? `<div class="snow-meta">Bestes Gebiet: ${esc(snowKurz(bestes.name))} (${esc(bestes.land)}) · Travel ${esc(bestes.travel)} – Schwelle ${esc(bestes.fern ? d.schwellen?.travelMinFern ?? 78 : d.schwellen?.travelMin ?? 72)}${bestes.fern ? ' für Fernreisen' : ''}</div>` : ''}
+      </div>`;
+
+  const top5 = [...frisch].sort((a, b) => b.travel - a.travel).slice(0, 5);
+  const topKarte = `<div class="card snow-karte-block"><h3>Top 5</h3><ul class="snow-liste">${top5.map((g) => `<li data-snow-gebiet="${esc(g.id)}">
+      <span>${esc(snowKurz(g.name))}<small>${esc(SNOW_REGIONEN[g.region] || g.region)} · ${esc(g.land)} · 72 h ${snowCm(g.n72)} / 7 T ${snowCm(g.n7)} cm · Lawine ${g.lawine ?? '–'}</small></span>
+      <span>${snowScore(g.travel)}</span></li>`).join('')}</ul></div>`;
+
   const alarme = d.alarme.filter((a) => a.gesendet).slice(0, 4);
-  const alarmBox = `<div class="card"><h3 style="margin:0 0 6px;font-size:15px">Powder Alerts (14 Tage)</h3>
-      ${alarme.length ? alarme.map((a) => `<div class="snow-alarm">${esc(a.text)}<div class="snow-meta">${fmtDT(a.erstellt_at)}</div></div>`).join('') : '<div class="snow-meta">Keine Powder Alerts in den letzten 14 Tagen.</div>'}
-      ${d.alarme.filter((a) => !a.gesendet).length ? `<details><summary class="snow-meta">${d.alarme.filter((a) => !a.gesendet).length} geprüft, nicht gesendet</summary>${d.alarme.filter((a) => !a.gesendet).slice(0, 10).map((a) => `<div class="snow-alarm unterdrueckt">${esc(snowKurz(a.name))} · ${esc(a.typ)}: ${esc(a.unterdrueckt || '')}</div>`).join('')}</details>` : ''}
-    </div>`;
+  const alarmKarte = alarme.length ? `<div class="card snow-karte-block"><h3>Powder Alerts (14 Tage)</h3>${alarme.map((a) => `<div class="snow-alarm">${esc(a.text)}<div class="snow-meta">${fmtDT(a.erstellt_at)}</div></div>`).join('')}</div>` : '';
+
+  const ensoZeile = snowEnsoZeile(d.enso);
+  const enso = ensoZeile ? `<details class="snow-zeile"><summary>ENSO: ${esc(ensoZeile)}</summary>
+      <div class="snow-meta">NOAA CPC: ${esc(d.enso.status || 'unbekannt')}${d.enso.oniWert !== null ? ` · ONI ${esc(d.enso.oniSaison)} ${d.enso.oniWert > 0 ? '+' : ''}${esc(d.enso.oniWert)} °C` : ''}</div>
+      <ul>${(d.enso.tendenzen || []).map((t) => `<li><b>${esc(t.region)}:</b> ${esc(t.tendenz)} <span class="snow-meta">(${esc(t.staerke)})</span></li>`).join('')}</ul>
+      <div class="snow-meta">Typische Tendenzen, keine Reisegrundlage. ${esc(d.enso.synopsis || '')}</div></details>` : '';
+
+  const lauf = d.stand.letzterLauf;
+  const stoerung = snowStoerung(d, Date.now());
+  const fuss = `<div class="snow-fuss">${d.letztesBriefing ? `<a href="#" data-snow-briefing="${d.letztesBriefing.id}">Letztes Snow Briefing: ${esc(d.letztesBriefing.titel || 'öffnen')}</a><br>` : ''}
+      Stand ${lauf ? fmtDT(lauf.beendet) : '–'}${stoerung ? ` · <a href="#" data-snow-reiter-link="status" class="snow-stoerung">⚠️ ${esc(stoerung)} – Datenstatus prüfen</a>` : ''}</div>`;
 
   ziel.innerHTML = `
-    <div class="card">
-      <div class="snow-kopf"><h2>❄️ Global Snow Monitor</h2>
-        <span class="snow-meta">Letzter Lauf ${lauf ? fmtDT(lauf.beendet) : '–'} · ${esc(lauf?.zusammenfassung || '')}</span></div>
-      <div class="snow-chips">${quellenChips}</div>
-      ${laufAlt}${veraltet}${enso}
-      ${d.letztesBriefing ? `<div class="snow-hinweis">Letztes Snow Briefing: <a href="#" data-snow-briefing="${d.letztesBriefing.id}">${esc(d.letztesBriefing.titel || 'öffnen')}</a> · ${esc(d.letztesBriefing.briefing_zeile || '').replace(/→ https?:\/\/\S+/, '')}</div>` : ''}
-    </div>
-    <div class="snow-raster" style="margin-top:12px">${snowSchwerpunkte(d.gebiete)}${alarmBox}</div>
-    <div class="card" style="margin-top:12px">
-      ${snowFilterLeiste(d.gebiete)}
-      <div class="snow-regionen">${Object.keys(SNOW_AUSSCHNITTE).map((n) => `<button type="button" class="btn btn-secondary" data-snow-ausschnitt="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-      <div id="snowKarte" class="snow-karte" role="region" aria-label="Weltkarte der Skigebiete"></div>
-      <div id="snowLegende" class="snow-legende"></div>
-      <div class="snow-meta" style="margin-top:4px">Punkte = Skigebiete an ihren Koordinaten; Werte gelten für die Bezugshöhe (Tal + 70 % der Höhendifferenz). Keine flächige Interpolation zwischen Gebieten. Kartengrundlage: Natural Earth.</div>
-    </div>
-    <div class="card" style="margin-top:12px" id="snowRangliste"></div>
-    <div class="snow-raster" style="margin-top:12px" id="snowRegional"></div>`;
+    <div class="snow-uebersicht">
+      ${hero}
+      <details class="card snow-kartenblock" id="snowKartenblock" open>
+        <summary><h3>Weltkarte</h3></summary>
+        ${snowFilterLeiste(d.gebiete)}
+        <div class="snow-regionen">${Object.keys(SNOW_AUSSCHNITTE).map((n) => `<button type="button" class="btn btn-secondary" data-snow-ausschnitt="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <div id="snowKarte" class="snow-karte" role="region" aria-label="Weltkarte der Skigebiete"></div>
+        <div id="snowLegende" class="snow-legende"></div>
+        <div class="snow-meta" style="margin-top:4px">Werte an der Bezugshöhe (Tal + 70 % der Höhendifferenz), keine Interpolation zwischen Gebieten. Kartengrundlage: Natural Earth.</div>
+      </details>
+      <div class="snow-raster snow-oben">${topKarte}${snowSchwerpunkte(d.gebiete)}${alarmKarte}</div>
+      <div class="card" id="snowRangliste"></div>
+      <div class="snow-raster" id="snowRegional"></div>
+      ${enso}
+      ${fuss}
+    </div>`;
 
   document.querySelectorAll('[data-snow-briefing]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); snowAdresse('briefing', a.dataset.snowBriefing); snowZeige('briefings'); }));
+  document.querySelectorAll('[data-snow-reiter-link]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); snowZeige(a.dataset.snowReiterLink); }));
+  const heroLink = ziel.querySelector('.snow-hero[data-snow-gebiet]');
+  if (heroLink) heroLink.addEventListener('click', () => snowDetail(heroLink.dataset.snowGebiet));
   snowFilterBinden();
-  await snowKarteAufbauen();
   snowRanglisteZeichnen();
   snowRegionalZeichnen();
+
+  /* Telefon: Karte eingeklappt und erst beim Aufklappen gebaut (Leaflet braucht eine sichtbare Fläche). */
+  const block = document.getElementById('snowKartenblock');
+  if (window.matchMedia('(max-width: 640px)').matches) {
+    block.open = false;
+    block.addEventListener('toggle', async () => {
+      if (!block.open) return;
+      if (!SNOW.karte || !document.body.contains(SNOW.karte.getContainer())) await snowKarteAufbauen();
+      else SNOW.karte.invalidateSize();
+    });
+  } else {
+    await snowKarteAufbauen();
+  }
 }
 
 function snowSchwerpunkte(gebiete) {
@@ -166,9 +226,8 @@ function snowSchwerpunkte(gebiete) {
   const top = (feld, n = 5) => [...frisch].filter((g) => g[feld] !== null).sort((a, b) => b[feld] - a[feld]).slice(0, n);
   const liste = (xs, wert) => xs.length ? `<ul class="snow-liste">${xs.map((g) => `<li data-snow-gebiet="${esc(g.id)}"><span>${esc(snowKurz(g.name))} <small>${esc(g.land)} · ${esc(SNOW_REGIONEN[g.region] || g.region)}</small></span><b>${wert(g)}</b></li>`).join('')}</ul>` : '<div class="snow-meta">nichts Nennenswertes</div>';
   return `
-    <div class="card"><h3>Neuschnee 72 h – Schwerpunkte</h3>${liste(top('n72').filter((g) => g.n72 >= 5), (g) => `${snowCm(g.n72)} cm`)}<div class="snow-meta">modelliert (Median ECMWF/GFS/ICON)</div></div>
-    <div class="card"><h3>Erwartet in 7 Tagen</h3>${liste(top('f7').filter((g) => g.f7 >= 5), (g) => `<i>${snowCm(g.f7)} cm</i>`)}<div class="snow-meta">Prognose, Unsicherheit beachten</div></div>
-    <div class="card"><h3>Attraktivste Reiseziele jetzt</h3>${liste(top('travel'), (g) => snowScore(g.travel))}<div class="snow-meta">Travel Opportunity Score</div></div>`;
+    <div class="card snow-karte-block"><h3>Neuschnee 72 h – Schwerpunkte</h3>${liste(top('n72').filter((g) => g.n72 >= 5), (g) => `${snowCm(g.n72)} cm`)}<div class="snow-meta">modelliert (Median ECMWF/GFS/ICON)</div></div>
+    <div class="card snow-karte-block"><h3>Erwartet in 7 Tagen</h3>${liste(top('f7').filter((g) => g.f7 >= 5), (g) => `<i>${snowCm(g.f7)} cm</i>`)}<div class="snow-meta">Prognose, Unsicherheit beachten</div></div>`;
 }
 
 function snowFilterLeiste(gebiete) {
