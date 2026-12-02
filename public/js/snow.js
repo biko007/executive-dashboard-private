@@ -819,7 +819,8 @@ function snowPistenkarteAufbauen(g) {
   const karte = L.map(el, { center: [g.lat, g.lon], zoom: 13, minZoom: 11, maxZoom: 15, maxBounds: rahmen, maxBoundsViscosity: 1, attributionControl: true });
   karte.attributionControl.setPrefix(false);
   const url = (ebene) => `/dashboard/api/snow/kacheln/${ebene}/{z}/{x}/{y}.png?token=${encodeURIComponent(TOKEN)}`;
-  L.tileLayer(url('osm'), { minZoom: 11, maxZoom: 15, bounds: rahmen, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(karte);
+  // Grundkarte: OpenTopoMap (Relief, Höhenlinien). Die bemalten Panorama-Pistenpläne der Betreiber sind urheberrechtlich geschützt und werden nur verlinkt.
+  L.tileLayer(url('topo'), { minZoom: 11, maxZoom: 15, bounds: rahmen, attribution: 'Kartendaten © OpenStreetMap-Mitwirkende, SRTM · Darstellung © OpenTopoMap (CC BY-SA)' }).addTo(karte);
   const pisten = L.tileLayer(url('pisten'), { minZoom: 11, maxZoom: 15, bounds: rahmen, attribution: 'Pisten: OpenSnowMap.org (CC BY-SA)' }).addTo(karte);
   L.circleMarker([g.lat, g.lon], { radius: 6, className: 'snow-pk-punkt' }).bindTooltip(esc(snowKurz(g.name))).addTo(karte);
   SNOW.detailKarte = karte;
@@ -877,8 +878,9 @@ async function snowDetail(id) {
   const lawine = k?.lawine?.stufe;
 
   const link = (url, text) => (snowSicher(url) ? `<a class="chip chip-act" href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
-  const pistenplan = snowSicher(g.pistenplan) || `https://duckduckgo.com/?q=${encodeURIComponent(snowKurz(g.name) + ' trail map')}`;
-  const aktionen = [link(d.links.offiziell, 'Schneebericht'), link(pistenplan, 'Pistenplan'), link(d.links.webcams, 'Webcams'), link(d.links.lawine, 'Lawinen'), link(d.links.station, 'Messstation')].join('');
+  // Direkt zum offiziellen Pistenplan des Betreibers; fehlt er in den Stammdaten, zur Betreiber-Website (keine Websuche mehr)
+  const pistenplan = snowSicher(g.pistenplan) || snowSicher(g.web);
+  const aktionen = [link(d.links.offiziell, 'Schneebericht'), link(g.pistenplan, 'Pistenplan'), link(d.links.webcams, 'Webcams'), link(d.links.lawine, 'Lawinen'), link(d.links.station, 'Messstation')].join('');
   const chips = b ? [
     `<span class="chip ${snowAmpel(b.datenqualitaet)}">Datenqualität ${esc(b.datenqualitaet)}</span>`,
     `<span class="chip ${snowAmpel(b.sicherheit, 70, 50)}">Prognosesicherheit ${esc(b.sicherheit ?? '–')}</span>`,
@@ -947,7 +949,7 @@ async function snowDetail(id) {
       <div class="snow-karte-kopf"><h3 class="snow-h2">${snowIcon('map')} Pistenkarte</h3>
         <div class="snow-pillen"><button type="button" class="snow-pille" id="snowPistenAn" aria-pressed="true">Pisten ein</button><button type="button" class="snow-pille" id="snowPistenVoll" aria-pressed="false">Vollbild</button></div></div>
       <div id="snowPistenkarte" class="snow-pistenkarte" role="region" aria-label="Pistenkarte ${esc(snowKurz(g.name))}"></div>
-      <div class="snow-meta snow-pk-fuss">© OpenStreetMap-Mitwirkende · Pisten: OpenSnowMap.org (CC BY-SA)${hatPlan ? ` · <a href="${esc(hatPlan)}" target="_blank" rel="noopener">Offizieller Pistenplan ↗</a>` : ` · <a href="${esc(pistenplan)}" target="_blank" rel="noopener">Pistenplan suchen ↗</a>`}</div>
+      <div class="snow-meta snow-pk-fuss">Kartendaten © OpenStreetMap-Mitwirkende, SRTM · Darstellung © OpenTopoMap (CC BY-SA) · Pisten: OpenSnowMap.org (CC BY-SA)${hatPlan ? ` · <a href="${esc(hatPlan)}" target="_blank" rel="noopener">Offizieller Pistenplan ↗</a> (© Betreiber)` : (pistenplan ? ` · <a href="${esc(pistenplan)}" target="_blank" rel="noopener">Website des Betreibers ↗</a>` : '')}</div>
     </div>
     <div class="snow-raster snow-d-dia">
       <div class="card"><h3>Neuschnee je Tag</h3>${snowBalken([...vergangen, ...zukunft], heute)}</div>
@@ -978,7 +980,7 @@ async function snowDetail(id) {
         <div class="snow-gelaende">${balken5('Pisten', g.piste)}${balken5('Freeride', g.freeride)}${balken5('Größe', g.groesse)}${balken5('Infrastruktur', g.infrastruktur)}</div>
         <div class="snow-meta">${esc(bergFuss)}</div></div>
     </div>
-    <div class="snow-quellen">Quellen: Open-Meteo (ECMWF IFS, NOAA GFS, DWD ICON; CC BY 4.0), ERA5 (Copernicus) für die Klimatologie${z.station ? `, ${esc(String(z.station.netz).toUpperCase())}-Messnetz` : ''}${k?.lawine?.quelle ? `, ${esc(k.lawine.quelle)}` : ''}; Karte © OpenStreetMap-Mitwirkende, Pisten OpenSnowMap.org (CC BY-SA). Lift- und Pistenstatus sind nicht maschinenlesbar verfügbar – bitte beim Betreiber prüfen. Stammdaten und Bergprofil sind Richtwerte; der Kamm ist schematisch.</div>
+    <div class="snow-quellen">Quellen: Open-Meteo (ECMWF IFS, NOAA GFS, DWD ICON; CC BY 4.0), ERA5 (Copernicus) für die Klimatologie${z.station ? `, ${esc(String(z.station.netz).toUpperCase())}-Messnetz` : ''}${k?.lawine?.quelle ? `, ${esc(k.lawine.quelle)}` : ''}; Karte © OpenStreetMap-Mitwirkende und OpenTopoMap, Pisten OpenSnowMap.org (CC BY-SA); offizielle Pistenpläne © der jeweiligen Betreiber, nur verlinkt. Lift- und Pistenstatus sind nicht maschinenlesbar verfügbar – bitte beim Betreiber prüfen. Stammdaten und Bergprofil sind Richtwerte; der Kamm ist schematisch.</div>
   </div>`;
   document.getElementById('snowZurueck').addEventListener('click', () => {
     if (SNOW.detailKarte) { SNOW.detailKarte.remove(); SNOW.detailKarte = null; }

@@ -234,6 +234,8 @@ export function rangwanderung(verlauf, n = 10) {
 export const KACHEL_QUELLEN = {
   osm: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
   pisten: (z, x, y) => `https://tiles.opensnowmap.org/pistes/${z}/${x}/${y}.png`,
+  // Geländekarte mit Relief und Höhenlinien – wirkt im Gebirge wie eine Wanderkarte statt Straßenkarte (seit 02.12.2026 Grundkarte der Pistenkarte)
+  topo: (z, x, y) => `https://${'abc'[(x + y) % 3]}.tile.opentopomap.org/${z}/${x}/${y}.png`,
 };
 export const KACHEL_USER_AGENT = 'bikosoc-dashboard (kontakt: data@bikolino.com)';
 export const KACHEL_MAX_ALTER_MS = 14 * 86400e3;

@@ -90,6 +90,7 @@ test('Kachel-Proxy: nur osm/pisten, Zoom 11–15, nur im 0,6°-Rechteck um ein G
   const [x, y] = kachelVon(38.935, -119.905, 13);
   assert.ok(kachelErlaubt('osm', 13, x, y, GEBIETE));
   assert.ok(kachelErlaubt('pisten', 13, x, y, GEBIETE));
+  assert.ok(kachelErlaubt('topo', 13, x, y, GEBIETE));
   assert.ok(!kachelErlaubt('satellit', 13, x, y, GEBIETE), 'unbekannte Ebene');
   assert.ok(!kachelErlaubt('osm', 10, ...kachelVon(38.935, -119.905, 10), GEBIETE), 'Zoom 10');
   assert.ok(!kachelErlaubt('osm', 16, ...kachelVon(38.935, -119.905, 16), GEBIETE), 'Zoom 16');
