@@ -544,7 +544,7 @@ Owner-Befund „Kästchen an den Rand gequetscht" auf der Detailseite.
 **Detailseite:**
 - **Kopf:** Region, Land, ggf. „Leitgebiet …", Höhen, Bezugshöhe.
 - **Chips:** Datenqualität (grün ≥ 80, gold ≥ 50, sonst rot), Prognosesicherheit (grün ≥ 70), Lawinenstufe (1 grün, 2 gold, ≥ 3 rot) und Bewertungszeit.
-- **Aktionen (nur Navigation):** Schneebericht, Pistenplan, Webcams, Lawinen, Messstation. Ohne Feld `pistenplan` in den Stammdaten führt „Pistenplan" zur Suche „{Name} trail map" bei DuckDuckGo.
+- **Aktionen (nur Navigation):** Schneebericht, Pistenplan, Webcams, Lawinen aus `public/js/snow-links.json`, dazu Messstation. Ohne geprüften Link entfällt der Chip; Regeln siehe Abschnitt „Aktions-Links".
 - **Score-Karten:** Ring = Score/100 als SVG-Kreisbogen.
 - **Bergprofil** (`snowBergprofil`, schematisch):
   - Der Kamm entsteht aus Tal- und Gipfelhöhe, die Form je Gebiet aus einem FNV-Hash des Namens; der Gipfel ist immer der höchste Punkt.
@@ -580,3 +580,26 @@ Ab Tag 8 gilt die Zelle als Trend und wird gedämpft dargestellt.
 - **Abweichungsgrafik** (`snowAbweichung`): Anteil = Saison bisher / Mittel; 100 % ist die Achse. Mehr Schnee steht rechts in der Schnee-Skala (125/150/200/300 %), weniger links in Sand. Vorgabe Top 15 und Flop 15, Umschalter „alle", Regionsfilter.
 - **Verlauf je Region:** eine Karte mit Umschalter Travel, Ski und Neuschnee 7 T.
 - **Rangwanderung Top 10:** `GET /api/snow/rangverlauf`, letzte Bewertung je Berliner Tag, 28 Tage. Erst ab 7 Tagen Verlauf; vorher steht dort „ab {Datum} verfügbar".
+
+### Aktions-Links der Detailseite (02.12.2026, Auftrag design-snow-links)
+
+Owner-Vorgabe: Die Chips Schneebericht, Pistenplan, Webcams und Lawinen führen **nie** auf eine Suchmaschine. Ziel ist immer eine direkte Seite mit genau diesem Inhalt für genau dieses Gebiet bzw. seine Region.
+
+- **Datei:** `public/js/snow-links.json`, je Gebietskennung (alle 107 aktiven Gebiete) die Felder `schneebericht`, `pistenplan`, `webcams`, `lawinen` als `{ url, quelle: offiziell|regional|portal, geprueft: JJJJ-MM-TT }`, dazu `stichworte` für die Inhaltsprüfung.
+  - Fehlt ein Feld, entfällt der Chip still. Ein fehlender Chip ist besser als ein Suchergebnis.
+  - Die Datei hat Vorrang vor den Links des Core (`d.links`), die teils auf eine Websuche zeigen. Aus dem Core kommt nur noch „Messstation".
+  - Der Fußlink „Offizieller Pistenplan ↗" unter der Pistenkarte nutzt dieselbe Quelle. Ist der Plan nicht vom Betreiber, heißt er „Pistenplan ↗ (Host)".
+- **Rangfolge der Quellen:**
+  - Schneebericht: Betreiber, dann Gebietsseite bei bergfex, onthesnow oder skiresort.
+  - Pistenplan: Betreiber (Seite oder PDF), dann skimap.org, dann ein OpenSnowMap-Deeplink auf die Gebietsmitte.
+  - Webcams: Betreiber, dann bergfex, feratel, roundshot, skiline oder skiresort.
+  - Lawinen: der amtlich bzw. regional zuständige Lagebericht, möglichst die Teilregion. Ohne amtlichen Dienst gibt es keinen Chip.
+- **Browser:** `snowAktionsLinks` (in `snow-geo.js`) filtert noch einmal: nur http(s), keine Suchmaschine, keine Suchanfrage. Die Chips sind reine `<a>`-Navigation; die CSP bleibt unverändert.
+
+**Monatliche Routine (kein Cron):** Einmal im Monat, und vor jeder Saison, `node scripts/snow-links-pruefen.mjs` ausführen.
+- Das Skript macht je URL **ein** GET mit Weiterleitungen, höchstens 4 gleichzeitig, mit dem User-Agent des Kachel-Proxys.
+- „ok" heißt: Status 200, HTML oder PDF, keine Suchmaschine, kein App-Store, keine Anmeldeseite. Dazu muss der Gebietsname im Seitentext oder bei PDF im Dateinamen stehen und ein Typbegriff wie Schnee, Karte oder Webcam vorkommen; bei Lawinen ein Lawinenbegriff in der Landessprache. Den OpenSnowMap-Deeplink erkennt das Skript an Koordinaten ≤ 15 km von der Gebietsmitte.
+- „weiterleitung": Die Seite ist umgezogen. Die Zieladresse übernehmen und `geprueft` setzen.
+- „fehler" (Exit-Code 1): einen Ersatz nach der Rangfolge oben suchen, sonst das Feld löschen.
+- `--nur=id,id` prüft einzelne Gebiete, `--bericht=datei.json` schreibt das Ergebnis maschinenlesbar.
+

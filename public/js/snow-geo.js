@@ -415,3 +415,29 @@ function snowKalenderKlasse(zelle) {
   if (!zelle || zelle.wert === null || zelle.wert === undefined) return 'd leer' + (zelle && zelle.prog ? ' p' : '');
   return 'd c' + snowStufe(zelle.wert, 'tag') + (zelle.prog ? ' p' : '');
 }
+
+/* ── Aktions-Links der Detailseite (Owner-Auftrag design-snow-links, 02.12.2026) ── */
+
+/** Suchmaschinen: ein Link dorthin wird nie gezeigt, auch wenn er in einer Datei stünde. */
+const SNOW_SUCHMASCHINEN = /(^|\.)(google|duckduckgo|bing|ecosia|yahoo|yandex|baidu|startpage|qwant)\.|(^|\.)search\.brave\./i;
+
+/** Nur echte Navigationsziele: http(s), keine Suchmaschine, keine Suchanfrage. */
+function snowLinkZulaessig(url) {
+  if (typeof url !== 'string' || !/^https?:\/\/[^\s"'<>]+$/i.test(url)) return false;
+  let u;
+  try { u = new URL(url); } catch (e) { return false; }
+  if (SNOW_SUCHMASCHINEN.test(u.hostname)) return false;
+  if (/\/(search|suche|recherche)(\/|$)/i.test(u.pathname)) return false;
+  return !['q', 's', 'query', 'search', 'suche'].some((p) => u.searchParams.has(p));
+}
+
+/**
+ * Die vier Aktions-Chips eines Gebiets aus snow-links.json, in fester Reihenfolge.
+ * Ohne geprüfte URL entfällt der Chip still – es gibt bewusst keinen Ausweichlink auf eine Suche.
+ */
+function snowAktionsLinks(eintrag) {
+  const typen = [['schneebericht', 'Schneebericht'], ['pistenplan', 'Pistenplan'], ['webcams', 'Webcams'], ['lawinen', 'Lawinen']];
+  return typen
+    .filter(([feld]) => eintrag && eintrag[feld] && snowLinkZulaessig(eintrag[feld].url))
+    .map(([feld, text]) => ({ feld, text, url: eintrag[feld].url, quelle: eintrag[feld].quelle }));
+}

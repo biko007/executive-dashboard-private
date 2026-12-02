@@ -161,6 +161,10 @@ async function snowRegionenLaden() {
   if (!SNOW.regionKonfig) {
     try { SNOW.regionKonfig = await (await fetch('/dashboard/js/snow-regionen.json')).json(); } catch (e) { SNOW.regionKonfig = { regionen: [] }; }
   }
+  // Geprüfte Aktions-Links je Gebiet (scripts/snow-links-pruefen.mjs); fehlt die Datei, entfallen die Chips
+  if (!SNOW.linkKonfig) {
+    try { SNOW.linkKonfig = await (await fetch('/dashboard/js/snow-links.json')).json(); } catch (e) { SNOW.linkKonfig = { gebiete: {} }; }
+  }
   try { SNOW.leitWahl = (await apiFetch('/api/snow/leitgebiete')).leitgebiete || {}; } catch (e) { SNOW.leitWahl = {}; }
 }
 
@@ -851,7 +855,7 @@ async function snowDetail(id) {
     [d, fenster] = await Promise.all([
       apiFetch('/api/snow/gebiet/' + encodeURIComponent(id)),
       apiFetch('/api/snow/skifenster/' + encodeURIComponent(id)).catch(() => null),
-      SNOW.regionKonfig ? null : snowRegionenLaden(),
+      SNOW.regionKonfig && SNOW.linkKonfig ? null : snowRegionenLaden(),
     ]);
   } catch (e) { c.innerHTML = '<div class="empty">Gebiet nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
   const g = d.gebiet; const b = d.bewertung; const k = b?.kennzahlen; const z = d.zuordnung || {};
@@ -878,9 +882,12 @@ async function snowDetail(id) {
   const lawine = k?.lawine?.stufe;
 
   const link = (url, text) => (snowSicher(url) ? `<a class="chip chip-act" href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
-  // Direkt zum offiziellen Pistenplan des Betreibers; fehlt er in den Stammdaten, zur Betreiber-Website (keine Websuche mehr)
-  const pistenplan = snowSicher(g.pistenplan) || snowSicher(g.web);
-  const aktionen = [link(d.links.offiziell, 'Schneebericht'), link(g.pistenplan, 'Pistenplan'), link(d.links.webcams, 'Webcams'), link(d.links.lawine, 'Lawinen'), link(d.links.station, 'Messstation')].join('');
+  // Aktions-Links nur aus snow-links.json (geprüft, direkt). Die Links des Core (d.links) werden bis auf die
+  // Messstation nicht mehr verwendet, weil sie teils auf eine Websuche zeigen (Owner-Auftrag 02.12.2026).
+  const linkEintrag = SNOW.linkKonfig?.gebiete?.[g.id];
+  const aktionsLinks = snowAktionsLinks(linkEintrag);
+  const planLink = aktionsLinks.find((x) => x.feld === 'pistenplan');
+  const aktionen = [...aktionsLinks.map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation')].join('');
   const chips = b ? [
     `<span class="chip ${snowAmpel(b.datenqualitaet)}">Datenqualität ${esc(b.datenqualitaet)}</span>`,
     `<span class="chip ${snowAmpel(b.sicherheit, 70, 50)}">Prognosesicherheit ${esc(b.sicherheit ?? '–')}</span>`,
@@ -925,7 +932,10 @@ async function snowDetail(id) {
 
   const teilTabelle = (titel, teile) => teile ? `<h4>${esc(titel)}</h4><div class="snow-tab-scroll"><table class="snow-tabelle"><tr><th style="text-align:left">Teil</th><th>Gewicht</th><th>Wert</th><th style="text-align:left">Grundlage</th></tr>${Object.entries(teile).map(([n, t]) => `<tr><td style="text-align:left">${esc(n)}</td><td>${esc(typeof t.gewicht === 'number' ? Math.round(t.gewicht * 100) / 100 : t.gewicht)}</td><td>${t.wert === null ? 'fehlt' : Math.round(t.wert * 100)}</td><td style="text-align:left;white-space:normal">${esc(t.text)}</td></tr>`).join('')}</table></div>` : '';
   const balken5 = (name, wert) => `<span class="snow-gel"><span>${esc(name)}</span><i>${[1, 2, 3, 4, 5].map((s) => `<u class="${s <= (wert || 0) ? 'an' : ''}"></u>`).join('')}</i><b>${esc(wert ?? '–')}/5</b></span>`;
-  const hatPlan = snowSicher(g.pistenplan);
+  // Gleiche Quelle wie der Chip „Pistenplan“; nur ein Betreiberplan heißt „offiziell“
+  const planFuss = !planLink ? '' : planLink.quelle === 'offiziell'
+    ? ` · <a href="${esc(planLink.url)}" target="_blank" rel="noopener">Offizieller Pistenplan ↗</a> (© Betreiber)`
+    : ` · <a href="${esc(planLink.url)}" target="_blank" rel="noopener">Pistenplan ↗</a> (${esc(new URL(planLink.url).hostname.replace(/^www\./, ''))})`;
 
   c.innerHTML = `<div class="snow-seite snow-detail">
     <div class="card">
@@ -949,7 +959,7 @@ async function snowDetail(id) {
       <div class="snow-karte-kopf"><h3 class="snow-h2">${snowIcon('map')} Pistenkarte</h3>
         <div class="snow-pillen"><button type="button" class="snow-pille" id="snowPistenAn" aria-pressed="true">Pisten ein</button><button type="button" class="snow-pille" id="snowPistenVoll" aria-pressed="false">Vollbild</button></div></div>
       <div id="snowPistenkarte" class="snow-pistenkarte" role="region" aria-label="Pistenkarte ${esc(snowKurz(g.name))}"></div>
-      <div class="snow-meta snow-pk-fuss">Kartendaten © OpenStreetMap-Mitwirkende, SRTM · Darstellung © OpenTopoMap (CC BY-SA) · Pisten: OpenSnowMap.org (CC BY-SA)${hatPlan ? ` · <a href="${esc(hatPlan)}" target="_blank" rel="noopener">Offizieller Pistenplan ↗</a> (© Betreiber)` : (pistenplan ? ` · <a href="${esc(pistenplan)}" target="_blank" rel="noopener">Website des Betreibers ↗</a>` : '')}</div>
+      <div class="snow-meta snow-pk-fuss">Kartendaten © OpenStreetMap-Mitwirkende, SRTM · Darstellung © OpenTopoMap (CC BY-SA) · Pisten: OpenSnowMap.org (CC BY-SA)${planFuss}</div>
     </div>
     <div class="snow-raster snow-d-dia">
       <div class="card"><h3>Neuschnee je Tag</h3>${snowBalken([...vergangen, ...zukunft], heute)}</div>

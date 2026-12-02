@@ -1,0 +1,2571 @@
+{
+ "_hinweis": "Aktions-Links der Snow-Detailseiten (Owner-Auftrag design-snow-links, 02.12.2026). Je Gebiet höchstens vier direkte Links, nie eine Suchmaschine; fehlt ein Feld, entfällt der Chip. Quelle: offiziell = Betreiber, regional = Lawinendienst bzw. Region, portal = bergfex/onthesnow/skiresort/skimap/OpenSnowMap. Prüfung: node scripts/snow-links-pruefen.mjs (monatlich, siehe docs/DESIGN.md). stichworte = Namen, an denen das Prüfskript die Seite dem Gebiet zuordnet.",
+ "stand": "2026-12-02",
+ "gebiete": {
+  "grandvalira": {
+   "stichworte": [
+    "grandvalira"
+   ],
+   "schneebericht": {
+    "url": "https://www.grandvalira.com/en/resort/weather",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.grandvalira.com/en/resort/ski-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.grandvalira.com/en/resort/live-webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.meteo.ad/estatneu",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "tsaghkadzor": {
+   "stichworte": [
+    "tsaghkadzor",
+    "ծաղկաձոր"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=40.53&lon=44.7",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "arlberg": {
+   "stichworte": [
+    "arlberg",
+    "st. anton",
+    "lech",
+    "zürs"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiarlberg.at/en/live-info/snow-avalanche-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skiarlberg.at/de/live-infos/karte-navigation",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiarlberg.at/en/live-info/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "ischgl": {
+   "stichworte": [
+    "ischgl",
+    "samnaun",
+    "silvretta"
+   ],
+   "schneebericht": {
+    "url": "https://www.ischgl.com/en/winter/snow-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.ischgl.com/de/winter/silvretta-arena/pistenplan",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.ischgl.com/en/plan-your-trip/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "kitzbuehel": {
+   "stichworte": [
+    "kitzbühel",
+    "kitzbuehel",
+    "kitzski"
+   ],
+   "schneebericht": {
+    "url": "https://www.kitzbueheler-alpen.com/de/bri/aktuelles/schneebericht.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://map.kitzski.at/de/winter/winter.html",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.kitzbueheler-alpen.com/de/kam/aktuelles/webcams.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "obergurgl": {
+   "stichworte": [
+    "obergurgl",
+    "gurgl"
+   ],
+   "schneebericht": {
+    "url": "https://www.tyrol.com/travel-service/snow-depths/snow-depths-hochgurgl",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.gurgl.com/de/aktivitaeten/winter/skifahren-snowboarden/skigebietsinformationen/skigebietsplan-lifte-pisten",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.tyrol.com/travel-service/webcams/webcam-obergurgl",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "obertauern": {
+   "stichworte": [
+    "obertauern"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/obertauern/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.obertauern.com/skigebiet-oesterreich/pistenplan.html",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.ski-obertauern.at/en/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawine.salzburg.at/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "saalbach": {
+   "stichworte": [
+    "saalbach",
+    "hinterglemm",
+    "skicircus"
+   ],
+   "schneebericht": {
+    "url": "https://www.saalbach.com/en/live-info/snow-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.saalbach.com/de/winter/skigebiet/pistenplan",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/saalbach-hinterglemm-leogang-fieberbrunn-skicircus/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawine.salzburg.at/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "ski-amade": {
+   "stichworte": [
+    "amadé",
+    "amade",
+    "flachau",
+    "wagrain",
+    "zauchensee",
+    "snow space",
+    "ski amadé"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiamade.com/en/live-infos",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skiamade.com/en/live-infos/ski-area-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/ski-amade/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawine.salzburg.at/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "soelden": {
+   "stichworte": [
+    "sölden",
+    "soelden"
+   ],
+   "schneebericht": {
+    "url": "https://www.tirol.at/reiseservice/schneehoehen/schneehoehen-soelden",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.soelden.com/de/aktivitaeten/winter/skifahren-snowboarden/skigebietsinformationen/skigebietsplan-lifte-pisten",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.tirol.at/reiseservice/webcams/webcams-soelden",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "bansko": {
+   "stichworte": [
+    "bansko"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/bansko/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.banskoski.com/en/map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.banskoski.com/en/webcam/bansko",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.pss-bg.bg/avalanche/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "banff-sunshine": {
+   "stichworte": [
+    "sunshine",
+    "banff"
+   ],
+   "schneebericht": {
+    "url": "https://www.skibanff.com/the-mountain/mountain-report/current-conditions",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skibanff.com/the-mountain/lifts-terrain/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skibanff.com/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "big-white": {
+   "stichworte": [
+    "big white"
+   ],
+   "schneebericht": {
+    "url": "https://www.bigwhite.com/daily-snow-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.bigwhite.com/explore/mountain-info/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bigwhite.com/mountain-conditions/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "fernie": {
+   "stichworte": [
+    "fernie alpine resort",
+    "fernie"
+   ],
+   "schneebericht": {
+    "url": "https://skifernie.com/conditions/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://skifernie.com/discover-fernie/resort-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://skifernie.com/conditions/mountain-cam/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "kicking-horse": {
+   "stichworte": [
+    "kicking horse"
+   ],
+   "schneebericht": {
+    "url": "https://kickinghorseresort.com/conditions/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://kickinghorseresort.com/discover-kickinghorse/resort-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://kickinghorseresort.com/conditions/mountain-cam/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "lake-louise": {
+   "stichworte": [
+    "lake louise"
+   ],
+   "schneebericht": {
+    "url": "https://www.skilouise.com/snow-conditions/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=51.44&lon=-116.155",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skilouise.com/mountain-cam",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "red-mountain": {
+   "stichworte": [
+    "red mountain",
+    "redresort"
+   ],
+   "schneebericht": {
+    "url": "https://www.redresort.com/report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.redresort.com/maps-stats/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.redresort.com/report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "revelstoke": {
+   "stichworte": [
+    "revelstoke mountain resort",
+    "revelstoke"
+   ],
+   "schneebericht": {
+    "url": "https://www.revelstokemountainresort.com/mountain/conditions/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.revelstokemountainresort.com/discover/about/trail-maps/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.revelstokemountainresort.com/mountain/conditions/webcams/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "sun-peaks": {
+   "stichworte": [
+    "sun peaks"
+   ],
+   "schneebericht": {
+    "url": "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/weather-snow-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.sunpeaksresort.com/ski-ride/the-mountain/trail-maps-stats",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.sunpeaksresort.com/ski-ride/weather-conditions-cams/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "whistler": {
+   "stichworte": [
+    "whistler",
+    "blackcomb"
+   ],
+   "schneebericht": {
+    "url": "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.whistlerblackcomb.com/the-mountain/about-the-mountain/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.whistlerblackcomb.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "whitewater": {
+   "stichworte": [
+    "whitewater"
+   ],
+   "schneebericht": {
+    "url": "https://whitewatermountainresort.com/conditions/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://whitewatermountainresort.com/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://whitewatermountainresort.com/webcams/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.ca/map",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "andermatt": {
+   "stichworte": [
+    "andermatt",
+    "sedrun"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/andermatt-oberalp-sedrun/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.andermatt-sedrun-disentis.ch/de/stories/downloads",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/andermatt-oberalp-sedrun/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "davos-klosters": {
+   "stichworte": [
+    "davos",
+    "klosters",
+    "parsenn"
+   ],
+   "schneebericht": {
+    "url": "https://davos.ch/en/discover/mountains-in-davos-klosters/winter-sports-report/snow-situation",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.davos.ch/en/activities/snowsports/ski-snowboard/panoramic-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/graubunden/davos-klosters/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "engelberg": {
+   "stichworte": [
+    "engelberg",
+    "titlis"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/titlis-engelberg/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=46.795&lon=8.42",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/titlis-engelberg/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "laax": {
+   "stichworte": [
+    "laax",
+    "flims"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.ch/laax/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.laax.com/de/map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.ch/laax/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "st-moritz": {
+   "stichworte": [
+    "st. moritz",
+    "st.moritz",
+    "corviglia",
+    "engadin"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/st-moritz-corviglia/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=46.505&lon=9.815",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/st-moritz-corviglia/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "verbier": {
+   "stichworte": [
+    "verbier",
+    "4 vallées",
+    "4vallees"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.ch/verbier/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://verbier4vallees.ch/de/nuetzliche-informationen/interaktiver-pistenplan-winter",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.ch/verbier/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "zermatt": {
+   "stichworte": [
+    "zermatt",
+    "matterhorn"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.ch/zermatt/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.matterhornparadise.ch/de/erleben/skifahren/pistenplan",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.ch/zermatt/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://whiterisk.ch/de/conditions",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "altay-jiangjunshan": {
+   "stichworte": [
+    "jiangjunshan",
+    "altay",
+    "将军山"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=47.8300&lon=88.1400",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "chongli-thaiwoo": {
+   "stichworte": [
+    "thaiwoo",
+    "太舞",
+    "chongli"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=40.9600&lon=115.4500",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "spindleruv-mlyn": {
+   "stichworte": [
+    "špindlerův",
+    "spindleruv",
+    "spindler",
+    "špindlerův mlýn"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/spindleruv-mlyn/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skiareal.cz/resort/zive-ze-spindlu/mapa-arealu",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiareal.cz/en/ski-resort/live-from-spindl/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "feldberg": {
+   "stichworte": [
+    "feldberg"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/feldberg-seebuck-grafenmatt-fahl/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.feldberg-erlebnis.de/winter/skigebiet-feldberg/pistenplan",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/feldberg-seebuck-grafenmatt-fahl/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "garmisch-zugspitze": {
+   "stichworte": [
+    "garmisch",
+    "zugspitze"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/garmisch-classic-garmisch-partenkirchen/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://zugspitze.de/de/Unsere-Bergwelten/Winter/Skigebiet-Garmisch-Classic",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/garmisch-classic-garmisch-partenkirchen/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.lawinenwarndienst.bayern.de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "oberstdorf": {
+   "stichworte": [
+    "oberstdorf",
+    "kleinwalsertal",
+    "fellhorn",
+    "nebelhorn"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/fellhorn-kanzelwand-oberstdorf-riezlern/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.ok-bergbahnen.com/skigebiete/pistenplan-download/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/fellhorn-kanzelwand-oberstdorf-riezlern/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.lawinenwarndienst.bayern.de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "baqueira": {
+   "stichworte": [
+    "baqueira"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/baqueira-beret/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=42.7&lon=0.935",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/pirineo-catalan/baqueira-beret/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lauegi.report/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "levi": {
+   "stichworte": [
+    "levi"
+   ],
+   "schneebericht": {
+    "url": "https://www.levi.fi/en/ski/ski-resort-today/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.levi.fi/en/ski/slopes-and-lifts/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/northern-finland/levi/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "alpe-dhuez": {
+   "stichworte": [
+    "alpe d'huez",
+    "alpe d’huez",
+    "alpe-dhuez",
+    "alpedhuez",
+    "alpe dhuez"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/alpe-dhuez/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.alpedhuez.com/wp-content/uploads/2026/11/alpedhuez-plan-des-pistes-2026-27.pdf",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/alpe-dhuez/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "chamonix": {
+   "stichworte": [
+    "chamonix mont-blanc",
+    "chamonix"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/brevent-flegere-chamonix/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.montblancnaturalresort.com/fr/brochures",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/brevent-flegere-chamonix/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://en.chamonix.com/bulletin-avalanche",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "paradiski": {
+   "stichworte": [
+    "paradiski",
+    "la plagne",
+    "les arcs"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.co.uk/northern-alps/la-plagne/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://en.la-plagne.com/discover/ski-area/piste-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://en.la-plagne.com/discover/ski-area/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "serre-chevalier": {
+   "stichworte": [
+    "serre chevalier",
+    "serre-chevalier"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/serre-chevalier-briancon-chantemerle-villeneuve-la-salle-le-monetier-les-bains/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.serre-chevalier.com/fr/domaine-skiable/plan-pistes-interactif",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/serre-chevalier-briancon-chantemerle-villeneuve-la-salle-le-monetier-les-bains/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://meteofrance.com/meteo-montagne/alpes-du-sud",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "trois-vallees": {
+   "stichworte": [
+    "3 vallées",
+    "trois vallées",
+    "3 vallees",
+    "courchevel",
+    "méribel",
+    "val thorens"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/les-3-vallees-val-thorens-les-menuires-meribel-courchevel/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.les3vallees.com/de/reisefuehrer/das-groesste-skigebiet-der-welt/pistenplan-skigebiet",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/les-3-vallees-val-thorens-les-menuires-meribel-courchevel/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "val-isere-tignes": {
+   "stichworte": [
+    "val d'isère",
+    "val d’isère",
+    "tignes",
+    "val disere",
+    "val-disere"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/tignes-val-disere/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.valdisere.com/val-disere-en-hiver/ski-et-glisse/plan-des-pistes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/tignes-val-disere/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "bakuriani": {
+   "stichworte": [
+    "bakuriani",
+    "ბაკურიანი"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/bakuriani/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://mta.ski/en/resorts/bakuriani/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/mtskheta-mtianeti-region/bakuriani/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "goderdzi": {
+   "stichworte": [
+    "goderdzi"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/goderdzi/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://mta.ski/en/resorts/goderdzi/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "gudauri": {
+   "stichworte": [
+    "gudauri"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/gudauri/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://mta.ski/en/resorts/gudauri-kobi/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/gudauri/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "tetnuldi": {
+   "stichworte": [
+    "tetnuldi",
+    "mestia",
+    "hatsvali"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/tetnuldi-mestia/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://mta.ski/en/resorts/mestia/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "gulmarg": {
+   "stichworte": [
+    "gulmarg"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=34.0500&lon=74.3850",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "akureyri": {
+   "stichworte": [
+    "akureyri",
+    "hlíðarfjall",
+    "hlidarfjall"
+   ],
+   "pistenplan": {
+    "url": "https://www.hlidarfjall.is/is/fjallid/yfirlitskort",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/hlidarfjall-akureyri/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.vedur.is/snjoflod/en/svaedi/TN/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "alta-badia": {
+   "stichworte": [
+    "alta badia"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/alta-badia/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.altabadia.org/de/pistenplan-alta-badia/skilifte-alta-badia",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/alta-badia/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "cervinia": {
+   "stichworte": [
+    "cervinia",
+    "breuil"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.cervinia.it/en/skirama",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettinovalanghe.regione.vda.it/home",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "cortina": {
+   "stichworte": [
+    "cortina"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/cortina-dampezzo/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.dolomitisuperski.com/dam/jcr:b588ab66-e995-4fc6-8c8f-541aad80eb23/01_Cortina_DSS_Karte_fuer_web_2025-2026.pdf",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/cortina-dampezzo/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettini.aineva.it/albina_files/latest/IT-34_it.pdf",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "courmayeur": {
+   "stichworte": [
+    "courmayeur"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.co.uk/aosta-valley/courmayeur/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.courmayeur-montblanc.com/en/slopes-lifts/skirama/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/aosta-valley/courmayeur/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettinovalanghe.regione.vda.it/home",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "dolomiti-superski": {
+   "stichworte": [
+    "arabba",
+    "dolomiti superski",
+    "marmolada"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.it/arabba/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.dolomitisuperski.com/dam/jcr:24e65194-51d4-4aae-9072-c34516f66d5f/06_Arabba_DSS_Karte_fuer_web_2025-2026.pdf",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.it/arabba/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettini.aineva.it/albina_files/latest/IT-34_it.pdf",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "groeden": {
+   "stichworte": [
+    "gröden",
+    "val gardena",
+    "groeden",
+    "gardena"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/val-gardena-groeden/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.valgardena.it/de/winterurlaub-dolomiten/skigebiet-groeden/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/val-gardena-groeden/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawinen.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "livigno": {
+   "stichworte": [
+    "livigno"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.it/livigno/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.livigno.eu/en/slopes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.it/livigno/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettini.aineva.it/albina_files/latest/IT-25_it.pdf",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "madonna-campiglio": {
+   "stichworte": [
+    "campiglio"
+   ],
+   "schneebericht": {
+    "url": "https://www.bergfex.it/madonna-di-campiglio/schneebericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.ski.it/en/info-live/interactive-ski-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bergfex.it/madonna-di-campiglio/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.report/bulletin/latest",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "monterosa": {
+   "stichworte": [
+    "monterosa",
+    "monte rosa"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.co.uk/monterosa/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=45.86&lon=7.84",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://monterosaski.eu/en/webcam",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bollettinovalanghe.regione.vda.it/home",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "appi": {
+   "stichworte": [
+    "appi",
+    "安比"
+   ],
+   "pistenplan": {
+    "url": "https://www.appi.co.jp/snow-mountain-resort/course/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "asahidake": {
+   "stichworte": [
+    "asahidake",
+    "旭岳",
+    "daisetsuzan"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=43.655&lon=142.805",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/asahidake/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "furano": {
+   "stichworte": [
+    "furano",
+    "富良野"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/furano/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=43.33&lon=142.355",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/furano/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "hakuba": {
+   "stichworte": [
+    "hakuba",
+    "白馬"
+   ],
+   "schneebericht": {
+    "url": "https://www.hakubavalley.com/en/weather_en/detail_goryu_en",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=36.7&lon=137.83",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/happo-one-hakuba/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.hakubavalley.com/en/safetytips_en/backcountry/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "kiroro": {
+   "stichworte": [
+    "kiroro",
+    "キロロ"
+   ],
+   "schneebericht": {
+    "url": "https://www.kiroro.co.jp/dashboard/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.kiroro.co.jp/guide_map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.kiroro.co.jp/dashboard/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://niseko.nadare.info/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "myoko": {
+   "stichworte": [
+    "myoko",
+    "妙高"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=36.885&lon=138.18",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "niseko": {
+   "stichworte": [
+    "niseko",
+    "ニセコ"
+   ],
+   "schneebericht": {
+    "url": "https://www.niseko.ne.jp/en/niseko-lift-status/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.niseko.ne.jp/en/map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.niseko.ne.jp/en/livecamera/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://niseko.nadare.info/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "nozawa": {
+   "stichworte": [
+    "nozawa",
+    "野沢"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/nozawa-onsen/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://en.nozawaski.com/the-mountain/moutain-info/slopes-lifts/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/nozawa-onsen/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "rusutsu": {
+   "stichworte": [
+    "rusutsu",
+    "ルスツ"
+   ],
+   "schneebericht": {
+    "url": "https://rusutsu.com/en/lift-and-trail-status/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://rusutsu.com/trail-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://rusutsu.com/en/live-mountain-cams/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://niseko.nadare.info/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "shiga-kogen": {
+   "stichworte": [
+    "shiga",
+    "志賀"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/shigakogen-mountain-resort/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://shigakogen-ski.or.jp/assets/pdf/shigakogen_map_eng.pdf",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/shigakogen-mountain-resort/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "tomamu": {
+   "stichworte": [
+    "tomamu",
+    "トマム"
+   ],
+   "schneebericht": {
+    "url": "https://www.snowtomamu.jp/winter/en/ski/ski-slope/condition/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "zao": {
+   "stichworte": [
+    "zao",
+    "蔵王"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/zao-onsen/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=38.17&lon=140.405",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-resort/zao-onsen/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nadare.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "karakol": {
+   "stichworte": [
+    "karakol",
+    "каракол"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=42.465&lon=78.44",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "yongpyong": {
+   "stichworte": [
+    "yongpyong",
+    "용평"
+   ],
+   "pistenplan": {
+    "url": "https://www.yongpyong.co.kr/eng/skiNboard/slopeMap.do",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.yongpyong.co.kr/eng/skiNboard/webcam.do",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "shymbulak": {
+   "stichworte": [
+    "shymbulak",
+    "chimbulak",
+    "шымбулак"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=43.125&lon=77.08",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "hemsedal": {
+   "stichworte": [
+    "hemsedal"
+   ],
+   "schneebericht": {
+    "url": "https://www.skistar.com/de/Skigebiete/hemsedal/winter-in-hemsedal/wetter-und-pisten/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skistar.com/en/ski-destinations/hemsedal/winter-in-hemsedal/piste-maps/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skistar.com/en/ski-destinations/hemsedal/winter-in-hemsedal/weather-and-slopes/webcams-hemsedal/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.varsom.no/en/snow/forecast/warning/Hallingdal//",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "zakopane": {
+   "stichworte": [
+    "zakopane",
+    "kasprowy"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.co.uk/lesser-poland/zakopane-kasprowy-wierch/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=49.2350&lon=19.9800",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiresort.com/en/ski-holiday-in/zakopane-886/webcams/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://lawiny.topr.pl/en/home-english/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "poiana-brasov": {
+   "stichworte": [
+    "poiana",
+    "poiana brașov"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/poiana-brasov/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=45.59&lon=25.555",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/valea-prahovei/poiana-brasov/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.meteoromania.ro/despre-noi/meteorologie-operationala/activitati-de-baza/nivometeoroogie/buletinul-nivometeorologic/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "are": {
+   "stichworte": [
+    "Åre"
+   ],
+   "schneebericht": {
+    "url": "https://www.skistar.com/en/ski-destinations/are/winter-in-are/weather-and-slopes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skistar.com/en/ski-destinations/are/winter-in-are/piste-maps/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skistar.com/en/ski-destinations/are/winter-in-are/weather-and-slopes/webcams-are/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.lavinprognoser.se/oversikt-alla-omraden/sodra_jamtlandsfjallen/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "kanin": {
+   "stichworte": [
+    "kanin",
+    "sella nevea",
+    "bovec"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.co.uk/slovenia/kanin-bovec/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.turismofvg.it/de/berg365/sella-nevea/ski-map-sella-nevea",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.co.uk/slovenia/kanin-bovec/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "jasna": {
+   "stichworte": [
+    "jasná",
+    "jasna",
+    "chopok"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiresort.com/en/ski-resort/jasna-nizke-tatry-chopok/snow-report/",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.jasna.sk/stredisko/info-o-stredisku/mapy",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.jasna.sk/en/resort/resort-info/webcameras",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.laviny.sk/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "erciyes": {
+   "stichworte": [
+    "erciyes"
+   ],
+   "pistenplan": {
+    "url": "https://www.kayserierciyes.com.tr/kayak-haritasi",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "palandoken": {
+   "stichworte": [
+    "palandöken",
+    "palandoken"
+   ],
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=39.85&lon=41.27",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "alta": {
+   "stichworte": [
+    "alta"
+   ],
+   "schneebericht": {
+    "url": "https://www.alta.com/weather",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.alta.com/plan-your-trip#maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.alta.com/weather",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "alyeska": {
+   "stichworte": [
+    "alyeska"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.com/alaska/alyeska-resort/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=60.97&lon=-149.1",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.com/alaska/alyeska-resort/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.cnfaic.org/forecast/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "aspen-snowmass": {
+   "stichworte": [
+    "aspen",
+    "snowmass"
+   ],
+   "schneebericht": {
+    "url": "https://www.aspensnowmass.com/four-mountains/snow-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.aspensnowmass.com/four-mountains/snowmass/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.aspensnowmass.com/four-mountains/snowmass/mountain-cams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "beaver-creek": {
+   "stichworte": [
+    "beaver creek"
+   ],
+   "schneebericht": {
+    "url": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.beavercreek.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.beavercreek.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "big-sky": {
+   "stichworte": [
+    "big sky"
+   ],
+   "schneebericht": {
+    "url": "https://www.bigskyresort.com/current-conditions",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.bigskyresort.com/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.bigskyresort.com/current-conditions/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://mtavalanche.com/forecast/southern-madison",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "breckenridge": {
+   "stichworte": [
+    "breckenridge"
+   ],
+   "schneebericht": {
+    "url": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.breckenridge.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.breckenridge.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "brighton": {
+   "stichworte": [
+    "brighton"
+   ],
+   "schneebericht": {
+    "url": "https://www.brightonresort.com/conditions",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.brightonresort.com/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.brightonresort.com/conditions",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "crested-butte": {
+   "stichworte": [
+    "crested butte"
+   ],
+   "schneebericht": {
+    "url": "https://www.skicb.com/the-mountain/mountain-conditions/weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skicb.com/the-mountain/about-the-mountain/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skicb.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "crystal-mountain": {
+   "stichworte": [
+    "crystal mountain",
+    "crystal"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.com/washington/crystal-mountain-wa/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=46.935&lon=-121.475",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.com/washington/crystal-mountain-wa/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nwac.us/forecasts/avalanche/west-slopes-south",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "deer-valley": {
+   "stichworte": [
+    "deer valley"
+   ],
+   "schneebericht": {
+    "url": "https://www.deervalley.com/explore-the-mountain/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.deervalley.com/blog/deer-valley-winter-trail-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.deervalley.com/explore-the-mountain/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "grand-targhee": {
+   "stichworte": [
+    "targhee"
+   ],
+   "schneebericht": {
+    "url": "https://www.grandtarghee.com/mountain/reports-hours/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.grandtarghee.com/mountain/mountain-info/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.grandtarghee.com/mountain/reports-hours/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bridgertetonavalanchecenter.org/forecasts/#/teton",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "heavenly": {
+   "stichworte": [
+    "heavenly"
+   ],
+   "schneebericht": {
+    "url": "https://www.skiheavenly.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skiheavenly.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skiheavenly.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "jackson-hole": {
+   "stichworte": [
+    "jackson hole"
+   ],
+   "schneebericht": {
+    "url": "https://www.jacksonhole.com/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.jacksonhole.com/maps/mountain-winter",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.jacksonhole.com/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://bridgertetonavalanchecenter.org/forecasts/#/teton",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "kirkwood": {
+   "stichworte": [
+    "kirkwood"
+   ],
+   "schneebericht": {
+    "url": "https://www.kirkwood.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.kirkwood.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.kirkwood.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "mammoth": {
+   "stichworte": [
+    "mammoth mountain",
+    "mammoth"
+   ],
+   "schneebericht": {
+    "url": "https://www.mammothmountain.com/on-the-mountain/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.mammothmountain.com/on-the-mountain/winter-trail-map",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.mammothmountain.com/on-the-mountain/mammoth-webcam",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.esavalanche.org/forecasts/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "mount-baker": {
+   "stichworte": [
+    "mt. baker",
+    "mt baker",
+    "mount baker"
+   ],
+   "schneebericht": {
+    "url": "https://www.mtbaker.us/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.mtbaker.us/the-mountain/trail-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.com/washington/mt-baker/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://nwac.us/forecasts/avalanche/west-slopes-north",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "northstar": {
+   "stichworte": [
+    "northstar"
+   ],
+   "schneebericht": {
+    "url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.northstarcalifornia.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "palisades-tahoe": {
+   "stichworte": [
+    "palisades"
+   ],
+   "schneebericht": {
+    "url": "https://www.palisadestahoe.com/mountain-information/mountain-report",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.palisadestahoe.com/mountain-information/trail-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.palisadestahoe.com/mountain-information/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "park-city": {
+   "stichworte": [
+    "park city"
+   ],
+   "schneebericht": {
+    "url": "https://www.parkcitymountain.com/the-mountain/mountain-conditions/weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.parkcitymountain.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.parkcitymountain.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "silverton": {
+   "stichworte": [
+    "silverton mountain",
+    "silverton"
+   ],
+   "schneebericht": {
+    "url": "https://silvertonmountain.com/mountain/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://silvertonmountain.com/mountain/trail-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.com/colorado/silverton-mountain/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "snowbird": {
+   "stichworte": [
+    "snowbird"
+   ],
+   "schneebericht": {
+    "url": "https://www.snowbird.com/the-mountain/mountain-report/current-conditions-weather/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.snowbird.com/the-mountain/maps/winter-trail-map/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.snowbird.com/the-mountain/webcams/view-all-webcams/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "solitude": {
+   "stichworte": [
+    "solitude"
+   ],
+   "schneebericht": {
+    "url": "https://www.solitudemountain.com/mountain-and-village/conditions-and-maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.solitudemountain.com/mountain-and-village/mountain-information/maps",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.solitudemountain.com/mountain-and-village/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "steamboat": {
+   "stichworte": [
+    "steamboat"
+   ],
+   "schneebericht": {
+    "url": "https://www.onthesnow.com/colorado/steamboat/skireport",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.opensnowmap.org/?zoom=13&lat=40.455&lon=-106.79",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.onthesnow.com/colorado/steamboat/webcams",
+    "quelle": "portal",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "taos": {
+   "stichworte": [
+    "taos ski valley",
+    "taos"
+   ],
+   "schneebericht": {
+    "url": "https://www.skitaos.com/weather",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.skitaos.com/mountain",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.skitaos.com/weather",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://taosavalanchecenter.org/forecasts/",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "telluride": {
+   "stichworte": [
+    "telluride"
+   ],
+   "schneebericht": {
+    "url": "https://tellurideskiresort.com/snow-report/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://tellurideskiresort.com/mountain/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://tellurideskiresort.com/webcams/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "vail": {
+   "stichworte": [
+    "vail"
+   ],
+   "schneebericht": {
+    "url": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.vail.com/the-mountain/about-the-mountain/trail-map.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.vail.com/the-mountain/mountain-conditions/mountain-cams.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "lawinen": {
+    "url": "https://avalanche.state.co.us/forecasts",
+    "quelle": "regional",
+    "geprueft": "2026-12-02"
+   }
+  },
+  "amirsoy": {
+   "stichworte": [
+    "amirsoy"
+   ],
+   "schneebericht": {
+    "url": "https://www.amirsoy.com/en/lifts-slopes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "pistenplan": {
+    "url": "https://www.amirsoy.com/en/lifts-slopes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   },
+   "webcams": {
+    "url": "https://www.amirsoy.com/en/webcams",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-02"
+   }
+  }
+ }
+}

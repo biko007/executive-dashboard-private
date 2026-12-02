@@ -872,7 +872,8 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
         await page.screenshot({ path: path.join(AUS, `${praefix}-snow-saison-${breite.name}.png`), fullPage: true });
         // Detailseiten als Deeplink: Bergprofil, Pistenkarte (Kacheln über den Proxy), Skifenster, Tabelle
         e.details = {};
-        for (const gid of ['heavenly', 'zermatt', 'niseko']) {
+        // Auftrag design-snow-links: fünf Gebiete aus vier Kontinenten, Aktions-Chips nur direkt
+        for (const gid of ['whistler', 'heavenly', 'zermatt', 'niseko', 'gudauri']) {
           const kacheln = [];
           const mit = (r) => { if (r.url().includes('/api/snow/kacheln/')) kacheln.push(r.status()); };
           page.on('response', mit);
@@ -886,6 +887,12 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
             fenster: document.querySelectorAll('.snow-fenster > div').length,
             kleinsteSchrift: Math.min(...[...document.querySelectorAll('#content svg text')].map((t) => {
               const r = t.getBoundingClientRect(); return r.height > 0 ? parseFloat(getComputedStyle(t).fontSize) * (t.ownerSVGElement.getBoundingClientRect().width / (t.ownerSVGElement.viewBox.baseVal.width || t.ownerSVGElement.getBoundingClientRect().width)) : 99; })) }));
+          x.chips = await page.evaluate(async (id) => {
+            const soll = (await (await fetch('/dashboard/js/snow-links.json')).json()).gebiete[id] || {};
+            const chips = [...document.querySelectorAll('.snow-d-aktionen a')].filter((a) => a.offsetParent !== null).map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') || '' }));
+            const typen = ['schneebericht', 'pistenplan', 'webcams', 'lawinen'].filter((t) => soll[t]);
+            return { chips, sollAnzahl: typen.length, fussPlan: document.querySelector('.snow-pk-fuss a')?.getAttribute('href') || null, sollPlan: soll.pistenplan?.url || null };
+          }, gid);
           x.kacheln200 = kacheln.filter((st) => st === 200).length; x.kachelnAnders = kacheln.filter((st) => st !== 200).length;
           x.ueber = await ueberbreite(page);
           x.kontrast = await page.evaluate(kontrastMessen, '#content');
@@ -913,6 +920,11 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
           ['keine Emojis', !e.emoji],
           ['keine Überbreite', !e.ueber.anzahl && !e.detailUeber.anzahl],
           ['Detail heavenly', e.detail.tab === 'snow' && /Heavenly/.test(e.detail.titel)],
+          ['Aktions-Chips: alle mit href, keine Suche, Anzahl wie snow-links.json, Fußlink = Pistenplan', Object.values(e.details).every((x) => {
+            const aktion = x.chips.chips.filter((c) => c.text !== 'Messstation');
+            return x.chips.chips.every((c) => /^https?:\/\//.test(c.href) && !/google\.|duckduckgo|bing\.com|ecosia|search\?|[?&]q=/i.test(c.href))
+              && aktion.length === x.chips.sollAnzahl && x.chips.fussPlan === x.chips.sollPlan;
+          })],
         ];
         e.befunde = pruef.filter(([, ok]) => !ok).map(([n]) => n);
       }
@@ -921,7 +933,7 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
     e.ok = nurBild ? !e.ausnahme : (!e.ausnahme && !e.konsole.length && !e.befunde.length);
     if (e.konsole.length) e.befunde.push('Konsole: ' + e.konsole.length);
     ergebnis.snow.push(e);
-    console.error('snow', breite.name, e.ok, JSON.stringify({ saison: e.saison, details: e.details && Object.fromEntries(Object.entries(e.details).map(([k, v]) => [k, { berg: v.berg, fenster: v.fenster, k200: v.kacheln200, kAnders: v.kachelnAnders, schrift: v.kleinsteSchrift, ueber: v.ueber.anzahl, kontrast: v.kontrast.min, schwach: v.kontrast.schwach }])), welt: e.welt, ausschnitte: e.ausschnitte, hervor: e.hervor, klick: e.klickZiel, wolke: e.wolke, kalender: e.kalender, kontrast: e.kontrast, detailKontrast: e.detailKontrast && e.detailKontrast.min, ueber: e.ueber && e.ueber.treffer, konsole: e.konsole, befunde: e.befunde, ausnahme: e.ausnahme }));
+    console.error('snow', breite.name, e.ok, JSON.stringify({ saison: e.saison, details: e.details && Object.fromEntries(Object.entries(e.details).map(([k, v]) => [k, { chips: v.chips && v.chips.chips.map((c) => c.text + ' ' + c.href), berg: v.berg, fenster: v.fenster, k200: v.kacheln200, kAnders: v.kachelnAnders, schrift: v.kleinsteSchrift, ueber: v.ueber.anzahl, kontrast: v.kontrast.min, schwach: v.kontrast.schwach }])), welt: e.welt, ausschnitte: e.ausschnitte, hervor: e.hervor, klick: e.klickZiel, wolke: e.wolke, kalender: e.kalender, kontrast: e.kontrast, detailKontrast: e.detailKontrast && e.detailKontrast.min, ueber: e.ueber && e.ueber.treffer, konsole: e.konsole, befunde: e.befunde, ausnahme: e.ausnahme }));
     await context.close();
   }
 }
