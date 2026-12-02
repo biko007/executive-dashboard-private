@@ -497,7 +497,10 @@ test('Zone: fehlt das Feld oder ist sie unbekannt, rechnet der Bogen in Europe/B
   assert.equal(bau.heuteTagesbogenOrtszeit({ zeitzone: 'Mars/Olympus' }, UM_1540_UTC), null);
   assert.equal(bau.heuteTagesbogenOrtszeit({ zeitzone: 'Europe/Paris' }, UM_1540_UTC), null);   // geht wie Berlin
   assert.equal(bau.heuteJetztMinuten(UM_1540_UTC), 16 * 60 + 40);
-  assert.equal(bau.heuteJetztMinuten(UM_1540_UTC, 'America/Winnipeg'), 9 * 60 + 40);
+  /* Fester Abstand −300 min (Etc/GMT+5, ohne Sommerzeitregeln) statt America/Winnipeg:
+     die Erwartung hing sonst vom Stand der Zonendatenbank der Laufzeit ab (02.12.2026:
+     tzdata lieferte für Winnipeg am 09.11. −300 statt −360). Code unverändert. */
+  assert.equal(bau.heuteJetztMinuten(UM_1540_UTC, 'Etc/GMT+5'), 10 * 60 + 40);
   // Ohne Feld: der 06.11.-Bogen um 16:40 Berlin ist bitgleich zum Bogen mit Minuten 16:40
   const kopf06 = kopfVon('2026-11-06', 'morgen');
   const ser = (k) => JSON.stringify(k, (key, v) => (typeof v === 'function' ? undefined : v));

@@ -309,6 +309,7 @@ function snowFilterBinden() {
     /* Telefon: Nordamerika ohne Alaska, sonst bleibt für die Rockies und die Sierra kaum Fläche */
     const telefon = matchMedia('(max-width: 640px)').matches;
     const name = b.dataset.snowAusschnitt;
+    SNOW.ausschnitt = name;
     if (SNOW.karte) SNOW.karte.fitBounds(telefon && name === 'Nordamerika' ? [[35, -126], [55, -104]] : SNOW_AUSSCHNITTE[name]);
   }));
 }
@@ -344,6 +345,7 @@ async function snowKarteAufbauen() {
   }
   karte.fitBounds(SNOW_AUSSCHNITTE.Welt);
   karte.on('zoomend moveend', snowKarteNachBewegung);
+  karte.on('dragstart', () => { SNOW.ausschnitt = null; });
   snowKarteZeichnen();
 }
 
@@ -352,33 +354,45 @@ function snowWertMitEinheit(wert, art) {
   return art === 'score' ? String(Math.round(wert)) : `${Math.round(wert)} cm`;
 }
 
+/** Aktuelle Zoomstufe (welt | kontinent | region) aus der sichtbaren Längenspanne. */
+function snowKarteStufe() {
+  const b = SNOW.karte.getBounds();
+  return snowZoomStufe(b.getEast() - b.getWest());
+}
+
 /** Regionsflächen, Leitgebiet-Beschriftung und Nummernpunkte für die gewählte Ansicht. */
 function snowKarteZeichnen() {
   if (!SNOW.karte) return;
   const a = SNOW_ANSICHTEN[SNOW.ansicht];
   if (SNOW.schicht) SNOW.karte.removeLayer(SNOW.schicht);
   const gruppe = L.layerGroup();
-  const regionen = snowRegionenBilden(snowGefiltert(), SNOW.regionKonfig, SNOW.leitWahl, a.feld);
+  /* v2b: Puffer nach Zoomstufe (Welt 350 km, Kontinent 160 km, Region 60 km) */
+  SNOW.pufferStufe = snowKarteStufe();
+  const regionen = snowRegionenBilden(snowGefiltert(), SNOW.regionKonfig, SNOW.leitWahl, a.feld, SNOW_PUFFER_STUFEN[SNOW.pufferStufe]);
   SNOW.regionen = regionen;
   SNOW.marker = [];
-  for (const r of regionen) {
+  const kurz = SNOW.regionKonfig?.kurz || {};
+  /* Flächen dürfen sich überlappen: schwächere zuerst (unten), stärkere darüber */
+  for (const r of [...regionen].reverse()) {
+    if (!r.flaeche.length) continue;
     const k = snowStufe(r.wert, a.art);
-    if (r.flaeche.length) {
-      /* Fläche = 60-km-Hülle; der breite, weiche Rand (feste 18 px) hält kleine Regionen auch
-         im Kontinent- und Weltzoom als Farbfläche sichtbar. Prognose: zusätzlich gestrichelte Kontur. */
-      const flaeche = L.polygon(r.flaeche, { className: `snow-flaeche k${k}${a.prog ? ' prog' : ''}`, weight: 18, lineJoin: 'round', smoothFactor: 1.5 });
-      if (a.prog) gruppe.addLayer(L.polygon(r.flaeche, { className: `snow-kontur k${k}`, weight: 2, dashArray: '6 4', fill: false, interactive: false }));
-      flaeche.bindTooltip(`<b>${esc(r.name)}</b><br>${esc(a.label)}: ${esc(snowWertMitEinheit(r.wert, a.art))}${r.mitglieder.length >= 4 ? ' (Median)' : r.mitglieder.length > 1 ? ' (Mittel)' : ''}`, { sticky: true });
-      flaeche.on('click', () => SNOW.karte.fitBounds(flaeche.getBounds(), { maxZoom: 7, padding: [20, 20] }));
-      /* Weichzeichner als SVG-Attribut: url(#…) in snow.css würde relativ zur CSS-Datei aufgelöst
-         und fände den Filter nicht – der Pfad bliebe dann unsichtbar. */
-      flaeche.on('add', () => flaeche.getElement()?.setAttribute('filter', 'url(#snowWeich)'));
-      gruppe.addLayer(flaeche);
-    }
+    /* Fläche ohne Randlinie (ein breiter Rand ergab „Zielscheiben"); weich durch den Filter.
+       Prognose: zusätzlich gestrichelte Kontur. */
+    const flaeche = L.polygon(r.flaeche, { className: `snow-flaeche k${k}${a.prog ? ' prog' : ''}`, stroke: false, smoothFactor: 1.5 });
+    if (a.prog) gruppe.addLayer(L.polygon(r.flaeche, { className: `snow-kontur k${k}`, weight: 2, dashArray: '6 4', fill: false, interactive: false }));
+    flaeche.bindTooltip(`<b>${esc(r.name)}</b><br>${esc(a.label)}: ${esc(snowWertMitEinheit(r.wert, a.art))}${r.mitglieder.length >= 4 ? ' (Median)' : r.mitglieder.length > 1 ? ' (Mittel)' : ''}`, { sticky: true });
+    flaeche.on('click', () => SNOW.karte.fitBounds(flaeche.getBounds(), { maxZoom: 7, padding: [20, 20] }));
+    /* Weichzeichner als SVG-Attribut: url(#…) in snow.css würde relativ zur CSS-Datei aufgelöst
+       und fände den Filter nicht – der Pfad bliebe dann unsichtbar. */
+    flaeche.on('add', () => flaeche.getElement()?.setAttribute('filter', 'url(#snowWeich)'));
+    gruppe.addLayer(flaeche);
+  }
+  for (const r of regionen) {
     const l = r.leit;
+    /* Punkt = Anker; die Beschriftung liegt absolut daneben (Seite r/l/o, snowLabelPlatzierung) */
     const leitIcon = L.divIcon({
-      className: 'snow-leit-pin', iconSize: null, iconAnchor: [7, 7],
-      html: `<span class="snow-leit" data-snow-nr="${esc(r.id)}:L"><i></i><span class="t">${esc(snowLabelName(l.name))} <b>${esc(snowWertMitEinheit(l[a.feld], a.art))}</b></span></span>`,
+      className: 'snow-leit-pin', iconSize: [14, 14], iconAnchor: [7, 7],
+      html: `<span class="snow-leit seite-r" data-snow-nr="${esc(r.id)}:L"><i></i><span class="t">${esc(snowKurzName(l, kurz))} <b>${esc(snowWertMitEinheit(l[a.feld], a.art))}</b></span></span>`,
     });
     const lm = L.marker([l.lat, l.lon], { icon: leitIcon, keyboard: true, title: `${snowKurz(l.name)} – Leitgebiet ${r.name}`, zIndexOffset: 1000, riseOnHover: true });
     lm.on('click', () => snowDetail(l.id));
@@ -417,32 +431,38 @@ function snowLegendeZeichnen(a) {
     <span class="snow-legende-zeichen"><i class="snow-leit-muster"></i>Leitgebiet · <i class="snow-nr-muster">1</i> weitere Gebiete${a.prog ? ' · gestrichelt = Prognose' : ''}</span>`;
 }
 
-/* Nach jeder Bewegung: Beschriftungen ohne Überlappung (Weltzoom höchstens 12),
+/* Nach jeder Bewegung: bei Wechsel der Zoomstufe Flächen neu (anderer Puffer);
+   Beschriftungen platzieren (Kontinent/Region: alle, Welt: 12 + Pflichtliste),
    Nummern erst ab Kontinentzoom, Nummernliste für den sichtbaren Ausschnitt. */
 function snowKarteNachBewegung() {
   const karte = SNOW.karte;
   if (!karte || !SNOW.marker.length) return;
+  const stufe = snowKarteStufe();
+  if (stufe !== SNOW.pufferStufe) { snowKarteZeichnen(); return; }
   const groesse = karte.getSize();
   const bounds = karte.getBounds();
-  const weltZoom = bounds.getEast() - bounds.getWest() > SNOW_NUMMERN_SPANNE;
-  const el = karte.getContainer();
-  el.classList.toggle('nummern-aus', weltZoom);
+  const weltZoom = stufe === 'welt';
+  karte.getContainer().classList.toggle('nummern-aus', weltZoom);
   const kandidaten = [];
   for (const m of SNOW.marker) {
     if (!m.leit) continue;
-    const ll = m.marker.getLatLng();
-    const p = karte.latLngToContainerPoint(ll);
+    const p = karte.latLngToContainerPoint(m.marker.getLatLng());
+    if (p.x < 0 || p.y < 0 || p.x > groesse.x || p.y > groesse.y) continue;
     const t = m.marker.getElement()?.querySelector('.t');
-    const breite = (t ? t.offsetWidth : 90) + 16;
-    // nur Beschriftungen, die vollständig ins Kartenbild passen (sonst abgeschnitten am Rand)
-    if (p.x < 0 || p.y < 12 || p.x + breite > groesse.x || p.y > groesse.y - 24) continue;
-    kandidaten.push({ id: m.region.id, x: p.x - 7, y: p.y - 10, breite, hoehe: 20, wert: m.region.wert ?? m.region.leit[SNOW_ANSICHTEN[SNOW.ansicht].feld] });
+    kandidaten.push({ id: m.region.id, gebiet: m.region.leit.id, x: p.x, y: p.y, breite: (t ? t.offsetWidth : 90) + 2, hoehe: 20,
+      wert: m.region.wert ?? m.region.leit[SNOW_ANSICHTEN[SNOW.ansicht].feld] });
   }
-  const beschriftet = snowLabelAuswahl(kandidaten, weltZoom, 12);
+  const platz = snowLabelPlatzierung(kandidaten, stufe, groesse, 12);
   for (const m of SNOW.marker) {
-    if (m.leit) m.marker.getElement()?.querySelector('.snow-leit')?.classList.toggle('ohne-text', !beschriftet.has(m.region.id));
+    if (!m.leit) continue;
+    const el = m.marker.getElement()?.querySelector('.snow-leit');
+    if (!el) continue;
+    const seite = platz.get(m.region.id);
+    el.classList.toggle('ohne-text', !seite);
+    el.classList.remove('seite-r', 'seite-l', 'seite-o', 'seite-u', 'seite-ro', 'seite-ru', 'seite-lo', 'seite-lu');
+    el.classList.add('seite-' + (seite || 'r'));
   }
-  snowNummernListe(bounds, weltZoom, beschriftet);
+  snowNummernListe(bounds, weltZoom, platz);
 }
 
 function snowNummernListe(bounds, weltZoom, beschriftet) {
@@ -450,11 +470,15 @@ function snowNummernListe(bounds, weltZoom, beschriftet) {
   if (!ziel) return;
   const a = SNOW_ANSICHTEN[SNOW.ansicht];
   const sichtbar = (g) => bounds.contains([g.lat, g.lon]);
-  const eintrag = (schluessel, marke, g, klasse) => `<button type="button" class="snow-nr-eintrag" data-snow-gebiet="${esc(g.id)}" data-snow-nr="${esc(schluessel)}"><b class="${klasse}">${marke}</b><span>${esc(snowKurz(g.name))}</span><span class="w">${esc(snowWertMitEinheit(g[a.feld], a.art))}</span></button>`;
+  const eintrag = (schluessel, marke, g, klasse, hinweis) => `<button type="button" class="snow-nr-eintrag" data-snow-gebiet="${esc(g.id)}" data-snow-nr="${esc(schluessel)}"><b class="${klasse}">${marke}</b><span>${esc(snowKurz(g.name))}${hinweis ? ` <small>${esc(hinweis)}</small>` : ''}</span><span class="w">${esc(snowWertMitEinheit(g[a.feld], a.art))}</span></button>`;
   let html = '';
   let anzahl = 0;
-  const kurzListe = matchMedia('(max-width: 640px)').matches ? 10 : 20;
+  const telefon = matchMedia('(max-width: 640px)').matches;
+  const kurzListe = telefon ? 10 : 20;
   const grenze = SNOW.nrAlle ? Infinity : kurzListe;
+  /* Telefon „Nordamerika": Alaska liegt außerhalb des Ausschnitts, bleibt aber in der Liste */
+  const nominal = SNOW.ausschnitt && SNOW_AUSSCHNITTE[SNOW.ausschnitt] ? L.latLngBounds(SNOW_AUSSCHNITTE[SNOW.ausschnitt]) : null;
+  const aussen = [];
   for (const r of SNOW.regionen) {
     if (weltZoom) {
       if (!beschriftet.has(r.id) || !sichtbar(r.leit)) continue;
@@ -463,14 +487,22 @@ function snowNummernListe(bounds, weltZoom, beschriftet) {
       continue;
     }
     const nummern = r.nummern.filter((n) => sichtbar(n.gebiet));
-    if (!sichtbar(r.leit) && !nummern.length) continue;
+    if (!sichtbar(r.leit) && !nummern.length) {
+      if (telefon && nominal && nominal.contains([r.leit.lat, r.leit.lon])) aussen.push(r);
+      continue;
+    }
     if (anzahl >= grenze) { anzahl += 1 + nummern.length; continue; }
     html += `<div class="snow-nr-region">${esc(r.name)} <span>${esc(snowWertMitEinheit(r.wert, a.art))}</span></div>`;
     html += eintrag(`${r.id}:L`, '●', r.leit, 'leit');
     html += nummern.map((n) => eintrag(`${r.id}:${n.nr}`, n.nr, n.gebiet, '')).join('');
     anzahl += 1 + nummern.length;
   }
-  ziel.innerHTML = anzahl
+  for (const r of aussen) {
+    html += `<div class="snow-nr-region">${esc(r.name)} <span>außerhalb des Ausschnitts</span></div>`;
+    html += eintrag(`${r.id}:L`, '●', r.leit, 'leit', 'außerhalb des Ausschnitts');
+    html += r.nummern.map((n) => eintrag(`${r.id}:${n.nr}`, n.nr, n.gebiet, '')).join('');
+  }
+  ziel.innerHTML = anzahl || aussen.length
     ? (weltZoom ? `<div class="snow-nr-region">Beschriftete Leitgebiete <span>Hineinzoomen oder Ausschnitt wählen zeigt die nummerierten Gebiete</span></div>` : '') + html
     : '<div class="snow-meta">Keine Gebiete im Ausschnitt.</div>';
   if (!weltZoom && anzahl > kurzListe) ziel.innerHTML += `<button type="button" class="btn btn-ghost snow-nr-alle" id="snowNrAlle">${SNOW.nrAlle ? 'weniger zeigen' : `alle ${anzahl} Gebiete im Ausschnitt zeigen`}</button>`;
@@ -643,156 +675,416 @@ document.addEventListener('click', (e) => {
   if (x) snowDetail(x.dataset.snowGebiet);
 });
 
-/* ── Diagramme (SVG, eine Achse, Hover über <title>) ─────────────────── */
+/* ── Diagramme (SVG in tatsächlicher Breite, eine Achse, Hover über <title>) ──
+   v2b: Die Diagramme werden erst nach dem Einsetzen gezeichnet, mit der gemessenen
+   Breite des Platzhalters als viewBox-Breite. So bleibt die Schrift 11 px groß,
+   statt auf dem Telefon mit dem ganzen Bild auf 5 px zu schrumpfen. */
+
+const SNOW_DIAGRAMM_HOEHE = 220;
+const snowDiagramme = new Map();
+let snowDiagrammNr = 0;
+
+/** Platzhalter für ein Diagramm; bauen(breite) liefert das SVG, nachdem die Breite bekannt ist. */
+function snowDiagramm(bauen) {
+  const id = 'snowDia' + (++snowDiagrammNr);
+  snowDiagramme.set(id, bauen);
+  return `<div class="snow-dia" id="${id}"></div>`;
+}
+function snowDiagrammeZeichnen(wurzel) {
+  (wurzel || document).querySelectorAll('.snow-dia').forEach((el) => {
+    const bauen = snowDiagramme.get(el.id);
+    if (!bauen) return;
+    el.innerHTML = bauen(Math.max(260, Math.round(el.clientWidth || 600)));
+    snowDiagramme.delete(el.id);
+  });
+}
+
+const snowLegendeChips = (eintraege) => `<div class="snow-legende-chips">${eintraege.map(([muster, text]) => `<span class="snow-lchip"><i class="${muster}"></i>${text}</span>`).join('')}</div>`;
 
 function snowLinien(reihen, opt) {
-  const B = 640; const H = opt.hoehe || 180; const R = { l: 34, r: 70, o: 10, u: 22 };
   const alle = reihen.flatMap((r) => r.punkte);
   if (!alle.length) return '<div class="snow-meta">noch keine Verlaufsdaten</div>';
-  const xs = alle.map((p) => p.x); const x0 = Math.min(...xs); const x1 = Math.max(...xs) || x0 + 1;
-  const yMax = opt.yMax ?? Math.max(10, ...alle.map((p) => p.y));
-  const X = (x) => R.l + ((x - x0) / Math.max(1, x1 - x0)) * (B - R.l - R.r);
-  const Y = (y) => H - R.u - (y / yMax) * (H - R.o - R.u);
-  const raster = [0, 0.5, 1].map((f) => `<line class="raster" x1="${R.l}" x2="${B - R.r}" y1="${Y(f * yMax)}" y2="${Y(f * yMax)}"/><text x="${R.l - 4}" y="${Y(f * yMax) + 4}" text-anchor="end">${Math.round(f * yMax)}</text>`).join('');
-  const linien = reihen.map((r) => {
-    if (!r.punkte.length) return '';
-    const d = r.punkte.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
-    const letzt = r.punkte[r.punkte.length - 1];
-    const punkte = r.punkte.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="5" fill="transparent"><title>${esc(r.name)} ${new Date(p.x).toLocaleDateString('de-DE')}: ${Math.round(p.y)}</title></circle>`).join('');
-    return `<path class="linie" d="${d}" style="stroke:${r.farbe}"/>${punkte}<text x="${X(letzt.x) + 6}" y="${Y(letzt.y) + 4}">${esc(r.name)}</text>`;
-  }).join('');
-  const t0 = new Date(x0).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  const t1 = new Date(x1).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  const legende = reihen.length > 1 ? `<div class="snow-legende">${reihen.map((r) => `<span><i style="background:${r.farbe};border-radius:2px;height:3px"></i>${esc(r.name)}</span>`).join('')}</div>` : '';
-  return `<svg class="snow-diagramm" viewBox="0 0 ${B} ${H}" role="img" aria-label="${esc(opt.titel || 'Verlauf')}">${raster}<line class="achse" x1="${R.l}" x2="${B - R.r}" y1="${Y(0)}" y2="${Y(0)}"/>${linien}<text x="${R.l}" y="${H - 4}">${t0}</text><text x="${B - R.r}" y="${H - 4}" text-anchor="end">${t1}</text></svg>${legende}`;
+  return snowDiagramm((B) => {
+    /* Endbeschriftung nur bei einer Reihe; bei mehreren steht die Legende als Chips darunter */
+    const ende = reihen.length === 1 && B >= 420;
+    const H = SNOW_DIAGRAMM_HOEHE; const R = { l: 34, r: ende ? 76 : 14, o: 12, u: 24 };
+    const xs = alle.map((p) => p.x); const x0 = Math.min(...xs); const x1 = Math.max(...xs) || x0 + 1;
+    const yMax = opt.yMax ?? Math.max(10, ...alle.map((p) => p.y));
+    const X = (x) => R.l + ((x - x0) / Math.max(1, x1 - x0)) * (B - R.l - R.r);
+    const Y = (y) => H - R.u - (y / yMax) * (H - R.o - R.u);
+    const raster = [0, 0.5, 1].map((f) => `<line class="raster" x1="${R.l}" x2="${B - R.r}" y1="${Y(f * yMax)}" y2="${Y(f * yMax)}"/><text x="${R.l - 4}" y="${Y(f * yMax) + 4}" text-anchor="end">${Math.round(f * yMax)}</text>`).join('');
+    const linien = reihen.map((r) => {
+      if (!r.punkte.length) return '';
+      const d = r.punkte.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+      const letzt = r.punkte[r.punkte.length - 1];
+      const punkte = r.punkte.map((p) => `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="6" fill="transparent"><title>${esc(r.name)} ${new Date(p.x).toLocaleDateString('de-DE')}: ${Math.round(p.y)}</title></circle>`).join('');
+      return `<path class="linie" d="${d}" style="stroke:${r.farbe}"/>${punkte}${ende ? `<text x="${X(letzt.x) + 6}" y="${Y(letzt.y) + 4}">${esc(r.name)}</text>` : ''}`;
+    }).join('');
+    const t0 = new Date(x0).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    const t1 = new Date(x1).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    return `<svg class="snow-diagramm" viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="${esc(opt.titel || 'Verlauf')}">${raster}<line class="achse" x1="${R.l}" x2="${B - R.r}" y1="${Y(0)}" y2="${Y(0)}"/>${linien}<text x="${R.l}" y="${H - 6}">${t0}</text><text x="${B - R.r}" y="${H - 6}" text-anchor="end">${t1}</text></svg>`;
+  }) + (reihen.length > 1 ? snowLegendeChips(reihen.map((r) => [`snow-lstrich" style="background:${r.farbe}`, esc(r.name)])) : '');
 }
 
-/** Tagesbalken: Vergangenheit gefüllt (Modellanalyse), Zukunft als gestrichelter Rahmen (Prognose). */
+/** Tagesbalken: Vergangenheit gefüllt (Modellanalyse), Zukunft gestrichelt (Prognose). */
 function snowBalken(tage, heute) {
   if (!tage.length) return '<div class="snow-meta">keine Tageswerte</div>';
-  const B = 640; const H = 170; const R = { l: 34, r: 8, o: 10, u: 22 };
-  const max = Math.max(10, ...tage.map((t) => t.wert ?? 0));
-  const breite = (B - R.l - R.r) / tage.length;
-  const Y = (y) => H - R.u - (y / max) * (H - R.o - R.u);
-  const balken = tage.map((t, i) => {
-    const x = R.l + i * breite + 1;
-    const prog = t.datum >= heute;
-    const h = t.wert === null ? 0 : Math.max(0, Y(0) - Y(t.wert));
-    const beschr = i % Math.ceil(tage.length / 8) === 0 ? `<text x="${x + breite / 2}" y="${H - 6}" text-anchor="middle">${snowTag(t.datum)}</text>` : '';
-    return `<rect class="balken${prog ? ' prog' : ''}" x="${x.toFixed(1)}" y="${(Y(0) - h).toFixed(1)}" width="${Math.max(1, breite - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${snowTag(t.datum)} ${prog ? 'Prognose' : 'Modellanalyse'}: ${t.wert === null ? 'fehlt' : Math.round(t.wert) + ' cm'}</title></rect>${beschr}`;
-  }).join('');
-  const raster = [0, 0.5, 1].map((f) => `<line class="raster" x1="${R.l}" x2="${B - R.r}" y1="${Y(f * max)}" y2="${Y(f * max)}"/><text x="${R.l - 4}" y="${Y(f * max) + 4}" text-anchor="end">${Math.round(f * max)}</text>`).join('');
-  return `<svg class="snow-diagramm" viewBox="0 0 ${B} ${H}" role="img" aria-label="Neuschnee je Tag in cm">${raster}${balken}</svg>
-    <div class="snow-legende"><span><i style="background:var(--snow-3);border-radius:2px"></i>Neuschnee (Modellanalyse)</span><span><i class="ring" style="border-radius:2px"></i>Prognose (Median der Modelle)</span><span>cm je Tag</span></div>`;
+  return snowDiagramm((B) => {
+    const H = SNOW_DIAGRAMM_HOEHE; const R = { l: 34, r: 8, o: 12, u: 24 };
+    const max = Math.max(10, ...tage.map((t) => t.wert ?? 0));
+    const breite = (B - R.l - R.r) / tage.length;
+    const Y = (y) => H - R.u - (y / max) * (H - R.o - R.u);
+    const jede = Math.ceil(tage.length / Math.max(3, Math.floor(B / 70)));
+    const balken = tage.map((t, i) => {
+      const x = R.l + i * breite + 1;
+      const prog = t.datum >= heute;
+      const h = t.wert === null ? 0 : Math.max(0, Y(0) - Y(t.wert));
+      const beschr = i % jede === 0 ? `<text x="${x + breite / 2}" y="${H - 6}" text-anchor="middle">${snowTag(t.datum)}</text>` : '';
+      return `<rect class="balken${prog ? ' prog' : ''}" x="${x.toFixed(1)}" y="${(Y(0) - h).toFixed(1)}" width="${Math.max(1, breite - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${snowTag(t.datum)} ${prog ? 'Prognose' : 'Modellanalyse'}: ${t.wert === null ? 'fehlt' : Math.round(t.wert) + ' cm'}</title></rect>${beschr}`;
+    }).join('');
+    const raster = [0, 0.5, 1].map((f) => `<line class="raster" x1="${R.l}" x2="${B - R.r}" y1="${Y(f * max)}" y2="${Y(f * max)}"/><text x="${R.l - 4}" y="${Y(f * max) + 4}" text-anchor="end">${Math.round(f * max)}</text>`).join('');
+    return `<svg class="snow-diagramm" viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Neuschnee je Tag in cm">${raster}${balken}</svg>`;
+  }) + snowLegendeChips([['snow-lbalken', 'Neuschnee (Modellanalyse)'], ['snow-lbalken prog', 'Prognose (Median der Modelle)'], ['', 'cm je Tag']]);
 }
 
-/* ── Detailansicht ───────────────────────────────────────────────────── */
+/* ── Detailansicht (v2b, Prototyp „DETAIL") ──────────────────────────── */
+
+const snowMedian = (xs) => { const a = xs.filter((x) => x !== null && x !== undefined).sort((p, q) => p - q); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
+const snowSicher = (url) => (/^https?:\/\//i.test(String(url || '')) ? String(url) : null);
+
+/** Score-Karte mit Ring = Score/100 (SVG-Kreisbogen). */
+function snowScoreKarte(klasse, icon, titel, wert, unter) {
+  const r = 30; const u = 2 * Math.PI * r;
+  const anteil = typeof wert === 'number' ? Math.max(0, Math.min(1, wert / 100)) : 0;
+  return `<div class="snow-sc ${klasse}">
+    <svg class="snow-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r}" class="spur"/><circle cx="40" cy="40" r="${r}" class="bogen" stroke-dasharray="${(u * anteil).toFixed(1)} ${u.toFixed(1)}" transform="rotate(-90 40 40)"/></svg>
+    <small>${snowIcon(icon)} ${titel}</small><b>${snowWertText(wert)}</b><span>${unter}</span></div>`;
+}
+
+const snowAmpel = (wert, gut = 80, mittel = 50) => (typeof wert !== 'number' ? '' : wert >= gut ? 'chip-ok' : wert >= mittel ? 'chip-warn' : 'chip-err');
+
+/** Bergprofil als SVG (Geometrie: snowBergprofil in snow-geo.js). */
+function snowBergSvg(p, B) {
+  const H = B < 520 ? 250 : 300;
+  const geo = snowBergprofil({ ...p, breite: B, hoehe: H });
+  if (!geo) return '';
+  const schmal = B < 520;
+  const pfad = geo.punkte.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('') + `L${geo.punkte[geo.punkte.length - 1][0]},${geo.boden}L${geo.punkte[0][0]},${geo.boden}Z`;
+  const text = (x, y, inhalt, klasse, anker) => {
+    const rechtsBuendig = anker === 'end' || (anker !== 'start' && x > B * 0.62);
+    return `<text class="${klasse}" x="${(rechtsBuendig ? x - 10 : x + 10).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${rechtsBuendig ? 'end' : 'start'}">${inhalt}</text>`;
+  };
+  const linien = geo.linien.map((l) => `<line class="hl" x1="${geo.links}" x2="${geo.rechts}" y1="${l.y.toFixed(1)}" y2="${l.y.toFixed(1)}"/><text class="hl-t" x="${geo.links - 6}" y="${(l.y + 4).toFixed(1)}" text-anchor="end">${l.hoehe}</text>`).join('');
+  const lifte = geo.lifte.map(([x1, y1, x2, y2]) => `<line class="lift" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><circle class="lift-p" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="2.5"/>`).join('');
+  const schnee = geo.schneeY !== null ? `<clipPath id="snowBergClip"><rect x="0" y="0" width="${B}" height="${geo.schneeY.toFixed(1)}"/></clipPath><path d="${pfad}" class="schnee" clip-path="url(#snowBergClip)"/>` : '';
+  const nullg = geo.nullY !== null ? `<line class="nullgrad" x1="${geo.links}" x2="${geo.rechts}" y1="${geo.nullY.toFixed(1)}" y2="${geo.nullY.toFixed(1)}"/>${text(geo.rechts, geo.nullY - 8, `Nullgrad ${esc(p.nullgrad)} m`, 'nullgrad-t', 'end')}` : '';
+  const bezug = geo.bezug ? `<circle class="m-bezug" cx="${geo.bezug[0].toFixed(1)}" cy="${geo.bezug[1].toFixed(1)}" r="5"/>${text(geo.bezug[0], geo.bezug[1], schmal ? `${esc(p.bezug)} m · ${snowCm(p.modellHs)} cm` : `Bezugshöhe ${esc(p.bezug)} m · Modell ${snowCm(p.modellHs)} cm`, 'm-bezug-t')}` : '';
+  const station = geo.station && p.station ? `<circle class="m-station" cx="${geo.station[0].toFixed(1)}" cy="${geo.station[1].toFixed(1)}" r="5"/>${text(geo.station[0], geo.station[1] + 16, schmal ? `Station ${snowCm(p.station.hs)} cm` : `${esc(p.station.netz)} ${esc(p.station.name)} ${esc(p.station.hoehe)} m · ${snowCm(p.station.hs)} cm · ${esc(String(p.station.km).replace('.', ','))} km`, 'm-station-t')}` : '';
+  return `<svg class="snow-berg-svg" viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Bergprofil ${esc(p.name)}">
+    <defs><linearGradient id="snowBergFels" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="fels-o"/><stop offset="1" class="fels-u"/></linearGradient>
+      <linearGradient id="snowBergSchnee" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="schnee-o"/><stop offset="1" class="schnee-u"/></linearGradient></defs>
+    ${linien}<path d="${pfad}" class="fels"/>${schnee}${lifte}${nullg}${bezug}${station}
+    <text class="gipfel-t" x="${geo.gipfel[0].toFixed(1)}" y="${(geo.gipfel[1] - 10).toFixed(1)}" text-anchor="middle">Gipfel ${esc(p.berg)} m</text>
+    <text class="tal-t" x="${geo.links + 4}" y="${geo.boden + 18}">Tal ${esc(p.tal)} m</text></svg>`;
+}
+
+/** Skifenster-Band (Regel serverseitig, snow-darstellung.mjs). */
+function snowFensterBand(d) {
+  if (!d || !d.tage || !d.tage.length) return '<div class="snow-meta">Keine Prognose für das Skifenster.</div>';
+  const wt = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+  const grad = (x) => (x === null || x === undefined ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}°`);
+  const zelle = (t) => {
+    let haupt; let unter;
+    if (t.klasse === 'leer') return `<div class="leer${t.datum === d.heute ? ' heute' : ''}" title="${snowTag(t.datum)}: keine Prognose im jüngsten Lauf"><small>${wt(t.datum)}</small><b>${t.datum.slice(8, 10)}.</b>–<small>keine Daten</small></div>`;
+    if (t.klasse === 'schnee') { haupt = `${snowCm(t.neuschnee)} cm`; unter = 'Schneefall'; }
+    else if (t.klasse === 'gut') { haupt = 'gut'; unter = `${grad(t.tmax)} · ${snowCm(t.bewoelkung)} %`; }
+    else if (t.klasse === 'nein') {
+      haupt = (t.boeen ?? 0) >= 60 ? 'Sturm' : (t.tmax ?? -99) > 3 ? 'mild' : 'Regen';
+      unter = (t.boeen ?? 0) >= 60 ? `Böen ${snowCm(t.boeen)}` : grad(t.tmax);
+    } else { haupt = 'ok'; unter = (t.boeen ?? 0) >= 30 ? `Böen ${snowCm(t.boeen)}` : grad(t.tmax); }
+    if (t.trend) unter = 'Trend';
+    const titel = `${snowTag(t.datum)}: Neuschnee ${snowCm(t.neuschnee)} cm · Tmax ${grad(t.tmax)} · Böen ${snowCm(t.boeen)} km/h · Bewölkung ${snowCm(t.bewoelkung)} % · Niederschlag ${snowCm(t.niederschlag)} mm${t.trend ? ' · Trend (Tag 8–14)' : ''}`;
+    return `<div class="${t.klasse}${t.trend ? ' trend' : ''}${t.datum === d.heute ? ' heute' : ''}" title="${esc(titel)}"><small>${wt(t.datum)}</small><b>${t.datum.slice(8, 10)}.</b>${haupt}<small>${unter}</small></div>`;
+  };
+  return `<div class="snow-fenster-scroll"><div class="snow-fenster">${d.tage.map(zelle).join('')}</div></div>
+    ${snowLegendeChips([['snow-lf schnee', 'Schneefall ≥ 5 cm'], ['snow-lf gut', 'gut: frisch, ruhig, klar'], ['snow-lf ok', 'ok'], ['snow-lf nein', 'Sturm ≥ 60, mild > +3°, Regen'], ['snow-lf heute', 'heute']])}`;
+}
+
+/** Pistenkarte: Leaflet mit Kacheln über den eigenen Proxy (OSM + OpenSnowMap). */
+function snowPistenkarteAufbauen(g) {
+  const el = document.getElementById('snowPistenkarte');
+  if (!el || typeof L === 'undefined' || !Number.isFinite(g.lat)) return;
+  if (SNOW.detailKarte) { SNOW.detailKarte.remove(); SNOW.detailKarte = null; }
+  const rahmen = L.latLngBounds([g.lat - 0.3, g.lon - 0.3], [g.lat + 0.3, g.lon + 0.3]);
+  const karte = L.map(el, { center: [g.lat, g.lon], zoom: 13, minZoom: 11, maxZoom: 15, maxBounds: rahmen, maxBoundsViscosity: 1, attributionControl: true });
+  karte.attributionControl.setPrefix(false);
+  const url = (ebene) => `/dashboard/api/snow/kacheln/${ebene}/{z}/{x}/{y}.png?token=${encodeURIComponent(TOKEN)}`;
+  L.tileLayer(url('osm'), { minZoom: 11, maxZoom: 15, bounds: rahmen, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(karte);
+  const pisten = L.tileLayer(url('pisten'), { minZoom: 11, maxZoom: 15, bounds: rahmen, attribution: 'Pisten: OpenSnowMap.org (CC BY-SA)' }).addTo(karte);
+  L.circleMarker([g.lat, g.lon], { radius: 6, className: 'snow-pk-punkt' }).bindTooltip(esc(snowKurz(g.name))).addTo(karte);
+  SNOW.detailKarte = karte;
+  const knopfPisten = document.getElementById('snowPistenAn');
+  knopfPisten?.addEventListener('click', () => {
+    const an = knopfPisten.getAttribute('aria-pressed') === 'true';
+    if (an) karte.removeLayer(pisten); else pisten.addTo(karte);
+    knopfPisten.setAttribute('aria-pressed', String(!an));
+    knopfPisten.textContent = an ? 'Pisten aus' : 'Pisten ein';
+  });
+  const knopfVoll = document.getElementById('snowPistenVoll');
+  knopfVoll?.addEventListener('click', () => {
+    const block = document.getElementById('snowPistenBlock');
+    const voll = block.classList.toggle('vollbild');
+    knopfVoll.textContent = voll ? 'Vollbild schließen' : 'Vollbild';
+    knopfVoll.setAttribute('aria-pressed', String(voll));
+    setTimeout(() => karte.invalidateSize(), 50);
+  });
+}
 
 async function snowDetail(id) {
   snowAdresse('gebiet', id);
   if (SNOW.karte) { SNOW.karte.remove(); SNOW.karte = null; SNOW.schicht = null; }
   const c = document.getElementById('content');
   c.innerHTML = '<div class="spinner">Laden…</div>';
-  let d;
-  try { d = await apiFetch('/api/snow/gebiet/' + encodeURIComponent(id)); }
-  catch (e) { c.innerHTML = '<div class="empty">Gebiet nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
+  let d; let fenster = null;
+  try {
+    [d, fenster] = await Promise.all([
+      apiFetch('/api/snow/gebiet/' + encodeURIComponent(id)),
+      apiFetch('/api/snow/skifenster/' + encodeURIComponent(id)).catch(() => null),
+      SNOW.regionKonfig ? null : snowRegionenLaden(),
+    ]);
+  } catch (e) { c.innerHTML = '<div class="empty">Gebiet nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
   const g = d.gebiet; const b = d.bewertung; const k = b?.kennzahlen; const z = d.zuordnung || {};
-  const heute = k?.datum || new Date().toISOString().slice(0, 10);
+  const heute = fenster?.heute || k?.datum || new Date().toISOString().slice(0, 10);
   // Tageswerte: Vergangenheit aus ECMWF-Analyse, Zukunft Median aus dem jüngsten Lauf
   const vergangen = d.verlauf.beobachtungen.filter((x) => x.quelle === 'om:ecmwf_ifs025' && x.datum < heute).slice(-14).map((x) => ({ datum: x.datum, wert: x.neuschnee_cm }));
   const progJeTag = {};
-  for (const p of d.verlauf.prognosen) (progJeTag[p.datum] ||= []).push(p.neuschnee_cm);
-  const median = (xs) => { const a = xs.filter((x) => x !== null).sort((p, q) => p - q); return a.length ? (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : null; };
-  const zukunft = Object.keys(progJeTag).sort().slice(0, 14).map((datum) => ({ datum, wert: median(progJeTag[datum]) }));
+  for (const p of d.verlauf.prognosen) (progJeTag[p.datum] ||= []).push(p);
+  const progTage = Object.keys(progJeTag).sort().filter((t) => t >= heute).slice(0, 14);
+  const zukunft = progTage.map((datum) => ({ datum, wert: snowMedian(progJeTag[datum].map((p) => p.neuschnee_cm)) }));
   const verlauf = d.verlauf.bewertungen.map((x) => ({ x: Date.parse(x.berechnet_at), ski: x.ski_score, travel: x.travel_score }));
   const hsReihen = {};
   for (const x of d.verlauf.beobachtungen) if (x.schneehoehe_cm !== null) (hsReihen[x.quelle] ||= []).push({ x: Date.parse(x.datum), y: x.schneehoehe_cm });
   const hsNamen = Object.keys(hsReihen).filter((q) => !q.startsWith('om:') || q === 'om:ecmwf_ifs025');
-  const teilTabelle = (titel, teile) => teile ? `<details><summary>${esc(titel)}</summary><table class="snow-tabelle"><tr><th style="text-align:left">Teil</th><th>Gewicht</th><th>Wert</th><th style="text-align:left">Grundlage</th></tr>${Object.entries(teile).map(([n, t]) => `<tr><td style="text-align:left">${esc(n)}</td><td>${esc(typeof t.gewicht === 'number' ? Math.round(t.gewicht * 100) / 100 : t.gewicht)}</td><td>${t.wert === null ? 'fehlt' : Math.round(t.wert * 100)}</td><td style="text-align:left;white-space:normal">${esc(t.text)}</td></tr>`).join('')}</table></details>` : '';
-  const progTabelle = Object.keys(progJeTag).sort().slice(0, 14).map((datum) => {
-    const zeilen = d.verlauf.prognosen.filter((p) => p.datum === datum);
-    const m = (f) => median(zeilen.map((p) => p[f]));
-    return `<tr><td style="text-align:left">${snowTag(datum)}</td><td>${zeilen.map((p) => `<span title="${esc(d.modellNamen[p.modell] || p.modell)}">${snowCm(p.neuschnee_cm)}</span>`).join(' / ')}</td><td>${snowCm(m('temp_min'))} / ${snowCm(m('temp_max'))}</td><td>${m('nullgrad_m') === 0 ? 'am Boden' : snowCm(m('nullgrad_m'))}</td><td>${snowCm(m('boeen_max_kmh'))}</td><td>${snowCm(m('bewoelkung_tag'))}</td></tr>`;
+
+  /* Region, Leitgebiet (Wahl in den Einstellungen vor der Regionsdatei) */
+  const region = (SNOW.regionKonfig?.regionen || []).find((r) => (r.mitglieder || []).includes(g.id));
+  const istLeit = region && ((SNOW.leitWahl || {})[region.id] || region.leit) === g.id && region.mitglieder.length > 1;
+  const bezug = d.hoeheBezug;
+  const nullgradHeute = progJeTag[heute] ? snowMedian(progJeTag[heute].map((p) => p.nullgrad_m)) : null;
+  const nullgrad = nullgradHeute === null ? null : Math.round(nullgradHeute / 10) * 10;
+  const hsMess = k?.messung?.schneehoehe ?? null;
+  const hsModell = k?.modell?.schneehoehe ?? null;
+  const lawine = k?.lawine?.stufe;
+
+  const link = (url, text) => (snowSicher(url) ? `<a class="chip chip-act" href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : '');
+  const pistenplan = snowSicher(g.pistenplan) || `https://duckduckgo.com/?q=${encodeURIComponent(snowKurz(g.name) + ' trail map')}`;
+  const aktionen = [link(d.links.offiziell, 'Schneebericht'), link(pistenplan, 'Pistenplan'), link(d.links.webcams, 'Webcams'), link(d.links.lawine, 'Lawinen'), link(d.links.station, 'Messstation')].join('');
+  const chips = b ? [
+    `<span class="chip ${snowAmpel(b.datenqualitaet)}">Datenqualität ${esc(b.datenqualitaet)}</span>`,
+    `<span class="chip ${snowAmpel(b.sicherheit, 70, 50)}">Prognosesicherheit ${esc(b.sicherheit ?? '–')}</span>`,
+    `<span class="chip ${typeof lawine !== 'number' ? '' : lawine >= 3 ? 'chip-err' : lawine === 2 ? 'chip-warn' : 'chip-ok'}">Lawinenstufe ${esc(lawine ?? '–')}${k?.lawine?.region ? ` · ${esc(k.lawine.region)}` : ''}</span>`,
+    `<span class="chip">Bewertet ${fmtDT(b.berechnet_at)}${b.alterStunden > 18 ? ' · veraltet' : ''}</span>`,
+  ].join('') : '';
+  const meta = [region ? region.name : (SNOW_REGIONEN[g.region] || g.region), g.land, istLeit ? `Leitgebiet ${region.name}` : null,
+    g.kategorie === 'hidden_gem' ? 'Hidden Gem' : null, `${g.tal}–${g.berg} m`, `Bezugshöhe ${bezug} m`].filter(Boolean).map(esc).join(' · ');
+
+  const nullKachel = nullgrad === null
+    ? '<div class="snow-wt"><small>' + snowIcon('thermometer') + ' Nullgradgrenze</small><b>–</b><span>keine Prognose für heute</span></div>'
+    : `<div class="snow-wt${nullgrad > bezug ? ' warn' : ''}"><small>${snowIcon('thermometer')} Nullgradgrenze</small><b>${nullgrad === 0 ? 'am Boden' : `${nullgrad} m`}</b><span>heute · ${nullgrad > bezug ? 'über' : 'unter'} der Bezugshöhe ${esc(bezug)} m</span></div>`;
+  const fensterB = b?.begruendung?.fenster;
+  const werte = b ? `<div class="snow-werte">
+      <div class="snow-wt"><small>${snowIcon('cloud-snow')} Neuschnee</small><b>${snowCm(k.modell.n24)} · ${snowCm(k.modell.n72)} · ${snowCm(k.modell.n7)}</b><span>24 h · 72 h · 7 T, cm</span></div>
+      <div class="snow-wt prog"><small>${snowIcon('snowflake')} Prognose</small><b>${snowCm(k.modell.f24)} · ${snowCm(k.modell.f72)} · ${snowCm(k.modell.f7)}</b><span>24 h · 3 T · 7 T, cm</span></div>
+      <div class="snow-wt"><small>${snowIcon('mountain')} Schneehöhe</small><b>${snowCm(hsMess ?? hsModell)} cm</b><span>${hsMess !== null ? `gemessen${hsModell !== null ? ` · Modell ${snowCm(hsModell)} cm` : ''}` : hsModell !== null ? 'nur modelliert' : 'fehlt'}</span></div>
+      ${nullKachel}
+      <div class="snow-wt"><small>${snowIcon('calendar')} Bestes Skifenster</small><b>${snowTag(fensterB?.besterTag)}</b><span>Anreise ${snowTag(fensterB?.anreiseTag)} · ${esc(fensterB?.guteTage ?? 0)} gute Tage</span></div>
+    </div>` : '';
+
+  /* Bergprofil: Schneefallgrenze = Nullgrad − 300 m; ohne Nullgrad Schnee bis ins Tal, wenn Schneehöhe > 0 */
+  const schneefallgrenze = nullgrad !== null ? nullgrad - 300 : ((hsMess ?? hsModell ?? 0) > 0 ? g.tal : null);
+  const berg = { name: g.name, tal: g.tal, berg: g.berg, bezug, nullgrad, schneefallgrenze, modellHs: hsModell, lifte: g.lifte,
+    station: z.station ? { name: z.station.name, hoehe: z.station.hoehe, km: z.station.km, netz: String(z.station.netz || '').toUpperCase(), hs: hsMess } : null };
+  const bergFuss = [g.lifte ? `${g.lifte} Lifte` : null, g.pistenKm ? `${g.pistenKm} Pistenkilometer` : g.flaecheAcres ? `${g.flaecheAcres} acres` : null,
+    g.saison ? `Saison ${g.saison[0].split('-').reverse().join('.')}.–${g.saison[1].split('-').reverse().join('.')}.` : null].filter(Boolean).join(' · ');
+  const bergBlock = Number.isFinite(g.tal) && Number.isFinite(g.berg) && g.berg > g.tal
+    ? `<div class="snow-berg">${snowDiagramm((B) => snowBergSvg(berg, B))}
+        <div class="snow-berg-fuss"><span><i class="nullgrad"></i>Nullgradgrenze heute</span><span><i class="bezug"></i>Bezugshöhe (Modell)</span>${z.station ? '<span><i class="station"></i>Messstation</span>' : ''}<span class="rechts">${esc(bergFuss)}</span></div></div>` : '';
+
+  const modellReihe = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless'];
+  const progZeilen = progTage.map((datum) => {
+    const zeilen = progJeTag[datum];
+    const m = (f) => snowMedian(zeilen.map((p) => p[f]));
+    const boe = m('boeen_max_kmh'); const ng = m('nullgrad_m');
+    const chipsModell = modellReihe.map((mo) => { const p = zeilen.find((x) => x.modell === mo); return `<span title="${esc(d.modellNamen[mo] || mo)}">${snowZelle(p ? p.neuschnee_cm : null, 'tag')}</span>`; }).join(' ');
+    const wt = new Date(datum + 'T12:00:00Z').toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+    return `<tr${datum === heute ? ' class="heute"' : ''}><th scope="row">${wt} ${snowTag(datum)}</th><td>${chipsModell}</td><td class="c">${snowCm(m('temp_min'))} / ${snowCm(m('temp_max'))}</td>
+      <td class="c${ng !== null && ng > bezug ? ' warm' : ''}">${ng === 0 ? 'am Boden' : ng === null ? '–' : `${snowCm(ng)} m`}</td><td class="c${boe !== null && boe >= 60 ? ' boe' : ''}">${snowCm(boe)}</td><td class="c">${snowCm(m('bewoelkung_tag'))} %</td></tr>`;
   }).join('');
-  const fenster = b?.begruendung?.fenster;
+
+  const teilTabelle = (titel, teile) => teile ? `<h4>${esc(titel)}</h4><div class="snow-tab-scroll"><table class="snow-tabelle"><tr><th style="text-align:left">Teil</th><th>Gewicht</th><th>Wert</th><th style="text-align:left">Grundlage</th></tr>${Object.entries(teile).map(([n, t]) => `<tr><td style="text-align:left">${esc(n)}</td><td>${esc(typeof t.gewicht === 'number' ? Math.round(t.gewicht * 100) / 100 : t.gewicht)}</td><td>${t.wert === null ? 'fehlt' : Math.round(t.wert * 100)}</td><td style="text-align:left;white-space:normal">${esc(t.text)}</td></tr>`).join('')}</table></div>` : '';
+  const balken5 = (name, wert) => `<span class="snow-gel"><span>${esc(name)}</span><i>${[1, 2, 3, 4, 5].map((s) => `<u class="${s <= (wert || 0) ? 'an' : ''}"></u>`).join('')}</i><b>${esc(wert ?? '–')}/5</b></span>`;
+  const hatPlan = snowSicher(g.pistenplan);
+
   c.innerHTML = `<div class="snow-seite snow-detail">
     <div class="card">
       <button type="button" class="btn btn-ghost" id="snowZurueck">← Übersicht</button>
-      <div class="snow-kopf"><h2>${esc(g.name)}</h2><span class="snow-meta">${esc(g.land)} · ${esc(SNOW_REGIONEN[g.region] || g.region)} · ${esc(g.kategorie === 'hidden_gem' ? 'Hidden Gem' : g.kategorie)} · ${esc(g.tal)}–${esc(g.berg)} m, Bezugshöhe ${esc(d.hoeheBezug)} m</span></div>
-      ${b ? `<div class="snow-meta">Bewertet ${fmtDT(b.berechnet_at)}${b.alterStunden > 18 ? ' – <b>veraltet</b>' : ''} · Datenqualität ${esc(b.datenqualitaet)}/100 · Prognosesicherheit ${b.sicherheit ?? '–'}/100</div>` : '<div class="snow-warn">Noch keine Bewertung.</div>'}
-      ${b ? `<div class="snow-scores">
-        <div class="snow-sc ski"><small>${snowIcon('mountain-snow')} Snow &amp; Ski</small><b>${snowWertText(b.ski)}</b><span>Piste ${snowWertText(b.piste)} · Tiefschnee ${snowWertText(b.tiefschnee)}</span></div>
-        <div class="snow-sc travel"><small>${snowIcon('plane')} Travel Opportunity</small><b>${snowWertText(b.travel)}</b><span>${b.fern ? 'Fernreise' : 'Europa'} · Schwelle ${esc(b.fern ? (SNOW.daten?.schwellen?.travelMinFern ?? 78) : (SNOW.daten?.schwellen?.travelMin ?? 72))}</span></div>
-        <div class="snow-sc anom"><small>${snowIcon('gem')} Außergewöhnlichkeit</small><b>${snowWertText(b.anomalie)}</b><span>Anomalie gegenüber dem Mittel</span></div>
+      <div class="snow-d-kopf">
+        <div><h2>${esc(g.name)}</h2><div class="snow-meta">${meta}</div><div class="snow-d-chips">${chips}</div></div>
+        <div class="snow-d-aktionen">${aktionen}</div>
       </div>
-      <div class="snow-werte">
-        <div class="snow-wt"><small>${snowIcon('cloud-snow')} Neuschnee</small><b>${snowCm(k.modell.n24)} · ${snowCm(k.modell.n72)} · ${snowCm(k.modell.n7)}</b><span>24 h · 72 h · 7 T, cm (modelliert)</span></div>
-        <div class="snow-wt prog"><small>${snowIcon('snowflake')} Prognose</small><b>${snowCm(k.modell.f24)} · ${snowCm(k.modell.f72)} · ${snowCm(k.modell.f7)}</b><span>24 h · 3 T · 7 T, cm · Trend 8–14 T: ${snowCm(k.modell.f8bis14)}</span></div>
-        <div class="snow-wt"><small>${snowIcon('mountain')} Schneehöhe</small><b>${snowCm(b.schneehoehe)} cm</b><span>${esc(b.schneehoeheArt || 'fehlt')}</span></div>
-        <div class="snow-wt${typeof k.lawine.stufe === 'number' && k.lawine.stufe >= 3 ? ' err' : ''}"><small>${snowIcon('alert-triangle')} Lawinenstufe</small><b>${k.lawine.stufe ?? '–'}</b><span>${esc(k.lawine.quelle || (k.lawine.dienstVorhanden ? '' : 'kein Dienst'))} ${esc(k.lawine.region || '')}</span></div>
-        <div class="snow-wt"><small>${snowIcon('calendar')} Bestes Skifenster</small><b>${snowTag(fenster?.anreiseTag)} → ${snowTag(fenster?.besterTag)}</b><span>${esc(fenster?.guteTage ?? 0)} gute Tage · Aufenthalt ${esc(fenster?.aufenthaltTage ?? '–')} T</span></div>
-      </div>` : ''}
+      ${b ? '' : '<div class="snow-warn">Noch keine Bewertung.</div>'}
+      ${b ? `<div class="snow-scores">
+        ${snowScoreKarte('ski', 'mountain-snow', 'Snow &amp; Ski', b.ski, `Piste ${snowWertText(b.piste)} · Tiefschnee ${snowWertText(b.tiefschnee)}`)}
+        ${snowScoreKarte('travel', 'plane', 'Travel Opportunity', b.travel, `${b.fern ? 'Fernreise' : 'Europa'} · Schwelle ${esc(b.fern ? (SNOW.daten?.schwellen?.travelMinFern ?? 78) : (SNOW.daten?.schwellen?.travelMin ?? 72))}`)}
+        ${snowScoreKarte('anom', 'gem', 'Außergewöhnlichkeit', b.anomalie, 'Anomalie gegenüber dem Mittel')}
+      </div>${werte}` : ''}
       ${b && (b.deckel.length || b.hinweise.length) ? `<div class="snow-hinweis">${[...b.deckel, ...b.hinweise].map((x) => `• ${esc(x)}`).join('<br>')}</div>` : ''}
+      ${bergBlock}
+      <h3 class="snow-d-h">${snowIcon('calendar')} Skifenster · 14 Tage</h3>
+      ${snowFensterBand(fenster)}
     </div>
-    <div class="snow-raster" style="margin-top:12px">
+    <div class="card" id="snowPistenBlock">
+      <div class="snow-karte-kopf"><h3 class="snow-h2">${snowIcon('map')} Pistenkarte</h3>
+        <div class="snow-pillen"><button type="button" class="snow-pille" id="snowPistenAn" aria-pressed="true">Pisten ein</button><button type="button" class="snow-pille" id="snowPistenVoll" aria-pressed="false">Vollbild</button></div></div>
+      <div id="snowPistenkarte" class="snow-pistenkarte" role="region" aria-label="Pistenkarte ${esc(snowKurz(g.name))}"></div>
+      <div class="snow-meta snow-pk-fuss">© OpenStreetMap-Mitwirkende · Pisten: OpenSnowMap.org (CC BY-SA)${hatPlan ? ` · <a href="${esc(hatPlan)}" target="_blank" rel="noopener">Offizieller Pistenplan ↗</a>` : ` · <a href="${esc(pistenplan)}" target="_blank" rel="noopener">Pistenplan suchen ↗</a>`}</div>
+    </div>
+    <div class="snow-raster snow-d-dia">
       <div class="card"><h3>Neuschnee je Tag</h3>${snowBalken([...vergangen, ...zukunft], heute)}</div>
       <div class="card"><h3>Bewertungsverlauf</h3>${snowLinien([
         { name: 'Ski', farbe: 'var(--snow-4)', punkte: verlauf.map((v) => ({ x: v.x, y: v.ski })) },
-        { name: 'Travel', farbe: 'var(--ice)', punkte: verlauf.map((v) => ({ x: v.x, y: v.travel })) }], { yMax: 100, titel: 'Ski und Travel Score' })}</div>
-      <div class="card"><h3>Schneehöhe (cm)</h3>${snowLinien(hsNamen.map((q, i) => ({ name: q.startsWith('om:') ? 'Modell ECMWF' : `Messung ${q.split(':')[0].toUpperCase()}`, farbe: ['var(--snow-4)', 'var(--navy)', 'var(--snow-2)'][i % 3], punkte: hsReihen[q].sort((a, b) => a.x - b.x) })), { titel: 'Schneehöhe' })}
-        <div class="snow-meta">${z.station ? `Messstation ${esc(z.station.name)} (${esc(z.station.hoehe)} m, ${esc(z.station.km)} km entfernt, Netz ${esc(z.station.netz.toUpperCase())})` : 'Keine Messstation im Umkreis – Schneehöhe nur modelliert.'}</div></div>
+        { name: 'Travel', farbe: 'var(--on-ice-weak)', punkte: verlauf.map((v) => ({ x: v.x, y: v.travel })) }], { yMax: 100, titel: 'Ski und Travel Score' })}</div>
+      <div class="card"><h3>Schneehöhe (cm)</h3>${snowLinien(hsNamen.map((q, i) => ({ name: q.startsWith('om:') ? 'Modell ECMWF' : `Messung ${q.split(':')[0].toUpperCase()}`, farbe: ['var(--snow-4)', 'var(--navy)', 'var(--snow-2)'][i % 3], punkte: hsReihen[q].sort((a, b2) => a.x - b2.x) })), { titel: 'Schneehöhe' })}
+        <div class="snow-meta">${z.station ? `Messstation ${esc(z.station.name)} (${esc(z.station.hoehe)} m, ${esc(z.station.km)} km entfernt, Netz ${esc(String(z.station.netz).toUpperCase())})` : 'Keine Messstation im Umkreis – Schneehöhe nur modelliert.'}</div></div>
     </div>
-    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Prognose 14 Tage (jüngster Lauf)</h3>
-      <div style="overflow-x:auto"><table class="snow-tabelle"><tr><th style="text-align:left">Tag</th><th>Neuschnee cm (ECMWF / GFS / ICON)</th><th>Temp. min / max °C</th><th>Nullgrad m</th><th>Böen km/h</th><th>Bewölkung %</th></tr>${progTabelle || '<tr><td colspan="6">keine Prognose</td></tr>'}</table></div>
-      <div class="snow-meta">Werte an ${esc(d.hoeheBezug)} m. Tage 8–14 sind Trend mit hoher Unsicherheit. Spannweite der Modelle = Unsicherheit.</div>
-      ${fenster?.tage ? `<details><summary>Skifenster je Tag</summary><ul>${fenster.tage.map((t) => `<li>${snowTag(t.datum)}: ${t.powder ? `<span class="snow-tag-gut">${snowIcon('snowflake')} Powder</span> ` : t.gut ? '<span class="snow-tag-gut">gut</span> ' : '<span class="snow-tag-nein">nein</span> '}${esc(t.grund)}</li>`).join('')}</ul></details>` : ''}
+    <div class="card"><h3 class="snow-h2">${snowIcon('cloud-snow')} Prognose 14 Tage · jüngster Lauf</h3>
+      <div class="snow-tab-scroll snow-prog-scroll"><table class="snow-tabelle snow-prog"><thead><tr><th scope="col">Tag</th><th scope="col">Neuschnee ECMWF · GFS · ICON</th><th scope="col">Temp. min / max</th><th scope="col">Nullgrad</th><th scope="col">Böen</th><th scope="col">Wolken</th></tr></thead>
+      <tbody>${progZeilen || '<tr><td colspan="6">keine Prognose</td></tr>'}</tbody></table></div>
+      <div class="snow-meta">Werte an ${esc(bezug)} m · cm, °C, km/h · Tage 8–14 sind Trend · Spannweite der Modelle = Unsicherheit · Böen ≥ 60 rot, Nullgrad über der Bezugshöhe gold.</div>
     </div>
-    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Nachvollziehbarkeit der Bewertung</h3>
+    <details class="card snow-nachvollzug"><summary><h3 class="snow-h2">${snowIcon('info')} Nachvollziehbarkeit der Bewertung</h3></summary>
       ${b ? teilTabelle(`Piste ${b.piste} (Abdeckung ${b.begruendung.abdeckung?.piste ?? '–'} %)`, b.begruendung.piste)
         + teilTabelle(`Tiefschnee ${b.tiefschnee} (Abdeckung ${b.begruendung.abdeckung?.tiefschnee ?? '–'} %)`, b.begruendung.tiefschnee)
         + teilTabelle(`Travel ${b.travel} (Abdeckung ${b.begruendung.abdeckung?.travel ?? '–'} %)`, b.begruendung.travel)
         + teilTabelle(`Anomalie ${b.anomalie ?? 'fehlt'}`, b.begruendung.anomalie) : ''}
       <div class="snow-meta">Score = gewichtetes Mittel der vorhandenen Teile × (0,6 + 0,4 × Abdeckung). Fehlende Teile zählen nicht als 0. Regeln: docs/snow-monitor.md.</div>
-      ${d.verlauf.pruefung.length ? `<details><summary>Prognosegüte ECMWF (Prognose vs. spätere Analyse)</summary><table class="snow-tabelle"><tr><th style="text-align:left">Tag</th><th>Vorlauf</th><th>Prognose cm</th><th>Eingetreten cm</th></tr>${d.verlauf.pruefung.slice(-20).map((p) => `<tr><td style="text-align:left">${snowTag(p.datum)}</td><td>${esc(p.horizont_tage)} T</td><td>${snowCm(p.prognose)}</td><td>${snowCm(p.eingetreten)}</td></tr>`).join('')}</table></details>` : ''}
+      ${d.verlauf.pruefung.length ? `<h4>Prognosegüte ECMWF (Prognose vs. spätere Analyse)</h4><div class="snow-tab-scroll"><table class="snow-tabelle"><tr><th style="text-align:left">Tag</th><th>Vorlauf</th><th>Prognose cm</th><th>Eingetreten cm</th></tr>${d.verlauf.pruefung.slice(-20).map((p) => `<tr><td style="text-align:left">${snowTag(p.datum)}</td><td>${esc(p.horizont_tage)} T</td><td>${snowCm(p.prognose)}</td><td>${snowCm(p.eingetreten)}</td></tr>`).join('')}</table></div>` : ''}
+    </details>
+    <div class="snow-raster snow-d-info">
+      <div class="card"><h3 class="snow-h2">${snowIcon('plane')} Anreise</h3>
+        <div class="snow-anreise">${esc(g.anreise || '–')}</div>
+        <div class="snow-meta">Flughäfen ${esc((g.flughafen || []).join(', ') || '–')} · ca. ${esc(g.reiseStunden ?? '–')} h ab Tuttlingen</div></div>
+      <div class="card"><h3 class="snow-h2">${snowIcon('mountain')} Gelände</h3>
+        <div class="snow-gelaende">${balken5('Pisten', g.piste)}${balken5('Freeride', g.freeride)}${balken5('Größe', g.groesse)}${balken5('Infrastruktur', g.infrastruktur)}</div>
+        <div class="snow-meta">${esc(bergFuss)}</div></div>
     </div>
-    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:15px">Anreise, Links, Quellen</h3>
-      <div>${esc(g.anreise)} · Flughäfen ${esc((g.flughafen || []).join(', ') || '–')} · ca. ${esc(g.reiseStunden)} h ab Tuttlingen</div>
-      <div>Gelände: Pisten ${esc(g.piste)}/5 · Freeride ${esc(g.freeride)}/5 · Größe ${esc(g.groesse)}/5 · Infrastruktur ${esc(g.infrastruktur)}/5 · ${g.pistenKm ? `${esc(g.pistenKm)} Pistenkilometer` : g.flaecheAcres ? `${esc(g.flaecheAcres)} acres` : ''}${g.lifte ? ` · ${esc(g.lifte)} Lifte` : ''} · Saison ${esc(g.saison[0])} bis ${esc(g.saison[1])}</div>
-      <ul>
-        <li><a href="${esc(d.links.offiziell)}" target="_blank" rel="noopener">Offizielle Seite (Schneebericht, Lift- und Pistenstatus, Webcams)</a></li>
-        ${d.links.lawine ? `<li><a href="${esc(d.links.lawine)}" target="_blank" rel="noopener">Lawinenwarndienst</a></li>` : ''}
-        ${d.links.station ? `<li><a href="${esc(d.links.station)}" target="_blank" rel="noopener">Messstation</a></li>` : ''}
-        <li><a href="${esc(d.links.webcams)}" target="_blank" rel="noopener">Webcams suchen</a></li>
-      </ul>
-      <div class="snow-meta">Quellen: Open-Meteo (ECMWF IFS, NOAA GFS, DWD ICON; CC BY 4.0), ERA5 (Copernicus) für die Klimatologie${z.station ? `, ${esc(z.station.netz.toUpperCase())}-Messnetz` : ''}${k?.lawine?.quelle ? `, ${esc(k.lawine.quelle)}` : ''}. Lift- und Pistenstatus sind nicht maschinenlesbar verfügbar – bitte über den Betreiber prüfen. Stammdaten sind Richtwerte.</div>
-    </div></div>`;
-  document.getElementById('snowZurueck').addEventListener('click', () => { snowAdresse('gebiet', null); SNOW.unterreiter = 'uebersicht'; snowZeige('uebersicht'); });
+    <div class="snow-quellen">Quellen: Open-Meteo (ECMWF IFS, NOAA GFS, DWD ICON; CC BY 4.0), ERA5 (Copernicus) für die Klimatologie${z.station ? `, ${esc(String(z.station.netz).toUpperCase())}-Messnetz` : ''}${k?.lawine?.quelle ? `, ${esc(k.lawine.quelle)}` : ''}; Karte © OpenStreetMap-Mitwirkende, Pisten OpenSnowMap.org (CC BY-SA). Lift- und Pistenstatus sind nicht maschinenlesbar verfügbar – bitte beim Betreiber prüfen. Stammdaten und Bergprofil sind Richtwerte; der Kamm ist schematisch.</div>
+  </div>`;
+  document.getElementById('snowZurueck').addEventListener('click', () => {
+    if (SNOW.detailKarte) { SNOW.detailKarte.remove(); SNOW.detailKarte = null; }
+    snowAdresse('gebiet', null); SNOW.unterreiter = 'uebersicht'; snowZeige('uebersicht');
+  });
+  snowDiagrammeZeichnen(c);
+  snowPistenkarteAufbauen(g);
 }
 
-/* ── Saison ──────────────────────────────────────────────────────────── */
+/* ── Saison (v2b) ────────────────────────────────────────────────────── */
+
+const SNOW_SAISON = { feld: 'travel', modus: 'auswahl', region: '' };
+
+/** Klasse der Abweichung über 100 % in der Schnee-Skala. */
+function snowAbweichKlasse(anteil) {
+  return anteil >= 300 ? 5 : anteil >= 200 ? 4 : anteil >= 150 ? 3 : anteil >= 125 ? 2 : 1;
+}
 
 async function snowSaison() {
-  const d = await apiFetch('/api/snow/saison');
+  const [d, rang] = await Promise.all([apiFetch('/api/snow/saison'), apiFetch('/api/snow/rangverlauf').catch(() => null)]);
   const el = document.getElementById('snowInhalt');
-  const regionen = Object.keys(SNOW_REGIONEN);
-  const reihen = (feld) => regionen.map((r) => ({
+  SNOW.saisonDaten = d; SNOW.rang = rang;
+  el.innerHTML = `<div class="snow-saison">
+    <section class="card" id="snowAbweichung"></section>
+    <section class="card" id="snowRegionKurven"></section>
+    <section class="card" id="snowRang"></section>
+  </div>`;
+  snowAbweichungZeichnen();
+  snowRegionKurvenZeichnen();
+  snowRangZeichnen();
+}
+
+function snowAbweichungZeichnen() {
+  const el = document.getElementById('snowAbweichung');
+  const d = SNOW.saisonDaten;
+  const s = SNOW_SAISON;
+  const xs = snowAbweichung(d.gebiete, s.modus, s.region);
+  const max = Math.max(200, ...xs.map((g) => g.anteil));
+  const links = 100 / max * 100; // Anteil der Breite für 0–100 %
+  const zeile = (g, i) => {
+    const ueber = g.anteil >= 100;
+    const breite = ueber ? ((g.anteil - 100) / max) * 100 : ((100 - g.anteil) / max) * 100;
+    const trenner = s.modus !== 'alle' && i === 15 && xs.length === 30 ? '<div class="snow-abw-trenner">…</div>' : '';
+    return `${trenner}<button type="button" class="snow-abw-zeile" data-snow-gebiet="${esc(g.gebiet)}" title="${esc(snowKurz(g.name))}: Saison bisher ${snowCm(g.summe)} cm · Mittel ${snowCm(g.mittel)} cm · ${g.anteil} % (bis ${snowTag(g.bis)})">
+      <span class="n">${esc(snowKurz(g.name))}</span>
+      <span class="spur" style="--null:${links.toFixed(1)}%"><i class="${ueber ? `ueber s${snowAbweichKlasse(g.anteil)}` : 'unter'}" style="${ueber ? `left:${links.toFixed(1)}%` : `right:${(100 - links).toFixed(1)}%`};width:${breite.toFixed(1)}%"></i></span>
+      <span class="w">${g.anteil} %</span></button>`;
+  };
+  el.innerHTML = `<div class="snow-karte-kopf"><div><h2 class="snow-h2">${snowIcon('snowflake')} Saison ${esc(d.saison)}: Schneefall bisher gegenüber dem Mittel</h2>
+      <div class="snow-meta">100 % = Mittel 2011–2026 · rechts mehr Schnee (Schnee-Skala), links weniger (Sand)</div></div>
+      <div class="snow-pillen">
+        <button type="button" class="snow-pille" data-snow-abw="auswahl" aria-pressed="${s.modus === 'auswahl'}">Top 15 · Flop 15</button>
+        <button type="button" class="snow-pille" data-snow-abw="alle" aria-pressed="${s.modus === 'alle'}">alle</button>
+        <label class="snow-pille snow-pille-wahl${s.region ? ' an' : ''}">Region <select id="snowAbwRegion"><option value="">alle</option>${Object.entries(SNOW_REGIONEN).map(([k2, v]) => `<option value="${k2}"${s.region === k2 ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      </div></div>
+    ${xs.length ? `<div class="snow-abw">${xs.map(zeile).join('')}</div>` : '<div class="snow-meta">Noch keine Saisonwerte (benötigt Klimatologie und ERA5-Saisonreihe).</div>'}
+    <div class="snow-meta">Quelle beider Werte: ERA5-Reanalyse (Open-Meteo-Archiv) an der Bezugshöhe, ~6 Tage Verzug. Vergleich nur innerhalb eines Gebiets belastbar.</div>`;
+  el.querySelectorAll('[data-snow-abw]').forEach((b) => b.addEventListener('click', () => { s.modus = b.dataset.snowAbw; snowAbweichungZeichnen(); }));
+  el.querySelector('#snowAbwRegion').addEventListener('change', (e) => { s.region = e.target.value; snowAbweichungZeichnen(); });
+  el.querySelectorAll('[data-snow-gebiet]').forEach((b) => b.addEventListener('click', () => snowDetail(b.dataset.snowGebiet)));
+}
+
+function snowRegionKurvenZeichnen() {
+  const el = document.getElementById('snowRegionKurven');
+  const d = SNOW.saisonDaten;
+  const feld = SNOW_SAISON.feld;
+  const titel = { travel: 'Travel Score', ski: 'Ski Score', n7: 'Neuschnee 7 Tage (cm)' };
+  const reihen = Object.keys(SNOW_REGIONEN).map((r) => ({
     name: SNOW_REGIONEN[r], farbe: `var(--snow-reg-${r})`,
     punkte: d.regionen.filter((x) => x.region === r && x[feld] !== null).map((x) => ({ x: Date.parse(x.tag), y: x[feld] })),
   }));
-  const gebiete = [...d.gebiete].map((g) => ({ ...g, verh: g.mittel ? g.summe / g.mittel : null })).sort((a, b) => (b.verh ?? -1) - (a.verh ?? -1));
-  el.innerHTML = `
-    <div class="snow-raster">
-      <div class="card"><h3>Travel Score je Region (Mittel)</h3>${snowLinien(reihen('travel'), { yMax: 100, titel: 'Travel Score je Region' })}</div>
-      <div class="card"><h3>Ski Score je Region (Mittel)</h3>${snowLinien(reihen('ski'), { yMax: 100, titel: 'Ski Score je Region' })}</div>
-      <div class="card"><h3>Neuschnee 7 Tage je Region (Mittel, cm)</h3>${snowLinien(reihen('n7'), { titel: 'Neuschnee 7 Tage je Region' })}</div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <h3 style="margin:0 0 6px;font-size:15px">Saison ${esc(d.saison)}: Schneefall bisher gegenüber dem Mittel 2011–2026</h3>
-      ${gebiete.length ? `<div style="overflow-x:auto"><table class="snow-tabelle"><tr><th>#</th><th>Skigebiet</th><th>Region</th><th>bis</th><th>Saison bisher cm</th><th>Mittel cm</th><th>Anteil</th></tr>
-        ${gebiete.map((g, i) => `<tr class="klickbar" data-snow-gebiet="${esc(g.gebiet)}"><td>${i + 1}</td><td>${esc(snowKurz(g.name))}</td><td>${esc(SNOW_REGIONEN[g.region] || g.region)}</td><td>${snowTag(g.bis)}</td><td>${snowCm(g.summe)}</td><td>${snowCm(g.mittel)}</td><td>${g.verh === null ? '–' : snowScore(Math.round(g.verh * 100)).replace(/>(\d+)</, '>$1 %<')}</td></tr>`).join('')}</table></div>` : '<div class="snow-meta">Noch keine Saisonwerte (benötigt Klimatologie und ERA5-Saisonreihe).</div>'}
-      <div class="snow-meta">Quelle beider Spalten: ERA5-Reanalyse (Open-Meteo-Archiv) an der Bezugshöhe, ~6 Tage Verzug. Vergleich nur innerhalb eines Gebiets belastbar. Prognosegüte je Gebiet: Detailansicht.</div>
-    </div>`;
-  snowDetailLinks(el);
+  el.innerHTML = `<div class="snow-karte-kopf"><div><h2 class="snow-h2">${snowIcon('activity')} Verlauf je Region (Mittel)</h2><div class="snow-meta">Zeitraum wächst mit der Saison</div></div>
+    <div class="snow-pillen" role="group" aria-label="Kennzahl">${Object.entries(titel).map(([k2, v]) => `<button type="button" class="snow-pille" data-snow-kurve="${k2}" aria-pressed="${feld === k2}">${esc(v)}</button>`).join('')}</div></div>
+    ${snowLinien(reihen, { yMax: feld === 'n7' ? undefined : 100, titel: titel[feld] + ' je Region' })}`;
+  el.querySelectorAll('[data-snow-kurve]').forEach((b) => b.addEventListener('click', () => { SNOW_SAISON.feld = b.dataset.snowKurve; snowRegionKurvenZeichnen(); }));
+  snowDiagrammeZeichnen(el);
+}
+
+function snowRangZeichnen() {
+  const el = document.getElementById('snowRang');
+  const r = SNOW.rang;
+  const kopf = `<h2 class="snow-h2">${snowIcon('trending-up')} Rangwanderung Top 10 · Travel Score, letzte 4 Wochen</h2>`;
+  if (!r || !r.tage || r.tage.length < 7) {
+    const ab = r && r.tage && r.tage.length ? snowTagePlus(r.tage[0], 6) : null;
+    el.innerHTML = kopf + `<div class="snow-meta snow-rang-hinweis">Braucht mindestens 7 Tage Verlauf${r && r.tage ? ` (bisher ${r.tage.length})` : ''} – ${ab ? `ab ${snowTag(ab)}${ab.slice(0, 4)} verfügbar` : 'verfügbar, sobald Bewertungen vorliegen'}.</div>`;
+    return;
+  }
+  const namen = Object.fromEntries((SNOW.daten?.gebiete || []).concat(SNOW.saisonDaten?.gebiete?.map((g) => ({ id: g.gebiet, name: g.name })) || []).map((g) => [g.id, g.name]));
+  el.innerHTML = kopf + snowDiagramm((B) => {
+    const H = 300; const R = { l: 28, r: B < 520 ? 92 : 150, o: 14, u: 26 };
+    const n = r.tage.length;
+    const X = (i) => R.l + (i / Math.max(1, n - 1)) * (B - R.l - R.r);
+    const Y = (rang) => R.o + ((rang - 1) / 9) * (H - R.o - R.u);
+    const raster = [1, 5, 10].map((rg) => `<line class="raster" x1="${R.l}" x2="${B - R.r}" y1="${Y(rg)}" y2="${Y(rg)}"/><text x="${R.l - 6}" y="${Y(rg) + 4}" text-anchor="end">${rg}</text>`).join('');
+    const linien = r.linien.map((l, idx) => {
+      const pkt = l.raenge.map((rg, i) => (rg && rg <= 10 ? [X(i), Y(rg), rg, r.tage[i]] : null));
+      let pfad = ''; let neu = true;
+      for (const p of pkt) { if (!p) { neu = true; continue; } pfad += `${neu ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; neu = false; }
+      const ende = pkt.filter(Boolean).pop();
+      const name = snowLabelName(namen[l.gebiet] || l.gebiet);
+      return `<g class="snow-bump${idx < 3 ? ' vorn' : ''}"><path d="${pfad}"/>${pkt.filter(Boolean).map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4"><title>${esc(name)} ${snowTag(p[3])}: Rang ${p[2]}</title></circle>`).join('')}
+        ${ende ? `<text x="${(ende[0] + 8).toFixed(1)}" y="${(ende[1] + 4).toFixed(1)}">${esc(name)}</text>` : ''}</g>`;
+    }).join('');
+    return `<svg class="snow-diagramm" viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="Rangwanderung Top 10">${raster}${linien}<text x="${R.l}" y="${H - 6}">${snowTag(r.tage[0])}</text><text x="${B - R.r}" y="${H - 6}" text-anchor="end">${snowTag(r.tage[n - 1])}</text></svg>`;
+  }) + snowLegendeChips([['snow-lstrich vorn', 'heute Rang 1–3'], ['snow-lstrich', 'Rang 4–10']]);
+  snowDiagrammeZeichnen(el);
 }
 
 /* ── Briefings ───────────────────────────────────────────────────────── */

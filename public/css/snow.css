@@ -25,7 +25,6 @@
    (Owner-Befund 02.12.2026: Kästchen „an den Rand gequetscht"). */
 .snow-seite .card { padding: var(--sp-4); }
 @media (min-width: 640px) { .snow-seite .card { padding: var(--sp-5); } }
-.snow-detail > .card + .card, .snow-detail > .card + .snow-raster, .snow-detail > .snow-raster + .card { margin-top: var(--sp-4); }
 .snow-detail .card h3 { margin: 0 0 8px; font-size: var(--fs-16); }
 .snow-detail .snow-kopf { margin-top: 6px; }
 
@@ -82,7 +81,7 @@
 @media (max-width: 640px) { .snow-karte .leaflet-control-attribution { font-size: 9px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 
 /* Regionsflächen: Füllung in der Schnee-Skala, Deckkraft .5; weicher Rand über das SVG-Attribut filter="url(#snowWeich)" (snow.js) */
-.snow-flaeche { fill-opacity: .5; stroke-opacity: .5; }
+.snow-flaeche { fill-opacity: .55; stroke-opacity: .55; }
 .snow-nr-alle { grid-column: 1 / -1; justify-self: start; margin-top: 6px; }
 .snow-kontur { stroke-opacity: .9; }
 .snow-kontur.k-1, .snow-kontur.k0 { stroke: var(--border-strong); } .snow-kontur.k1 { stroke: var(--snow-2); } .snow-kontur.k2 { stroke: var(--snow-3); }
@@ -99,11 +98,17 @@
 .snow-flaeche:hover { fill-opacity: .65; stroke-opacity: .65; }
 
 .snow-leit-pin, .snow-nr-pin { background: transparent; border: 0; }
-.snow-leit { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 800; font-size: var(--fs-13); color: var(--navy); cursor: pointer; }
-.snow-leit i { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); flex: none; }
-.snow-leit .t { background: rgba(255,255,255,.88); padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 2px rgba(29,43,69,.15); }
+.snow-leit { position: relative; display: block; width: 14px; height: 14px; white-space: nowrap; font-weight: 800; font-size: var(--fs-13); color: var(--navy); cursor: pointer; }
+.snow-leit i { position: absolute; left: 0; top: 0; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--navy); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
+/* Beschriftung neben dem Punkt: rechts, links oder oben (snowLabelPlatzierung) */
+.snow-leit .t { position: absolute; top: -3px; left: 17px; height: 20px; line-height: 18px; box-sizing: border-box; background: rgba(255,255,255,.9); padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 2px rgba(29,43,69,.15); }
+.snow-leit.seite-l .t { left: auto; right: 17px; }
+.snow-leit.seite-o .t { left: 50%; top: auto; bottom: 19px; transform: translateX(-50%); }
+.snow-leit.seite-u .t { left: 50%; top: 19px; transform: translateX(-50%); }
+.snow-leit.seite-ro .t { top: -25px; } .snow-leit.seite-ru .t { top: 19px; }
+.snow-leit.seite-lo .t { left: auto; right: 17px; top: -25px; } .snow-leit.seite-lu .t { left: auto; right: 17px; top: 19px; }
 .snow-leit .t b { font-weight: 600; color: var(--accent-dark); }
-.snow-leit.ohne-text .t { display: none; }
+.snow-leit.ohne-text .t { visibility: hidden; } /* visibility statt display: Breite bleibt messbar */
 /* Beschriftete Leitgebiete vor alle Punkte (Leaflet setzt z-index inline nach Breitengrad) */
 .leaflet-marker-icon.snow-leit-pin:has(.snow-leit:not(.ohne-text)) { z-index: 3000 !important; }
 .leaflet-marker-icon.snow-leit-pin:has(.snow-hervor), .leaflet-marker-icon.snow-nr-pin:has(.snow-hervor) { z-index: 4000 !important; }
@@ -222,7 +227,6 @@
 .snow-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 @media (max-width: 640px) { .snow-scores { grid-template-columns: 1fr; } }
 .snow-sc { border-radius: 14px; padding: 14px; color: var(--on-accent); position: relative; overflow: hidden; min-height: 96px; min-width: 0; }
-.snow-sc::after { content: ""; position: absolute; right: -14px; top: -14px; width: 84px; height: 84px; border-radius: 50%; border: 10px solid rgba(255,255,255,.18); border-top-color: rgba(255,255,255,.75); transform: rotate(-45deg); }
 .snow-sc small { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 600; }
 .snow-sc b { display: block; font-size: var(--fs-34); font-weight: 800; line-height: 1; margin: 6px 0 4px; }
 .snow-sc span { font-size: var(--fs-12); }
@@ -286,3 +290,143 @@
 .snow-fuss a { color: var(--text-soft); }
 .snow-fuss .snow-stoerung { color: var(--on-red-weak); }
 .snow-fuss .snow-stoerung .ic { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* ── v2b (02.12.2026): Detailseite nach Prototyp, Diagramme, Saison ───── */
+.snow-detail { display: flex; flex-direction: column; gap: var(--sp-4); }
+.snow-detail > .card, .snow-detail > .snow-raster { margin: 0 !important; }
+.snow-d-kopf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; margin-top: 6px; }
+@media (max-width: 760px) { .snow-d-kopf { grid-template-columns: 1fr; } }
+.snow-d-kopf h2 { font-size: var(--fs-26); font-weight: 800; letter-spacing: -.01em; margin: 0; }
+.snow-d-kopf .snow-meta { margin-top: 2px; }
+.snow-d-chips, .snow-d-aktionen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.snow-d-aktionen { margin-top: 0; justify-content: flex-end; }
+@media (max-width: 760px) { .snow-d-aktionen { justify-content: flex-start; } }
+.snow-d-aktionen .chip-act { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; font-weight: 700; }
+.snow-d-aktionen .chip-act::after { content: "↗"; font-size: 11px; margin-left: 4px; }
+.snow-d-chips .chip { white-space: nowrap; }
+.snow-d-h { margin: 18px 0 0; font-size: var(--fs-16); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.snow-d-h .ic { color: var(--accent); }
+
+/* Score-Karten mit Ring (SVG-Bogen = Score/100) */
+.snow-ring { position: absolute; right: 10px; top: 10px; width: 64px; height: 64px; }
+.snow-ring circle { fill: none; stroke-width: 8; }
+.snow-ring .spur { stroke: rgba(255,255,255,.2); }
+.snow-ring .bogen { stroke: rgba(255,255,255,.85); stroke-linecap: round; }
+.snow-wt.warn { background: var(--gold-weak); } .snow-wt.warn b, .snow-wt.warn small { color: var(--on-gold-weak); }
+
+/* Bergprofil */
+.snow-berg { margin-top: 16px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, var(--sky-top), var(--surface) 70%); border: 1px solid var(--border-soft); }
+.snow-berg .snow-dia { min-height: 250px; }
+.snow-berg-svg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.snow-berg-svg .hl { stroke: var(--border); stroke-dasharray: 3 5; }
+.snow-berg-svg .hl-t, .snow-berg-svg .tal-t { fill: var(--text-soft); font-size: 11px; }
+.snow-berg-svg .tal-t { font-weight: 700; font-size: 12px; }
+.snow-berg-svg .fels { fill: url(#snowBergFels); }
+.snow-berg-svg .fels-o { stop-color: var(--bg); } .snow-berg-svg .fels-u { stop-color: var(--sand); }
+.snow-berg-svg .schnee { fill: url(#snowBergSchnee); stroke: var(--snow-2); stroke-width: 1.5; }
+.snow-berg-svg .schnee-o { stop-color: var(--surface); } .snow-berg-svg .schnee-u { stop-color: var(--snow-1); }
+.snow-berg-svg .lift { stroke: var(--navy); stroke-width: 1.2; opacity: .55; }
+.snow-berg-svg .lift-p { fill: var(--navy); opacity: .6; }
+.snow-berg-svg .nullgrad { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 8 6; }
+.snow-berg-svg .nullgrad-t { fill: var(--on-gold-weak); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.snow-berg-svg .m-bezug { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.snow-berg-svg .m-bezug-t { fill: var(--accent-dark); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.snow-berg-svg .m-station { fill: var(--navy); stroke: var(--surface); stroke-width: 2; }
+.snow-berg-svg .m-station-t { fill: var(--navy); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.snow-berg-svg .gipfel-t { fill: var(--navy); font-size: 12px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.snow-berg-fuss { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: var(--fs-12); color: var(--text-soft); padding: 8px 14px 12px; align-items: center; }
+.snow-berg-fuss i { width: 14px; height: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
+.snow-berg-fuss i.nullgrad { background: var(--gold); } .snow-berg-fuss i.bezug { background: var(--accent); } .snow-berg-fuss i.station { background: var(--navy); }
+.snow-berg-fuss .rechts { margin-left: auto; }
+
+/* Skifenster-Band */
+.snow-fenster-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4); }
+.snow-fenster { min-width: 720px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.snow-fenster > div { border-radius: 8px; padding: 6px 2px; text-align: center; font-size: var(--fs-12); line-height: 1.25; background: var(--surface-3); color: var(--text-soft); }
+.snow-fenster > div b { display: block; font-size: var(--fs-13); color: var(--text); }
+.snow-fenster > div small { display: block; font-size: 11px; }
+.snow-fenster .gut { background: var(--green-weak); color: var(--on-green-weak); } .snow-fenster .gut b { color: var(--on-green-weak); }
+.snow-fenster .ok { background: var(--gold-weak); color: var(--on-gold-weak); } .snow-fenster .ok b { color: var(--on-gold-weak); }
+.snow-fenster .nein { background: var(--red-weak); color: var(--on-red-weak); } .snow-fenster .nein b { color: var(--on-red-weak); }
+.snow-fenster .schnee { background: var(--snow-2); color: var(--navy); } .snow-fenster .schnee b { color: var(--navy); }
+.snow-fenster .trend { opacity: .72; }
+.snow-fenster .leer { background: repeating-linear-gradient(135deg, var(--surface-3) 0 4px, var(--surface) 4px 8px); color: var(--text-soft); }
+.snow-fenster .heute { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* Legende als Chips */
+.snow-legende-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.snow-lchip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-soft); background: var(--surface-3); border-radius: var(--r-chip); padding: 3px 10px; }
+.snow-lchip i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
+.snow-lchip i:empty:not([class]), .snow-lchip i[class=""] { display: none; }
+.snow-lchip .snow-lstrich { height: 3px; width: 16px; background: var(--snow-4); }
+.snow-lchip .snow-lstrich.vorn { background: var(--on-ice-weak); height: 4px; }
+.snow-lchip .snow-lbalken { background: var(--snow-3); }
+.snow-lchip .snow-lbalken.prog { background: var(--surface); outline: 1.5px dashed var(--snow-3); outline-offset: -1.5px; }
+.snow-lchip .snow-lf.schnee { background: var(--snow-2); } .snow-lchip .snow-lf.gut { background: var(--green-weak); outline: 1px solid var(--on-green-weak); }
+.snow-lchip .snow-lf.ok { background: var(--gold-weak); outline: 1px solid var(--on-gold-weak); } .snow-lchip .snow-lf.nein { background: var(--red-weak); outline: 1px solid var(--on-red-weak); }
+.snow-lchip .snow-lf.heute { background: var(--surface); outline: 2px solid var(--gold); }
+
+/* Diagramme in gemessener Breite, einheitliche Höhe 220 px */
+.snow-dia { width: 100%; min-height: 220px; }
+.snow-dia .snow-diagramm { width: 100%; height: auto; }
+.snow-diagramm text { fill: var(--muted); font-size: 11px; }
+.snow-d-dia .card h3 { font-size: var(--fs-16); }
+
+/* Pistenkarte */
+.snow-pistenkarte { height: 300px; margin-top: 12px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); background: var(--surface-3); }
+@media (min-width: 641px) { .snow-pistenkarte { height: 420px; } }
+.snow-pk-fuss { margin-top: 8px; font-size: var(--fs-12); }
+.snow-pk-fuss a { color: var(--accent-dark); }
+#snowPistenBlock.vollbild { position: fixed; inset: 0; z-index: 2000; margin: 0; border-radius: 0; display: flex; flex-direction: column; }
+#snowPistenBlock.vollbild .snow-pistenkarte { flex: 1; height: auto; }
+.snow-pk-punkt { fill: var(--navy); stroke: var(--surface); stroke-width: 2; fill-opacity: 1; }
+
+/* Prognosetabelle: Tagesspalte fixiert */
+.snow-prog-scroll { margin-top: 10px; }
+.snow-prog { min-width: 620px; }
+.snow-prog th[scope="row"], .snow-prog thead th:first-child { position: sticky; left: 0; background: var(--surface); text-align: left; z-index: 1; white-space: nowrap; }
+.snow-prog td:nth-child(2) { text-align: left; white-space: nowrap; }
+.snow-prog thead th:nth-child(2) { text-align: left; }
+.snow-prog td.c { text-align: center; }
+.snow-prog td.boe { color: var(--on-red-weak); font-weight: 800; }
+.snow-prog td.warm { background: var(--gold-weak); color: var(--on-gold-weak); font-weight: 700; }
+.snow-prog tr.heute th { color: var(--on-gold-weak); }
+
+/* Nachvollziehbarkeit, Anreise, Gelände, Quellen */
+.snow-nachvollzug > summary { list-style: none; cursor: pointer; }
+.snow-nachvollzug > summary::-webkit-details-marker { display: none; }
+.snow-nachvollzug > summary h3::after { content: " ▸"; color: var(--muted); font-size: var(--fs-13); }
+.snow-nachvollzug[open] > summary h3::after { content: " ▾"; }
+.snow-nachvollzug h4 { margin: 14px 0 4px; font-size: var(--fs-14); }
+.snow-anreise { margin: 8px 0 4px; font-weight: 600; }
+.snow-gelaende { display: grid; gap: 6px; margin: 8px 0; }
+.snow-gel { display: grid; grid-template-columns: 110px auto 36px; align-items: center; gap: 10px; font-size: var(--fs-13); }
+.snow-gel i { display: inline-flex; gap: 3px; }
+.snow-gel u { width: 22px; height: 8px; border-radius: 3px; background: var(--surface-2); text-decoration: none; }
+.snow-gel u.an { background: var(--snow-4); }
+.snow-gel b { font-weight: 700; color: var(--text-soft); }
+.snow-quellen { font-size: var(--fs-12); color: var(--muted); padding: 0 4px 8px; line-height: 1.55; }
+.snow-nr-eintrag small { color: var(--muted); font-size: 11px; }
+
+/* Saison */
+.snow-saison { display: flex; flex-direction: column; gap: var(--sp-4); }
+.snow-abw { display: grid; gap: 2px; margin-top: 12px; }
+.snow-abw-zeile { display: grid; grid-template-columns: minmax(110px, 220px) minmax(0, 1fr) 56px; gap: 10px; align-items: center; min-height: 28px; border: 0; background: transparent; font: inherit; color: var(--text); text-align: left; cursor: pointer; padding: 1px 4px; border-radius: 6px; }
+@media (max-width: 640px) { .snow-abw-zeile { grid-template-columns: 104px minmax(0, 1fr) 48px; gap: 6px; font-size: var(--fs-13); } }
+.snow-abw-zeile:hover { background: var(--surface-3); }
+.snow-abw-zeile .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.snow-abw-zeile .w { text-align: right; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.snow-abw-zeile .spur { position: relative; height: 14px; }
+.snow-abw-zeile .spur::before { content: ""; position: absolute; left: var(--null); top: -3px; bottom: -3px; width: 1.5px; background: var(--border-strong); }
+.snow-abw-zeile .spur i { position: absolute; top: 1px; height: 12px; border-radius: 3px; min-width: 2px; }
+.snow-abw-zeile .spur i.unter { background: var(--sand); }
+.snow-abw-zeile .spur i.ueber.s1 { background: var(--snow-1); } .snow-abw-zeile .spur i.ueber.s2 { background: var(--snow-2); }
+.snow-abw-zeile .spur i.ueber.s3 { background: var(--snow-3); } .snow-abw-zeile .spur i.ueber.s4 { background: var(--snow-4); } .snow-abw-zeile .spur i.ueber.s5 { background: var(--snow-5); }
+.snow-abw-trenner { text-align: center; color: var(--muted); font-size: var(--fs-12); padding: 2px 0; }
+.snow-bump path { fill: none; stroke: var(--snow-3); stroke-width: 2; opacity: .7; }
+.snow-bump circle { fill: var(--snow-3); }
+.snow-bump text { fill: var(--text-soft); font-size: 11px; }
+.snow-bump.vorn path { stroke: var(--on-ice-weak); stroke-width: 3.5; opacity: 1; }
+.snow-bump.vorn circle { fill: var(--on-ice-weak); }
+.snow-bump.vorn text { fill: var(--text); font-weight: 700; }
+.snow-rang-hinweis { margin-top: 8px; }

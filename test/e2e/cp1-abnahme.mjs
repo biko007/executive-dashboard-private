@@ -798,8 +798,14 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.left >= karte.left - 2 && r.right <= karte.right + 2 && r.top >= karte.top - 2 && r.bottom <= karte.bottom + 2;
     });
-    return { anzahl: t.length, namen: t.map((el) => el.textContent.trim()).slice(0, 14),
-      nrSichtbar: [...document.querySelectorAll('#snowKarte .snow-nr')].filter((el) => el.getBoundingClientRect().width > 0).length };
+    const punkte = [...document.querySelectorAll('#snowKarte .snow-leit i')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.left >= karte.left && r.right <= karte.right && r.top >= karte.top && r.bottom <= karte.bottom;
+    });
+    const flaechen = [...document.querySelectorAll('#snowKarte path.snow-flaeche')];
+    return { anzahl: t.length, leitImBild: punkte.length, namen: t.map((el) => el.textContent.trim()).slice(0, 14),
+      nrSichtbar: [...document.querySelectorAll('#snowKarte .snow-nr')].filter((el) => el.getBoundingClientRect().width > 0).length,
+      flaechen: flaechen.length, deckkraft: flaechen.length ? Number(getComputedStyle(flaechen[0]).fillOpacity) : 0 };
   };
   for (const breite of BREITEN) {
     const { context, page, sammel } = await seiteOeffnen(browser, breite, eigenerHost);
@@ -856,19 +862,47 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
         e.kontrast = await page.evaluate(kontrastMessen, '#snowInhalt');
         e.emoji = await page.evaluate(() => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}]/u.test(document.getElementById('content').innerText));
         e.ueber = await ueberbreite(page);
-        // Detailseite als Deeplink
-        await page.goto(basis + '/dashboard/?tab=snow&gebiet=heavenly', { waitUntil: 'domcontentloaded' });
-        await page.waitForSelector('#content h2', { timeout: 20000 }).catch(() => {});
-        await page.waitForTimeout(800);
-        e.detail = await page.evaluate(() => ({ tab: currentTab, titel: document.querySelector('#content h2')?.textContent || '' }));
-        e.detailUeber = await ueberbreite(page);
-        e.detailKontrast = await page.evaluate(kontrastMessen, '#content');
-        await page.screenshot({ path: path.join(AUS, `${praefix}-snow-detail-heavenly-${breite.name}.png`), fullPage: true });
+        // Saison: Abweichungsgrafik
+        await page.locator('[data-snow-reiter="saison"]').click();
+        await page.waitForSelector('#snowAbweichung', { timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(1000);
+        e.saison = await page.evaluate(() => ({ zeilen: document.querySelectorAll('.snow-abw-zeile').length, kurve: !!document.querySelector('#snowRegionKurven svg'), rang: !!document.querySelector('#snowRang') }));
+        e.saisonKontrast = await page.evaluate(kontrastMessen, '#snowInhalt');
+        e.saisonUeber = await ueberbreite(page);
+        await page.screenshot({ path: path.join(AUS, `${praefix}-snow-saison-${breite.name}.png`), fullPage: true });
+        // Detailseiten als Deeplink: Bergprofil, Pistenkarte (Kacheln über den Proxy), Skifenster, Tabelle
+        e.details = {};
+        for (const gid of ['heavenly', 'zermatt', 'niseko']) {
+          const kacheln = [];
+          const mit = (r) => { if (r.url().includes('/api/snow/kacheln/')) kacheln.push(r.status()); };
+          page.on('response', mit);
+          await page.goto(basis + '/dashboard/?tab=snow&gebiet=' + gid, { waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('#content h2', { timeout: 20000 }).catch(() => {});
+          await page.waitForSelector('#snowPistenkarte .leaflet-tile-loaded', { timeout: 20000 }).catch(() => {});
+          await page.waitForTimeout(1500);
+          page.off('response', mit);
+          const x = await page.evaluate(() => ({ tab: currentTab, titel: document.querySelector('#content h2')?.textContent || '',
+            berg: (() => { const s = document.querySelector('.snow-berg-svg'); return !!s && s.getBoundingClientRect().height > 100; })(),
+            fenster: document.querySelectorAll('.snow-fenster > div').length,
+            kleinsteSchrift: Math.min(...[...document.querySelectorAll('#content svg text')].map((t) => {
+              const r = t.getBoundingClientRect(); return r.height > 0 ? parseFloat(getComputedStyle(t).fontSize) * (t.ownerSVGElement.getBoundingClientRect().width / (t.ownerSVGElement.viewBox.baseVal.width || t.ownerSVGElement.getBoundingClientRect().width)) : 99; })) }));
+          x.kacheln200 = kacheln.filter((st) => st === 200).length; x.kachelnAnders = kacheln.filter((st) => st !== 200).length;
+          x.ueber = await ueberbreite(page);
+          x.kontrast = await page.evaluate(kontrastMessen, '#content');
+          e.details[gid] = x;
+          await page.screenshot({ path: path.join(AUS, `${praefix}-snow-detail-${gid}-${breite.name}.png`), fullPage: true });
+        }
+        e.detail = e.details.heavenly;
+        e.detailUeber = { anzahl: Object.values(e.details).reduce((s, x) => s + x.ueber.anzahl, 0) };
+        e.detailKontrast = { min: Math.min(...Object.values(e.details).map((x) => x.kontrast.min)) };
         const nordamerika = e.ausschnitte.Nordamerika;
         const pruef = [
           ['Welt: Leitgebiet-Labels im Bild', e.welt.anzahl >= (breite.name.startsWith('mobil') ? 3 : 8)],
-          ['Welt: höchstens 12 Labels', e.welt.anzahl <= 12],
-          ['Nordamerika: Labels im Bild', nordamerika.anzahl >= (breite.name.startsWith('mobil') ? 3 : 5)],
+          ['Welt: höchstens 12 Labels + 7 Pflicht', e.welt.anzahl <= 19],
+          ['Nordamerika: alle Leitgebiete im Bild beschriftet', nordamerika.anzahl >= 3 && nordamerika.anzahl === nordamerika.leitImBild],
+          ['Regionsflächen sichtbar (Deckkraft 0,55)', nordamerika.flaechen > 0 && Math.abs(nordamerika.deckkraft - 0.55) < 0.01],
+          ['Saison-Grafik', e.saison.zeilen > 0 && e.saison.kurve && e.saison.rang && e.saisonKontrast.min >= 4.5 && !e.saisonUeber.anzahl],
+          ['Detail: Bergprofil, Skifenster 14, Kacheln 200, Schrift ≥ 10 px', Object.values(e.details).every((x) => x.berg && x.fenster === 14 && x.kacheln200 > 0 && x.kleinsteSchrift >= 10)],
           ['Nordamerika: Nummern sichtbar', nordamerika.nrSichtbar > 0],
           ['Nummernliste gefüllt', nordamerika.liste > 0],
           ['Hervorheben Liste → Karte', e.hervor],
@@ -887,7 +921,7 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
     e.ok = nurBild ? !e.ausnahme : (!e.ausnahme && !e.konsole.length && !e.befunde.length);
     if (e.konsole.length) e.befunde.push('Konsole: ' + e.konsole.length);
     ergebnis.snow.push(e);
-    console.error('snow', breite.name, e.ok, JSON.stringify({ welt: e.welt, ausschnitte: e.ausschnitte, hervor: e.hervor, klick: e.klickZiel, wolke: e.wolke, kalender: e.kalender, kontrast: e.kontrast, detailKontrast: e.detailKontrast && e.detailKontrast.min, ueber: e.ueber && e.ueber.treffer, konsole: e.konsole, befunde: e.befunde, ausnahme: e.ausnahme }));
+    console.error('snow', breite.name, e.ok, JSON.stringify({ saison: e.saison, details: e.details && Object.fromEntries(Object.entries(e.details).map(([k, v]) => [k, { berg: v.berg, fenster: v.fenster, k200: v.kacheln200, kAnders: v.kachelnAnders, schrift: v.kleinsteSchrift, ueber: v.ueber.anzahl, kontrast: v.kontrast.min, schwach: v.kontrast.schwach }])), welt: e.welt, ausschnitte: e.ausschnitte, hervor: e.hervor, klick: e.klickZiel, wolke: e.wolke, kalender: e.kalender, kontrast: e.kontrast, detailKontrast: e.detailKontrast && e.detailKontrast.min, ueber: e.ueber && e.ueber.treffer, konsole: e.konsole, befunde: e.befunde, ausnahme: e.ausnahme }));
     await context.close();
   }
 }

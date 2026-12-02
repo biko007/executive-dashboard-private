@@ -16,7 +16,7 @@ const hier = path.dirname(fileURLToPath(import.meta.url));
 const geoJs = fs.readFileSync(path.join(hier, '..', 'public/js/snow-geo.js'), 'utf-8');
 const konfig = JSON.parse(fs.readFileSync(path.join(hier, '..', 'public/js/snow-regionen.json'), 'utf-8'));
 const ctx = {};
-vm.runInNewContext(geoJs + '\nthis.geo = { snowStufe, snowKonvexeHuelle, snowPuffer, snowRegionFlaeche, snowRegionWert, snowRegionenBilden, snowNummern, snowLabelAuswahl, snowLabelName, snowHeroText, snowWolke, snowWolkeGrenzen, snowWolkeStufe, snowKalenderKlasse, snowAbbildung, SNOW_SKALA };', ctx);
+vm.runInNewContext(geoJs + '\nthis.geo = { snowStufe, snowKonvexeHuelle, snowPuffer, snowRegionFlaeche, snowRegionWert, snowRegionenBilden, snowNummern, snowLabelPlatzierung, snowLabelName, snowHeroText, snowWolke, snowWolkeGrenzen, snowWolkeStufe, snowKalenderKlasse, snowAbbildung, SNOW_SKALA };', ctx);
 const G = ctx.geo;
 
 const km = (a, b) => {
@@ -102,14 +102,13 @@ test('Nummern je Region 1…n nach Wert absteigend, Leitgebiet ohne Nummer, fehl
   assert.deepEqual(n.map((x) => `${x.nr}:${x.gebiet.id}`), ['1:d', '2:a', '3:b', '4:c']);
 });
 
-test('Beschriftung: Kollisionen werden übersprungen, Weltzoom höchstens 12', () => {
-  const k = (id, x, y, wert) => ({ id, x, y, breite: 80, hoehe: 20, wert });
-  const sel = G.snowLabelAuswahl([k('a', 0, 0, 10), k('b', 40, 5, 20), k('c', 200, 0, 5)], false);
-  assert.deepEqual([...sel].sort(), ['b', 'c'], 'b (stärker) verdrängt das überlappende a');
-  const viele = Array.from({ length: 30 }, (_, i) => k('r' + i, i * 200, 0, i));
-  assert.equal(G.snowLabelAuswahl(viele, true).size, 12);
-  assert.ok(G.snowLabelAuswahl(viele, true).has('r29') && !G.snowLabelAuswahl(viele, true).has('r0'));
-  assert.equal(G.snowLabelAuswahl(viele, false).size, 30, 'beim Hineinzoomen alle, die Platz haben');
+test('Beschriftung (seit v2b Versatz statt Weglassen): Weltzoom höchstens 12 ohne Pflichtliste', () => {
+  const k = (id, x, y, wert) => ({ id, gebiet: id, x, y, breite: 80, hoehe: 20, wert });
+  const viele = Array.from({ length: 30 }, (_, i) => k('r' + i, i * 200, 100, i));
+  const welt = G.snowLabelPlatzierung(viele, 'welt', null, 12, []);
+  assert.equal(welt.size, 12);
+  assert.ok(welt.has('r29') && !welt.has('r0'));
+  assert.equal(G.snowLabelPlatzierung(viele, 'kontinent', null).size, 30, 'beim Hineinzoomen alle');
 });
 
 test('Labelname: ohne Klammer, ohne zweite Hälfte', () => {

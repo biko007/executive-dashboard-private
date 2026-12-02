@@ -14,7 +14,9 @@ import SunCalc from 'suncalc';
 import { kalenderHolen, standLesen, standSchreiben } from './kalender-abruf.mjs';
 import { ladeHandbuch } from './handbuch.mjs';
 import { pruefeStruktur, mermaidAusStruktur, tabelleAusStruktur } from './pe-struktur.mjs';
-import { kalenderLesen as snowKalenderLesen, leitgebieteLesen as snowLeitgebieteLesen, leitgebieteSchreiben as snowLeitgebieteSchreiben } from './snow-darstellung.mjs';
+import { kalenderLesen as snowKalenderLesen, leitgebieteLesen as snowLeitgebieteLesen, leitgebieteSchreiben as snowLeitgebieteSchreiben,
+  skifensterLesen as snowSkifensterLesen, rangverlaufLesen as snowRangverlaufLesen, kachelErlaubt as snowKachelErlaubt,
+  kachelDienst as snowKachelDienst, rangwanderung as snowRangwanderung, holenMitFetch as snowHolenMitFetch, kachelStatistik as snowKachelStatistik } from './snow-darstellung.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.HOME || '/root';
@@ -3165,6 +3167,44 @@ app.put('/api/snow/leitgebiete', requireSession, requireCsrf, (req, res) => {
     console.error('[snow/leitgebiete]', e?.message || e);
     res.status(500).json({ error: 'Leitgebiete nicht gespeichert' });
   }
+});
+/* v2b (02.12.2026): Skifenster-Band und Rangwanderung (nur SELECT). */
+app.get('/api/snow/skifenster/:gebiet', requireSession, async (req, res) => {
+  if (!dbPool) return res.status(503).json({ error: 'Datenbank nicht konfiguriert' });
+  try {
+    const d = await snowSkifensterLesen(dbPool, String(req.params.gebiet));
+    if (!d) return res.status(404).json({ error: 'Gebiet unbekannt' });
+    res.set('Cache-Control', 'no-store').json(d);
+  } catch (e) { console.error('[snow/skifenster]', e?.message || e); res.status(500).json({ error: 'Skifenster nicht lesbar' }); }
+});
+app.get('/api/snow/rangverlauf', requireSession, async (req, res) => {
+  if (!dbPool) return res.status(503).json({ error: 'Datenbank nicht konfiguriert' });
+  try { const v = await snowRangverlaufLesen(dbPool); res.set('Cache-Control', 'no-store').json(snowRangwanderung(v, 10)); }
+  catch (e) { console.error('[snow/rangverlauf]', e?.message || e); res.status(500).json({ error: 'Rangverlauf nicht lesbar' }); }
+});
+/* Kachel-Proxy der Pistenkarte (v2b). Nur `auth` (Token), keine Sitzung je Kachel –
+   sonst legte jede der bis zu 30 Kacheln einer Ansicht eine eigene Sitzung an.
+   Grenzen (Zoom 11–15, 0,6°-Rechteck um ein Gebiet) in snow-darstellung.mjs. */
+const SNOW_KACHEL_ORDNER = path.join(HOME, '.openclaw/workspace/artifacts/personal/snow/kacheln');
+const snowKachel = snowKachelDienst({ ordner: SNOW_KACHEL_ORDNER, holen: snowHolenMitFetch, max: 4 });
+let snowGebietKoordinaten = { stand: 0, liste: [] };
+async function snowKoordinaten() {
+  if (Date.now() - snowGebietKoordinaten.stand < 3600e3 && snowGebietKoordinaten.liste.length) return snowGebietKoordinaten.liste;
+  const { rows } = await dbPool.query(`SELECT (stammdaten->>'lat')::float AS lat, (stammdaten->>'lon')::float AS lon FROM snow_gebiete`);
+  snowGebietKoordinaten = { stand: Date.now(), liste: rows };
+  return rows;
+}
+app.get('/api/snow/kacheln/:ebene/:z/:x/:y.png', auth, async (req, res) => {
+  const z = Number(req.params.z); const x = Number(req.params.x); const y = Number(req.params.y);
+  try {
+    if (!dbPool || !snowKachelErlaubt(req.params.ebene, z, x, y, await snowKoordinaten())) {
+      snowKachelStatistik.abgelehnt++;
+      return res.status(404).json({ error: 'Kachel außerhalb der Skigebiete' });
+    }
+    const k = await snowKachel(req.params.ebene, z, x, y);
+    res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400', 'X-Kachel': k.quelle });
+    res.send(k.buffer);
+  } catch (e) { console.error('[snow/kacheln]', e?.message || e); res.status(500).json({ error: 'Kachel nicht lieferbar' }); }
 });
 app.get('/api/snow/*', requireSession, proxyToCore);
 app.put('/api/snow/einstellungen', requireSession, requireCsrf, proxyToCore);

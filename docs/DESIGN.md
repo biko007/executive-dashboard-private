@@ -529,3 +529,54 @@ Alpenlage (Neuschnee oder Prognose) und das beste Fernziel mit Schwelle. Das fr�
 **Falle:** `index.html` setzt für den Altbestand `.card { padding: 0 }`. Snow-Seiten liegen
 deshalb in `.snow-seite`, das den Innenabstand wiederherstellt. Das war die Ursache für den
 Owner-Befund „Kästchen an den Rand gequetscht" auf der Detailseite.
+
+### Snow Monitor v2, Teil B (02.12.2026, Auftrag design-snow-v2b)
+
+**Karte nachgebessert:**
+- Der Puffer hängt von der Zoomstufe ab (`snowZoomStufe`, sichtbare Längenspanne): Welt (> 100°) 350 km, Kontinent (> 25°) 160 km, Region 60 km. Regionen mit 1–2 Gebieten bekommen Kreise mit demselben Radius, mindestens 70 km.
+- Die Flächen haben Deckkraft 0,55 und keine Randlinie mehr; ein breiter Rand ergab „Zielscheiben". Der weiche Rand kommt aus dem SVG-Filter.
+- Überlappende Flächen: Die schwächere liegt unten.
+- Beschriftung (`snowLabelPlatzierung`): Im Kontinent- und Regionszoom werden **alle** Leitgebiete im Bild beschriftet. Kollisionen werden durch Versatz gelöst: rechts, links, oben, unten, dann schräg. Erst wenn nichts frei ist, darf ein Label überlappen.
+- Im Weltzoom erscheinen die 12 wertstärksten Leitgebiete plus immer die Pflichtliste `SNOW_LABEL_PFLICHT`: Whistler, Heavenly, Lake Louise, Zermatt, St. Anton, Niseko, Chamonix.
+- Kurznamen für Labels stehen im Feld `kurz` der Regionsdatei (Gebietskennung → Kurzname). Liste und Detail zeigen den Vollnamen.
+- Telefon „Nordamerika": Alaska liegt außerhalb des Ausschnitts, bleibt aber mit Hinweis in der Liste.
+
+**Detailseite:**
+- **Kopf:** Region, Land, ggf. „Leitgebiet …", Höhen, Bezugshöhe.
+- **Chips:** Datenqualität (grün ≥ 80, gold ≥ 50, sonst rot), Prognosesicherheit (grün ≥ 70), Lawinenstufe (1 grün, 2 gold, ≥ 3 rot) und Bewertungszeit.
+- **Aktionen (nur Navigation):** Schneebericht, Pistenplan, Webcams, Lawinen, Messstation. Ohne Feld `pistenplan` in den Stammdaten führt „Pistenplan" zur Suche „{Name} trail map" bei DuckDuckGo.
+- **Score-Karten:** Ring = Score/100 als SVG-Kreisbogen.
+- **Bergprofil** (`snowBergprofil`, schematisch):
+  - Der Kamm entsteht aus Tal- und Gipfelhöhe, die Form je Gebiet aus einem FNV-Hash des Namens; der Gipfel ist immer der höchste Punkt.
+  - Höhenlinien alle 500 m. Schnee liegt ab der Schneefallgrenze (Nullgrad − 300 m), ohne Nullgrad bis ins Tal, wenn eine Schneehöhe vorliegt.
+  - Nullgradgrenze als goldene, gestrichelte Linie; Marker für Bezugshöhe (Modell) und Messstation; höchstens 8 angedeutete Lifte.
+  - Ohne plausible Höhen entfällt das Profil.
+- **Diagramme** werden in der gemessenen Breite gezeichnet, Höhe 220 px. Die Schrift bleibt 11 px, statt auf dem Telefon mit dem Bild zu schrumpfen. Die Legende steht als Chips darunter.
+
+**Skifenster** (`skifensterKlasse` in `snow-darstellung.mjs`, Median der Modelle an der Bezugshöhe):
+
+| Klasse | Regel |
+|---|---|
+| schnee | ≥ 5 cm Neuschnee am Tag (ohne Regen), Vorrang auch bei Wind |
+| nein | Böen ≥ 60 km/h, Tmax > +3 °C oder Regen (≥ 2 mm bei Tmax > +1 °C) |
+| gut | Vortag ≥ 5 cm oder 72 h ≥ 15 cm, dazu Böen < 45 und Bewölkung < 60 % |
+| ok | sonst |
+| leer | kein Prognosetag im jüngsten Lauf (immer 14 Zellen, nie 0) |
+
+Ab Tag 8 gilt die Zelle als Trend und wird gedämpft dargestellt.
+
+**Kachel-Proxy der Pistenkarte:** `GET /api/snow/kacheln/{osm|pisten}/{z}/{x}/{y}.png`
+- Quellen: osm = tile.openstreetmap.org, pisten = tiles.opensnowmap.org/pistes.
+- Grenzen: nur Zoom 11–15 und nur Kacheln, die ein 0,6°-Rechteck (± 0,3°) um ein Gebiet aus `snow_gebiete` schneiden; sonst 404.
+- Anmeldung nur über `auth` (Token), keine Sitzung je Kachel.
+- Cache auf Platte unter `artifacts/personal/snow/kacheln/`, gültig 14 Tage; höchstens 4 Abrufe gleichzeitig.
+- User-Agent: `bikosoc-dashboard (kontakt: data@bikolino.com)`.
+- Ein Fehler liefert eine 1-px-transparente Kachel und wird nicht gecacht.
+- Die CSP bleibt unverändert: Der Browser lädt nur von uns.
+
+**Lizenzen:** Kartendaten © OpenStreetMap-Mitwirkende (ODbL), Pistenebene OpenSnowMap.org (CC BY-SA). Beide stehen in der Leaflet-Attribution und im Kartenfuß. Die Kachelserver erwarten einen eindeutigen User-Agent, Caching und keine Massenabrufe (OSM Tile Usage Policy). Der Proxy erfüllt das durch die Gebietsrechtecke und den 14-Tage-Cache.
+
+**Saison:**
+- **Abweichungsgrafik** (`snowAbweichung`): Anteil = Saison bisher / Mittel; 100 % ist die Achse. Mehr Schnee steht rechts in der Schnee-Skala (125/150/200/300 %), weniger links in Sand. Vorgabe Top 15 und Flop 15, Umschalter „alle", Regionsfilter.
+- **Verlauf je Region:** eine Karte mit Umschalter Travel, Ski und Neuschnee 7 T.
+- **Rangwanderung Top 10:** `GET /api/snow/rangverlauf`, letzte Bewertung je Berliner Tag, 28 Tage. Erst ab 7 Tagen Verlauf; vorher steht dort „ab {Datum} verfügbar".

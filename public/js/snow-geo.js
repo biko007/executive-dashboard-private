@@ -85,17 +85,26 @@ function snowPuffer(polygon, r, schritteJeVollkreis = 48) {
  * Fläche einer Region als Liste von Ringen [[lat, lon], …]:
  * ≥ 3 Mitglieder → eine gepufferte Hülle; 1–2 Mitglieder → je ein Kreis.
  */
-function snowRegionFlaeche(koordinaten) {
+function snowRegionFlaeche(koordinaten, pufferKm = SNOW_PUFFER_KM) {
   const pk = koordinaten.filter((k) => Number.isFinite(k[0]) && Number.isFinite(k[1]));
   if (!pk.length) return [];
+  /* Kreisradius wächst mit dem Puffer (v2b: Welt 350 km), nie unter 70 km */
+  const kreis = Math.max(SNOW_KREIS_KM, pufferKm);
   if (pk.length <= 2) {
-    return pk.map((k) => { const a = snowAbbildung(k[0], k[1]); return snowPuffer([[0, 0]], SNOW_KREIS_KM).map(a.zurueck); });
+    return pk.map((k) => { const a = snowAbbildung(k[0], k[1]); return snowPuffer([[0, 0]], kreis).map(a.zurueck); });
   }
   const lat0 = pk.reduce((s, k) => s + k[0], 0) / pk.length;
   const lon0 = pk.reduce((s, k) => s + k[1], 0) / pk.length;
   const a = snowAbbildung(lat0, lon0);
   const huelle = snowKonvexeHuelle(pk.map(a.hin));
-  return [snowPuffer(huelle, SNOW_PUFFER_KM).map(a.zurueck)];
+  return [snowPuffer(huelle, pufferKm).map(a.zurueck)];
+}
+
+/* v2b (02.12.2026): Puffer nach Zoomstufe, damit Regionen als Flächen lesbar sind.
+   Stufe aus der sichtbaren Längenspanne: > 100° Welt, > 25° Kontinent, sonst Region. */
+const SNOW_PUFFER_STUFEN = { welt: 350, kontinent: 160, region: 60 };
+function snowZoomStufe(spanneGrad) {
+  return spanneGrad > 100 ? 'welt' : spanneGrad > 25 ? 'kontinent' : 'region';
 }
 
 /* ── Regionen, Leitgebiet, Nummern ───────────────────────────────────── */
@@ -120,7 +129,7 @@ function snowLabelName(name) {
  * Nicht zugeordnete Gebiete werden Einzelregionen ("einzel-<id>").
  * Leitgebiet: Wahl → Vorgabe der Datei → wertstärkstes Mitglied.
  */
-function snowRegionenBilden(gebiete, konfig, leitWahl, feld) {
+function snowRegionenBilden(gebiete, konfig, leitWahl, feld, pufferKm = SNOW_PUFFER_KM) {
   const nachId = new Map(gebiete.map((g) => [g.id, g]));
   const vergeben = new Set();
   const regionen = [];
@@ -134,7 +143,7 @@ function snowRegionenBilden(gebiete, konfig, leitWahl, feld) {
       id, name, alpen: !!alpen, leit, mitglieder,
       wert: snowRegionWert(mitglieder.map(wert)),
       nummern: snowNummern(mitglieder, leit, feld),
-      flaeche: snowRegionFlaeche(mitglieder.map((g) => [g.lat, g.lon])),
+      flaeche: snowRegionFlaeche(mitglieder.map((g) => [g.lat, g.lon]), pufferKm),
     });
   };
   for (const r of (konfig && konfig.regionen) || []) {
@@ -154,20 +163,151 @@ function snowNummern(mitglieder, leit, feld) {
     .map((g, i) => ({ nr: i + 1, gebiet: g }));
 }
 
+/* Leitgebiete, die im Weltzoom immer beschriftet werden (Owner 02.12.2026). */
+const SNOW_LABEL_PFLICHT = ['whistler', 'heavenly', 'lake-louise', 'zermatt', 'arlberg', 'niseko', 'chamonix'];
+
+/** Kurzname für Kartenlabels: Feld „kurz" der Regionsdatei, sonst Name ohne Zusätze. */
+function snowKurzName(g, kurz) {
+  return (kurz && g && kurz[g.id]) || snowLabelName(g && g.name);
+}
+
 /**
- * Beschriftungen ohne Überlappung: in Reihenfolge des Regionswerts (stärkste
- * zuerst) setzen, Kollisionen überspringen. Am Weltzoom höchstens maxWelt.
- * kandidaten: [{ id, x, y, breite, hoehe, wert }] in Bildschirm-Pixeln.
+ * Beschriftungen platzieren (v2b). Kollisionen werden durch Versatz gelöst –
+ * rechts, sonst links, sonst oben – nicht durch Weglassen:
+ *   - Kontinent- und Regionszoom: alle Leitgebiete im Bild
+ *   - Weltzoom: die maxWelt wertstärksten plus immer die Pflichtliste;
+ *     findet ein Nicht-Pflicht-Label keinen freien Platz, entfällt es
+ * kandidaten: [{ id, gebiet, x, y, breite, hoehe, wert }] – x/y = Punktmitte in Pixeln.
+ * Ergebnis: Map id → 'r' | 'l' | 'o' | 'u' | 'ro' | 'ru' | 'lo' | 'lu'.
  */
-function snowLabelAuswahl(kandidaten, weltZoom, maxWelt = 12) {
-  const gesetzt = [];
-  const sortiert = [...kandidaten].sort((a, b) => (b.wert ?? -1) - (a.wert ?? -1));
+function snowLabelPlatzierung(kandidaten, stufe, groesse, maxWelt = 12, pflicht = SNOW_LABEL_PFLICHT) {
+  const istPflicht = (k) => pflicht.includes(k.gebiet);
+  const welt = stufe === 'welt';
+  const sortiert = [...kandidaten].sort((a, b) => (istPflicht(b) - istPflicht(a)) || ((b.wert ?? -1) - (a.wert ?? -1)) || String(a.id).localeCompare(String(b.id)));
+  /* Reihenfolge der Ausweichstellen: rechts, links, oben (Auftrag), dann unten und schräg
+     (rechts/links je eine Zeile höher oder tiefer), erst danach darf ein Pflichtlabel überlappen. */
+  const SEITEN = ['r', 'l', 'o', 'u', 'ro', 'ru', 'lo', 'lu'];
+  const box = (k, seite) => {
+    const mitte = k.y - k.hoehe / 2;
+    switch (seite) {
+      case 'r': return { x: k.x + 10, y: mitte };
+      case 'l': return { x: k.x - 10 - k.breite, y: mitte };
+      case 'o': return { x: k.x - k.breite / 2, y: k.y - 12 - k.hoehe };
+      case 'u': return { x: k.x - k.breite / 2, y: k.y + 12 };
+      case 'ro': return { x: k.x + 10, y: mitte - 22 };
+      case 'ru': return { x: k.x + 10, y: mitte + 22 };
+      case 'lo': return { x: k.x - 10 - k.breite, y: mitte - 22 };
+      default: return { x: k.x - 10 - k.breite, y: mitte + 22 };
+    }
+  };
+  const innen = (b, k) => !groesse || (b.x >= 0 && b.y >= 0 && b.x + k.breite <= groesse.x && b.y + k.hoehe <= groesse.y);
+  const belegt = [];
+  const frei = (b, k) => !belegt.some((o) => b.x < o.x + o.breite + 4 && b.x + k.breite + 4 > o.x && b.y < o.y + o.hoehe + 2 && b.y + k.hoehe + 2 > o.y);
+  const ergebnis = new Map();
+  let weltAnzahl = 0;
   for (const k of sortiert) {
-    if (weltZoom && gesetzt.length >= maxWelt) break;
-    const kollision = gesetzt.some((g) => k.x < g.x + g.breite + 4 && k.x + k.breite + 4 > g.x && k.y < g.y + g.hoehe + 2 && k.y + k.hoehe + 2 > g.y);
-    if (!kollision) gesetzt.push(k);
+    const muss = !welt || istPflicht(k);
+    if (welt && !muss && weltAnzahl >= maxWelt) continue;
+    let seite = SEITEN.find((s) => { const b = box(k, s); return innen(b, k) && frei(b, k); });
+    if (!seite && muss) seite = SEITEN.find((s) => innen(box(k, s), k)) || 'r';
+    if (!seite) continue;
+    const b = box(k, seite);
+    belegt.push({ ...b, breite: k.breite, hoehe: k.hoehe });
+    ergebnis.set(k.id, seite);
+    if (welt && !istPflicht(k)) weltAnzahl++;
   }
-  return new Set(gesetzt.map((k) => k.id));
+  return ergebnis;
+}
+
+/* ── Bergprofil (Detailseite) ────────────────────────────────────────── */
+
+/** FNV-1a-Hash eines Namens → Startwert des Zufallsgenerators (deterministisch je Gebiet). */
+function snowHash(text) {
+  let h = 2166136261;
+  for (const c of String(text)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function snowZufall(start) {
+  let a = start >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Geometrie des Bergprofils im Bild 960 × 300 (Prototyp). Kamm aus Tal- und
+ * Gipfelhöhe, Form je Gebiet aus dem Namen; der Gipfel ist immer der höchste Punkt.
+ * p: { name, tal, berg, schneefallgrenze?, nullgrad?, bezug?, station?: { hoehe }, lifte? }
+ * Ergebnis null, wenn Tal/Gipfel fehlen oder unplausibel sind.
+ */
+function snowBergprofil(p) {
+  const tal = Number(p && p.tal); const berg = Number(p && p.berg);
+  if (!Number.isFinite(tal) || !Number.isFinite(berg) || berg <= tal) return null;
+  /* Bildgröße: Vorgabe 960 × 300 (Prototyp); die Detailseite übergibt die gemessene Breite */
+  const B = Number(p.breite) || 960; const H = Number(p.hoehe) || 300;
+  const L0 = B < 520 ? 44 : 60; const R0 = B - (B < 520 ? 14 : 60); const OBEN = 40; const UNTEN = H - 38;
+  const d = berg - tal;
+  const lo = tal - d * 0.08; const hi = berg + d * 0.1;
+  const y = (h) => UNTEN - ((h - lo) / (hi - lo)) * (UNTEN - OBEN);
+  const z = snowZufall(snowHash(p.name || ''));
+  const N = 11;
+  const spitze = 3 + Math.floor(z() * 5); // Index 3…7
+  const hoehen = [];
+  for (let i = 0; i < N; i++) {
+    if (i === 0 || i === N - 1) { hoehen.push(tal); continue; }
+    if (i === spitze) { hoehen.push(berg); continue; }
+    const abstand = Math.abs(i - spitze) / (N - 1);
+    const h = tal + d * Math.min(0.93, (0.5 + 0.45 * z()) * (1 - abstand * 0.75));
+    hoehen.push(Math.max(tal + d * 0.15, h));
+  }
+  const punkte = hoehen.map((h, i) => [L0 + ((R0 - L0) * i) / (N - 1), y(h)]);
+  /* Ort auf dem Kamm in gegebener Höhe: links bzw. rechts vom Gipfel interpoliert */
+  const amKamm = (h, rechts) => {
+    const hz = Math.min(berg, Math.max(tal, h));
+    const idx = rechts ? [...Array(N - spitze).keys()].map((k) => spitze + k) : [...Array(spitze + 1).keys()].reverse();
+    for (let k = 0; k < idx.length - 1; k++) {
+      const a = idx[k]; const b = idx[k + 1];
+      const ha = hoehen[a]; const hb = hoehen[b];
+      if ((hz <= ha && hz >= hb) || (hz >= ha && hz <= hb)) {
+        const t = ha === hb ? 0 : (hz - ha) / (hb - ha);
+        return [punkte[a][0] + (punkte[b][0] - punkte[a][0]) * t, y(hz)];
+      }
+    }
+    return [punkte[spitze][0], y(hz)];
+  };
+  const linien = [];
+  for (let h = Math.ceil(lo / 500) * 500; h <= hi; h += 500) linien.push({ hoehe: h, y: y(h) });
+  const imBild = (v) => (Number.isFinite(v) ? Math.min(UNTEN, Math.max(OBEN - 20, v)) : null);
+  const sg = Number(p.schneefallgrenze);
+  const ng = Number(p.nullgrad);
+  const anzahl = Math.max(0, Math.min(8, Number(p.lifte) || 0));
+  const lifte = [];
+  for (let i = 0; i < anzahl; i++) {
+    const rechts = i % 2 === 1;
+    const ziel = amKamm(tal + d * (0.55 + 0.4 * z()), rechts);
+    const fuss = [Math.max(L0 + 30, Math.min(R0 - 30, ziel[0] + (rechts ? 1 : -1) * (40 + 80 * z()))), y(tal + d * 0.08 * z())];
+    lifte.push([fuss[0], fuss[1], ziel[0], ziel[1]]);
+  }
+  return {
+    breite: B, hoehe: H, links: L0, rechts: R0, boden: UNTEN, punkte, gipfel: punkte[spitze], linien,
+    schneeY: Number.isFinite(sg) && p.schneefallgrenze !== null && p.schneefallgrenze !== undefined ? imBild(y(sg)) : null,
+    nullY: Number.isFinite(ng) && p.nullgrad !== null && p.nullgrad !== undefined ? imBild(y(ng)) : null,
+    bezug: Number.isFinite(Number(p.bezug)) && p.bezug ? amKamm(Number(p.bezug), false) : null,
+    station: p.station && Number.isFinite(Number(p.station.hoehe)) ? amKamm(Number(p.station.hoehe), true) : null,
+    lifte, y,
+  };
+}
+
+/* ── Saison ──────────────────────────────────────────────────────────── */
+
+/**
+ * Abweichung Saison bisher gegenüber Mittel je Gebiet, Anteil in % (100 = Mittel).
+ * modus 'auswahl': die 15 stärksten und die 15 schwächsten; 'alle': alle, absteigend.
+ */
+function snowAbweichung(gebiete, modus, region) {
+  const xs = (gebiete || []).filter((g) => typeof g.summe === 'number' && typeof g.mittel === 'number' && g.mittel > 0 && (!region || g.region === region))
+    .map((g) => ({ ...g, anteil: Math.round((g.summe / g.mittel) * 100) }))
+    .sort((a, b) => b.anteil - a.anteil || String(a.name).localeCompare(String(b.name)));
+  if (modus === 'alle' || xs.length <= 30) return xs;
+  return xs.slice(0, 15).concat(xs.slice(-15));
 }
 
 /* ── Kopf „Schneelage": deterministische Textbausteine ───────────────── */
