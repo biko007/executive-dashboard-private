@@ -75,20 +75,29 @@
   --sky-bottom:   #FBF1DC;
   --night-top:    #1D2B45;
   --night-bottom: #2E4166;
-  /* Snow Monitor (30.11.2026): ordinale Blauskala für Schneemengen und Scores,
-     geprüft mit dem dataviz-Validator (--ordinal, hell: monoton, Abstände ≥ 0,06,
-     Hellstufe 2,06:1). Stufe 0 = „kaum/unter Schwelle", neutral. Regionen in
-     Verlaufsdiagrammen: feste kategoriale Reihenfolge. */
-  --snow-0: #D9D3C7;
-  --snow-1: #84B9F3;
-  --snow-2: #338CED;
-  --snow-3: #2370CD;
-  --snow-4: #1757AC;
-  --snow-5: #0E3D7E;
-  --snow-reg-europa: #257DE0;
-  --snow-reg-nordamerika: #F47230;
-  --snow-reg-japan: #00B894;
-  --snow-reg-international: #F2A600;
+  /* Snow Monitor v2 (02.12.2026, Werte aus snow-v2-prototyp.html): Schnee-Skala
+     in 6 Stufen (0 = kaum/unter Schwelle, neutral; 5 = tief), --snow-6 nur für
+     Ränder und Hervorhebung. Überall gleich: Karte, Score-Badges, Zellen, Heatmap.
+     Text: auf --snow-0/1/2 --navy, auf --snow-4/5/6 weiß. Auf --snow-3 ebenfalls
+     --navy (4,86:1) — weiß erreicht dort nur 2,93:1 (Prüfpaare in
+     test/e2e/kontrast-pruefen.mjs). */
+  --snow-0: #E9E4D8;
+  --snow-1: #CFE3F5;
+  --snow-2: #9CC5EA;
+  --snow-3: #5F9BD9;
+  --snow-4: #2F6FB7;
+  --snow-5: #1D4D8C;
+  --snow-6: #13335F;
+  /* Akzente mit fester Bedeutung: Eisgrün = Travel Opportunity, Pflaume =
+     Außergewöhnlichkeit/Rekord. */
+  --ice: #5FB3B3;  --ice-weak: #E3F3F2;  --on-ice-weak: #1F6A6A;  --on-ice: #0F2F2F;
+  --plum: #7A5CA8; --plum-weak: #EFE9F7; --on-plum-weak: #4E3A75;
+  /* Regionsfarben (Verlaufsdiagramme Saison, Schneewolke) — aus der Akzentwelt,
+     keine zusätzlichen Farben. */
+  --snow-reg-europa: #2A5590;
+  --snow-reg-nordamerika: #1D4D8C;
+  --snow-reg-japan: #7A5CA8;
+  --snow-reg-international: #1F6A6A;
 
   /* Status */
   --green: #2E7D4F;  --green-weak: #E5F3EA;  --on-green-weak: #1F6B40;

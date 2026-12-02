@@ -28,11 +28,15 @@ test('Übersicht ohne Quellen-Chips und Lauf-Statuszeile', () => {
   assert.match(funktion('snowStatus'), /snow-chip/, 'Quellen bleiben im Datenstatus');
 });
 
-test('Reihenfolge: Kernaussage, Karte, Top 5, Schwerpunkte, ENSO, Briefing/Stand', () => {
+test('Reihenfolge (v2): Schneelage, Karte, Listen, Wolke, Kalender, Top 10, ENSO, Briefing/Stand', () => {
   const pos = (s) => { const i = uebersicht.indexOf(s); assert.ok(i >= 0, s); return i; };
   assert.ok(pos('${hero}') < pos('snowKartenblock') && pos('snowKartenblock') < pos('${topKarte}')
-    && pos('${topKarte}') < pos('snowSchwerpunkte(d.gebiete)') && pos('${enso}') < pos('${fuss}'));
-  assert.match(uebersicht, /matchMedia\('\(max-width: 640px\)'\)/);
+    && pos('${topKarte}') < pos('snowSchwerpunkte(d.gebiete)') && pos('snowSchwerpunkte(d.gebiete)') < pos('id="snowWolke"')
+    && pos('id="snowWolke"') < pos('id="snowKalender"') && pos('id="snowKalender"') < pos('id="snowRangliste"')
+    && pos('${enso}') < pos('${fuss}'));
+  // v2: Karte auch auf dem Telefon offen (4:3), nicht mehr eingeklappt
+  assert.doesNotMatch(uebersicht, /block\.open = false/);
+  assert.match(css, /@media \(max-width: 640px\) \{ \.snow-karte \{ aspect-ratio: 4 \/ 3; \} \}/);
 });
 
 test('Kernaussage: Gelegenheit nur über der Schwelle, Fernreise mit eigener Schwelle', () => {

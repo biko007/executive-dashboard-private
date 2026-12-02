@@ -460,3 +460,72 @@ Namenszug, der sonst unter der Kopfzeile läge; Spec nannte rechte 55 %) auf
 780×424; Desktop: Streifen y 360–701 (Haus und Wasser, ohne
 Schriftzug) auf 2400×400. Je JPG Qualität 82 und WebP 82. `HEUTE_BAND_BILD` in
 `tagesuebersicht.js` schaltet auf die bildlose Fläche (`--surface-2`) zurück.
+
+## Snow Monitor v2 (02.12.2026, Auftrag design-snow-v2a)
+
+Vorlage: `snow-v2-prototyp.html` (Dropbox `/Austausch/dashboard-design/`). Teil A betrifft
+Farbwelt, Übersicht, Weltkarte, Schneewolke und Schneekalender; Teil B (Bergansicht mit
+Pisten auf der Detailseite) folgt gesondert.
+
+**Farbbedeutung (keine weiteren Farben):**
+
+| Farbe | Token | Bedeutung |
+|---|---|---|
+| Schnee-Skala, 6 Stufen | `--snow-0` … `--snow-5` (`--snow-6` nur Rand/Verlauf) | Schnee und Ski Score: Karte, Badges, Tabellenzellen, Kalender |
+| Eisgrün | `--ice`, `--ice-weak`, `--on-ice-weak`, `--on-ice` | Travel Opportunity |
+| Pflaume | `--plum`, `--plum-weak`, `--on-plum-weak` | Außergewöhnlichkeit / Rekord |
+| Gold | `--gold`, `--on-gold-weak` | Prognose, Hinweis, Leitgebiet-Hervorhebung |
+| Rot | `--red`, `--red-weak`, `--on-red-weak` | Lawine ≥ 3, Sturm/Böen ≥ 60, Warnung |
+| Grün | `--green` | gute Bedingungen, „Lawinenlage ruhig" |
+
+Text auf `--snow-0/1/2/3` ist `--navy`, auf `--snow-4/5/6` weiß. Abweichung vom Auftrag:
+Auf `--snow-3` (#5F9BD9) erreicht Weiß nur 2,93:1, `--navy` 4,84:1. Alle Paare stehen in
+`test/e2e/kontrast-pruefen.mjs`.
+
+Prognose ist überall gestrichelt (Kalenderzelle, Tabellenzelle, Regionskontur, Balken).
+Ein fehlender Wert ist „–" oder eine schraffierte Zelle, nie 0.
+
+**Klassengrenzen** (`public/js/snow-geo.js`, `SNOW_SKALA`): Schneemengen 5/15/30/50/100 cm,
+Schneehöhe 30/60/100/150/250 cm, Scores 40/55/65/75/85, Kalender 1/5/10/20/30 cm je Tag.
+
+**Regionsdatei** `public/js/snow-regionen.json`: je Skiregion `id`, `name`, `leit`
+(Leitgebiet, beschriftet), `mitglieder` (Kennungen aus `stammdaten.json` im Agent-Repo),
+optional `alpen: true` (zählt für den Alpensatz im Kopf). Gebiete ohne Region werden
+Einzelregionen. Ein neues Gebiet im Agent-Repo braucht hier einen Eintrag, sonst erscheint es
+allein. Ein Test prüft, dass kein Gebiet in zwei Regionen steht.
+
+**Fläche:** konvexe Hülle der Mitglieder, um 60 km gepuffert und gerundet. Bei 1–2
+Mitgliedern zeichnet die Karte je Mitglied einen Kreis mit 70 km. Grund: Zwei weit entfernte
+Gebiete, etwa Chongli und Altay mit rund 2.600 km Abstand, ergäben sonst eine Riesenfläche.
+Die Füllfarbe kommt aus dem Mittelwert der Ansicht, ab 4 Mitgliedern aus dem Median, bei
+Deckkraft 0,5. Dazu kommt ein weicher Rand mit fester Breite von 18 px über den SVG-Filter
+`#snowWeich`. Damit bleiben kleine Regionen auch im Welt- und Kontinentzoom sichtbar.
+Der Filter wird als SVG-Attribut gesetzt, nicht in CSS. Ein `url(#…)` in einer externen
+Stilvorlage wird relativ zur CSS-Datei aufgelöst; der Pfad bliebe dann unsichtbar.
+
+**Beschriftung:** Das Leitgebiet jeder Region erscheint mit Name und Wert. Die Labels werden
+nach Regionswert gesetzt, Überlappungen entfallen. Im Weltzoom (sichtbare Längenspanne
+> 100°) erscheinen höchstens 12 Labels. Darunter beginnt der Kontinentzoom: Die übrigen
+Mitglieder erscheinen als nummerierte Punkte, je Region 1…n nach Wert absteigend. Die Liste
+unter der Karte zeigt die Gebiete im Ausschnitt, gruppiert nach Region. Hover oder Tap hebt
+Punkt und Listeneintrag gemeinsam hervor; ein Klick auf den Eintrag öffnet die Detailseite.
+
+**Leitgebiete ändern:** Unterreiter Einstellungen → „Leitgebiete der Weltkarte". Die Wahl
+speichert `PUT /api/snow/leitgebiete` (Dashboard, Sitzung und CSRF) in
+`artifacts/personal/snow/dashboard-leitgebiete.json`, nur Abweichungen von der Vorgabe.
+Grund: Der Core verwirft unbekannte Felder seiner Snow-Einstellungen, und das Agent-Repo
+war nicht Teil des Auftrags.
+
+**Schneekalender:** `GET /api/snow/kalender?tage=14&bis=&gebiete=` (Dashboard, nur SELECT,
+`snow-darstellung.mjs`). Vergangene Tage kommen aus der ECMWF-Analyse, ab heute (Berliner
+Kalendertag) gilt der Median der Modelle aus dem jüngsten Lauf. Standardfenster: 7 Tage zurück
+und heute + 6. Pfeile blättern in 7-Tage-Schritten zurück, solange Daten vorhanden sind.
+
+**Kopf „Schneelage":** Schlagzeile und zwei Sätze entstehen aus festen Textbausteinen
+(`snowHeroText`), ohne KI. Grundlage sind die stärksten Regionen in 72 h (ab 10 cm), die
+Alpenlage (Neuschnee oder Prognose) und das beste Fernziel mit Schwelle. Das frühere Banner
+„Keine Reisegelegenheit" steckt jetzt in der ersten Kennzahl.
+
+**Falle:** `index.html` setzt für den Altbestand `.card { padding: 0 }`. Snow-Seiten liegen
+deshalb in `.snow-seite`, das den Innenabstand wiederherstellt. Das war die Ursache für den
+Owner-Befund „Kästchen an den Rand gequetscht" auf der Detailseite.

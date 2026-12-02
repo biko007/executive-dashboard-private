@@ -14,6 +14,7 @@ import SunCalc from 'suncalc';
 import { kalenderHolen, standLesen, standSchreiben } from './kalender-abruf.mjs';
 import { ladeHandbuch } from './handbuch.mjs';
 import { pruefeStruktur, mermaidAusStruktur, tabelleAusStruktur } from './pe-struktur.mjs';
+import { kalenderLesen as snowKalenderLesen, leitgebieteLesen as snowLeitgebieteLesen, leitgebieteSchreiben as snowLeitgebieteSchreiben } from './snow-darstellung.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.HOME || '/root';
@@ -3136,6 +3137,35 @@ app.get('/api/briefing', requireSession, proxyToCore);
 app.get('/api/familie', requireSession, proxyToCore);
 /* Global Snow Monitor (Owner-Auftrag 30.11.2026): Daten und Logik im Core (modules/snow).
    Lesen hinter der Sitzung, Einstellungen ändern zusätzlich hinter CSRF (Audit im Core). */
+/* Snow Monitor v2 (02.12.2026): zwei Darstellungs-Endpunkte im Dashboard selbst
+   (snow-darstellung.mjs). Sie stehen VOR der Weiterleitung, sonst fängt
+   /api/snow/* sie ab. Kalender nur lesend; Leitgebiete sind eine reine
+   Darstellungswahl (Datei neben den Core-Einstellungen), Änderung hinter CSRF. */
+const SNOW_LEITGEBIETE_DATEI = path.join(HOME, '.openclaw/workspace/artifacts/personal/snow/dashboard-leitgebiete.json');
+app.get('/api/snow/kalender', requireSession, async (req, res) => {
+  if (!dbPool) return res.status(503).json({ error: 'Datenbank nicht konfiguriert' });
+  try {
+    res.set('Cache-Control', 'no-store').json(await snowKalenderLesen(dbPool, req.query || {}));
+  } catch (e) {
+    console.error('[snow/kalender]', e?.message || e);
+    res.status(500).json({ error: 'Schneekalender nicht lesbar' });
+  }
+});
+app.get('/api/snow/leitgebiete', requireSession, (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ leitgebiete: snowLeitgebieteLesen(SNOW_LEITGEBIETE_DATEI) });
+});
+app.put('/api/snow/leitgebiete', requireSession, requireCsrf, (req, res) => {
+  try {
+    const vorher = snowLeitgebieteLesen(SNOW_LEITGEBIETE_DATEI);
+    const nachher = snowLeitgebieteSchreiben(SNOW_LEITGEBIETE_DATEI, req.body?.leitgebiete);
+    // Nachvollziehbarkeit: wer/wann/vorher/nachher im Journal (keine sensiblen Daten)
+    console.log('[snow/leitgebiete] geändert', JSON.stringify({ at: new Date().toISOString(), vorher, nachher }));
+    res.json({ leitgebiete: nachher });
+  } catch (e) {
+    console.error('[snow/leitgebiete]', e?.message || e);
+    res.status(500).json({ error: 'Leitgebiete nicht gespeichert' });
+  }
+});
 app.get('/api/snow/*', requireSession, proxyToCore);
 app.put('/api/snow/einstellungen', requireSession, requireCsrf, proxyToCore);
 app.get('/api/wiki/search', requireSession, proxyToCore);

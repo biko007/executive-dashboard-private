@@ -63,6 +63,23 @@ for (const t of ['text', 'text-soft', 'muted']) add(H('Tagesbogen Legende tags -
 for (const t of ['on-navy', 'on-navy-soft']) add(H('Tagesbogen Legende nachts --' + t, wert(t)), ['night-top', 'night-bottom'].map(T), 4.5, 'Text');
 add(H('Tagesbogen Wochentag mobil --text-soft', wert('text-soft')), [T('sky-top')], 4.5, 'Text');
 
+/* Snow Monitor v2 (02.12.2026): Schnee-Skala und Akzente. Text auf hellen
+   Stufen 0–3 in --navy, auf dunklen Stufen 4–6 weiß (--snow-3 mit Weiß nur
+   2,93:1, deshalb Navy). Badges Travel: --on-ice auf --ice; Anomalie: weiß auf --plum. */
+for (const k of [0, 1, 2, 3]) add(H('Snow: --navy auf --snow-' + k, wert('navy')), [T('snow-' + k)], 4.5, 'Text');
+for (const k of [4, 5, 6]) add(H('Snow: weiß auf --snow-' + k, '#FFFFFF'), [T('snow-' + k)], 4.5, 'Text');
+add(T('on-ice-weak'), [T('ice-weak'), T('surface')], 4.5, 'Text');
+add(T('on-plum-weak'), [T('plum-weak'), T('surface')], 4.5, 'Text');
+add(T('on-ice'), [T('ice')], 4.5, 'Text');
+add(H('Snow: weiß auf --plum', '#FFFFFF'), [T('plum')], 4.5, 'Text');
+add(T('snow-reg-europa'), [T('surface')], 4.5, 'Text');
+add(T('snow-reg-nordamerika'), [T('surface')], 4.5, 'Text');
+add(T('snow-reg-japan'), [T('surface')], 4.5, 'Text');
+add(T('snow-reg-international'), [T('surface')], 4.5, 'Text');
+/* Hero (Navy-Verlauf): Kachelbeschriftung --on-navy-soft auf der dunkelsten
+   Kachelfläche (rgba(29,43,69,.55) über dem hellsten Verlaufston --snow-3). */
+add(H('Snow-Hero: --on-navy-soft auf Kachel rgba(29,43,69,.72) über --snow-3', wert('on-navy-soft')), [H('Kachel', '#304A6E')], 4.5, 'Text');
+
 const zeilen = paare.map(p => ({ ...p, r: ratio(p.vg.hex, p.hg.hex) }));
 const fehlText = zeilen.filter(z => z.r < z.soll && z.art === 'Text');
 const fehlUi = zeilen.filter(z => z.r < z.soll && z.art !== 'Text');

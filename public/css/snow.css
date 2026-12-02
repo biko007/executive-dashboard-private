@@ -1,86 +1,249 @@
-/* Reiter „Snow Monitor" (Owner-Auftrag 30.11.2026). Farben nur über Tokens aus design.css. */
+/* Reiter „Snow Monitor" (Owner-Auftrag 30.11.2026, v2 02.12.2026 nach snow-v2-prototyp.html).
+   Farben nur über Tokens aus design.css. Bedeutung: Blau/Schnee-Skala = Schnee und Ski Score,
+   --ice = Travel, --plum = Außergewöhnlichkeit, --gold = Prognose/Hinweis/Leitgebiet,
+   --red = Lawine ≥ 3/Sturm/Warnung, --green = gute Bedingungen. */
 
-.snow-kopf { display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px) var(--sp-4, 16px); align-items: baseline; justify-content: space-between; }
-.snow-kopf h2 { margin: 0; font-size: 18px; }
-.snow-meta { color: var(--muted); font-size: 13px; }
-.snow-warn { color: var(--on-red-weak, #9C3324); background: var(--red-weak, #FBE9E6); border-radius: var(--r-inner, 12px); padding: 8px 12px; margin-top: 8px; font-size: 14px; }
-.snow-hinweis { background: var(--surface-3); border-radius: var(--r-inner, 12px); padding: 8px 12px; margin-top: 8px; font-size: 14px; }
+.snow-kopf { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: baseline; justify-content: space-between; }
+.snow-kopf h2 { margin: 0; font-size: var(--fs-18); }
+.snow-h2 { margin: 0; font-size: var(--fs-16); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.snow-h2 .ic, .snow-karte-block h3 .ic { color: var(--accent); }
+.snow-meta { color: var(--muted); font-size: var(--fs-13); }
+.snow-warn { color: var(--on-red-weak); background: var(--red-weak); border-radius: var(--r-inner); padding: 8px 12px; margin-top: 8px; font-size: var(--fs-14); }
+.snow-hinweis { background: var(--gold-weak); color: var(--on-gold-weak); border-radius: var(--r-inner); padding: 8px 12px; margin-top: 8px; font-size: var(--fs-14); }
 .snow-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.snow-chip { border: 1px solid var(--border); border-radius: var(--r-chip, 999px); padding: 2px 10px; font-size: 12px; background: var(--surface); }
+.snow-chip { border: 1px solid var(--border); border-radius: var(--r-chip); padding: 2px 10px; font-size: var(--fs-12); background: var(--surface); }
 .snow-chip.ok::before { content: "✓ "; color: var(--green); }
 .snow-chip.fehler::before { content: "✕ "; color: var(--red); }
-.snow-chip.alt::before { content: "⏱ "; color: var(--gold-dark, #8A5E12); }
+.snow-chip.alt::before { content: "! "; color: var(--on-gold-weak); font-weight: 700; }
 
 .snow-unternav { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; margin: 12px 0; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .snow-unternav::-webkit-scrollbar { display: none; }
-.snow-unternav button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-chip, 999px); padding: 6px 14px; font: inherit; cursor: pointer; min-height: 36px; }
-.snow-unternav button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.snow-unternav button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); border-radius: var(--r-chip); padding: 6px 14px; font: inherit; font-weight: 600; font-size: var(--fs-13); cursor: pointer; min-height: 36px; color: var(--text); }
+.snow-unternav button[aria-pressed="true"] { background: var(--accent-weak); color: var(--accent-dark); border-color: var(--accent-weak); box-shadow: inset 0 -2px 0 var(--accent); }
 
-.snow-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-.snow-filter select, .snow-filter input { min-height: 36px; border: 1px solid var(--border-strong); border-radius: var(--r-input, 10px); padding: 4px 8px; font: inherit; background: var(--surface); }
-.snow-filter label { font-size: 13px; color: var(--text-soft); display: flex; gap: 6px; align-items: center; }
+/* Innenabstand der Karten: index.html setzt für den Altbestand `.card { padding: 0 }`
+   (Owner-Befund 02.12.2026: Kästchen „an den Rand gequetscht"). */
+.snow-seite .card { padding: var(--sp-4); }
+@media (min-width: 640px) { .snow-seite .card { padding: var(--sp-5); } }
+.snow-detail > .card + .card, .snow-detail > .card + .snow-raster, .snow-detail > .snow-raster + .card { margin-top: var(--sp-4); }
+.snow-detail .card h3 { margin: 0 0 8px; font-size: var(--fs-16); }
+.snow-detail .snow-kopf { margin-top: 6px; }
 
-.snow-karte { height: 460px; border-radius: var(--r-inner, 12px); background: var(--accent-weak); border: 1px solid var(--border); }
-@media (max-width: 640px) { .snow-karte { height: 340px; } }
-.snow-karte .leaflet-container { background: var(--accent-weak); }
-.snow-regionen { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+/* Pillen (Ansicht, Ausschnitt, Kalenderauswahl) */
+.snow-pillen { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.snow-pillen::-webkit-scrollbar { display: none; }
+@media (min-width: 760px) { .snow-pillen { flex-wrap: wrap; } }
+.snow-pille { flex: none; min-height: 34px; padding: 0 12px; border-radius: var(--r-chip); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-13); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.snow-pille[aria-pressed="true"], .snow-pille.an { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.snow-pille select { border: 0; background: transparent; color: inherit; font: inherit; max-width: 170px; min-height: 30px; }
+.snow-pille.an select option { color: var(--text); }
+.snow-schnellwahl { margin-top: 10px; }
 
-.snow-pin { background: transparent; border: none; }
-.snow-punkt { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
-.snow-punkt.k-1 { background: var(--surface); border: 2px dashed var(--muted); box-shadow: none; }
-.snow-punkt.k0 { background: var(--snow-0); }
-.snow-punkt.k1 { background: var(--snow-1); }
-.snow-punkt.k2 { background: var(--snow-2); }
-.snow-punkt.k3 { background: var(--snow-3); }
-.snow-punkt.k4 { background: var(--snow-4); }
-.snow-punkt.k5 { background: var(--snow-5); }
-/* Prognose: Ring statt Fläche, damit gemessen/analysiert und erwartet nie verwechselt werden */
-.snow-punkt.prog { background: var(--surface) !important; border-width: 4px; box-shadow: 0 0 0 1px var(--border-strong); }
-.snow-punkt.prog.k0 { border-color: var(--snow-0); } .snow-punkt.prog.k1 { border-color: var(--snow-1); }
-.snow-punkt.prog.k2 { border-color: var(--snow-2); } .snow-punkt.prog.k3 { border-color: var(--snow-3); }
-.snow-punkt.prog.k4 { border-color: var(--snow-4); } .snow-punkt.prog.k5 { border-color: var(--snow-5); }
-.snow-punkt.bevorzugt { outline: 2px solid var(--gold); outline-offset: 1px; }
-.snow-cluster { background: transparent; }
-.snow-cluster span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; font-size: 12px; font-weight: 600; border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); color: var(--on-accent); }
-.snow-cluster span.k-1, .snow-cluster span.k0, .snow-cluster span.k1 { color: var(--text); }
-.snow-cluster .k-1 { background: var(--surface); } .snow-cluster .k0 { background: var(--snow-0); } .snow-cluster .k1 { background: var(--snow-1); }
-.snow-cluster .k2 { background: var(--snow-2); } .snow-cluster .k3 { background: var(--snow-3); } .snow-cluster .k4 { background: var(--snow-4); } .snow-cluster .k5 { background: var(--snow-5); }
+.snow-filterzeile { margin-top: 8px; font-size: var(--fs-13); }
+.snow-filterzeile > summary { cursor: pointer; color: var(--text-soft); font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+.snow-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.snow-filter select, .snow-filter input { min-height: 36px; border: 1px solid var(--border-strong); border-radius: var(--r-input); padding: 4px 8px; font: inherit; background: var(--surface); }
+.snow-filter label { font-size: var(--fs-13); color: var(--text-soft); display: flex; gap: 6px; align-items: center; }
 
-.snow-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-soft); margin-top: 8px; align-items: center; }
-.snow-legende i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; }
-.snow-legende i.ring { background: var(--surface); border: 3px solid var(--snow-3); width: 8px; height: 8px; }
-.snow-legende i.fehlt { background: var(--surface); border: 2px dashed var(--muted); width: 9px; height: 9px; }
+/* ── Kopf „Schneelage" ─────────────────────────────────────────────── */
+.snow-hero { position: relative; overflow: hidden; border-radius: 18px; background: linear-gradient(180deg, var(--navy) 0%, var(--moon-dark) 55%, var(--snow-3) 100%); color: var(--on-navy); padding: 22px 20px 18px; box-shadow: var(--shadow-lift); }
+/* Bergsilhouette wie im Prototyp (reine Form, keine Daten) */
+.snow-hero::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -2px; height: 22%; opacity: .7; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55) 40%, var(--bg) 100%); clip-path: polygon(0 70%, 8% 52%, 16% 66%, 26% 38%, 34% 58%, 42% 30%, 50% 55%, 58% 24%, 66% 50%, 74% 36%, 82% 60%, 90% 44%, 100% 64%, 100% 100%, 0 100%); pointer-events: none; }
+.snow-hero-innen { position: relative; z-index: 1; }
+.snow-hero-ueb { font-size: var(--fs-12); color: var(--on-navy-soft); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.snow-hero h2 { margin: 4px 0 4px; font-size: var(--fs-26); font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.snow-hero p { margin: 0 0 14px; color: var(--accent-weak); font-size: var(--fs-14); max-width: 68ch; }
+.snow-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .snow-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Kachelgrund dunkler als im Prototyp (.55 → .72): --on-navy-soft erreicht so auch über dem hellsten Verlaufston 5,2:1 */
+.snow-kpi { background: rgba(29,43,69,.72); border: 1px solid rgba(255,255,255,.22); border-radius: var(--r-inner); padding: 10px 12px; min-width: 0; }
+.snow-kpi[role="link"] { cursor: pointer; }
+.snow-kpi[role="link"]:hover, .snow-kpi[role="link"]:focus-visible { border-color: rgba(255,255,255,.6); }
+.snow-kpi b { display: block; font-size: var(--fs-22); font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snow-kpi span { display: block; font-size: var(--fs-12); color: var(--on-navy-soft); }
+.snow-kpi em { font-style: normal; font-size: var(--fs-12); font-weight: 700; display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: var(--r-chip); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snow-kpi em.gold { background: var(--gold); color: var(--navy); }
+.snow-kpi em.ice { background: var(--ice); color: var(--on-ice); }
+.snow-kpi em.rot { background: var(--red); color: var(--on-accent); }
+.snow-kpi em.gruen { background: var(--green); color: var(--on-accent); }
+.snow-kpi em.schnee { background: var(--snow-2); color: var(--navy); }
+@media (max-width: 640px) { .snow-hero { padding: 18px 14px 16px; } .snow-hero h2 { font-size: var(--fs-22); } .snow-kpi b { font-size: var(--fs-18); } }
 
-.snow-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* ── Karte ─────────────────────────────────────────────────────────── */
+.snow-uebersicht { display: flex; flex-direction: column; gap: var(--sp-4); }
+.snow-uebersicht > .card, .snow-karte-block { padding: var(--sp-4); }
+@media (min-width: 640px) { .snow-uebersicht > .card, .snow-karte-block { padding: var(--sp-5); } }
+.snow-karte-kopf { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.snow-karte-kopf > div:first-child { min-width: 0; }
+.snow-karte { margin-top: 12px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-soft); background: var(--accent-weak); aspect-ratio: 16 / 8.4; width: 100%; }
+@media (max-width: 640px) { .snow-karte { aspect-ratio: 4 / 3; } }
+.snow-karte.leaflet-container { background: var(--accent-weak); font-family: var(--font); }
+.snow-karte-fuss { margin-top: 8px; font-size: var(--fs-12); }
+@media (max-width: 640px) { .snow-karte .leaflet-control-attribution { font-size: 9px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+
+/* Regionsflächen: Füllung in der Schnee-Skala, Deckkraft .5; weicher Rand über das SVG-Attribut filter="url(#snowWeich)" (snow.js) */
+.snow-flaeche { fill-opacity: .5; stroke-opacity: .5; }
+.snow-nr-alle { grid-column: 1 / -1; justify-self: start; margin-top: 6px; }
+.snow-kontur { stroke-opacity: .9; }
+.snow-kontur.k-1, .snow-kontur.k0 { stroke: var(--border-strong); } .snow-kontur.k1 { stroke: var(--snow-2); } .snow-kontur.k2 { stroke: var(--snow-3); }
+.snow-kontur.k3 { stroke: var(--snow-4); } .snow-kontur.k4 { stroke: var(--snow-5); } .snow-kontur.k5 { stroke: var(--snow-6); }
+.snow-flaeche.k-1 { fill: var(--surface-2); stroke: var(--border-strong); stroke-dasharray: 4 4; }
+.snow-flaeche.k0 { fill: var(--snow-0); stroke: var(--snow-0); }
+.snow-flaeche.k1 { fill: var(--snow-1); stroke: var(--snow-1); }
+.snow-flaeche.k2 { fill: var(--snow-2); stroke: var(--snow-2); }
+.snow-flaeche.k3 { fill: var(--snow-3); stroke: var(--snow-3); }
+.snow-flaeche.k4 { fill: var(--snow-4); stroke: var(--snow-4); }
+.snow-flaeche.k5 { fill: var(--snow-5); stroke: var(--snow-5); }
+/* Prognose: Fläche etwas heller, die gestrichelte Kontur (.snow-kontur) liegt darüber */
+.snow-flaeche.prog { fill-opacity: .4; stroke-opacity: .35; }
+.snow-flaeche:hover { fill-opacity: .65; stroke-opacity: .65; }
+
+.snow-leit-pin, .snow-nr-pin { background: transparent; border: 0; }
+.snow-leit { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 800; font-size: var(--fs-13); color: var(--navy); cursor: pointer; }
+.snow-leit i { width: 14px; height: 14px; border-radius: 50%; background: var(--navy); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); flex: none; }
+.snow-leit .t { background: rgba(255,255,255,.88); padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 2px rgba(29,43,69,.15); }
+.snow-leit .t b { font-weight: 600; color: var(--accent-dark); }
+.snow-leit.ohne-text .t { display: none; }
+/* Beschriftete Leitgebiete vor alle Punkte (Leaflet setzt z-index inline nach Breitengrad) */
+.leaflet-marker-icon.snow-leit-pin:has(.snow-leit:not(.ohne-text)) { z-index: 3000 !important; }
+.leaflet-marker-icon.snow-leit-pin:has(.snow-hervor), .leaflet-marker-icon.snow-nr-pin:has(.snow-hervor) { z-index: 4000 !important; }
+.snow-leit.snow-hervor i, .snow-nr.snow-hervor { box-shadow: 0 0 0 3px var(--gold); }
+.snow-nr { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface); font-size: 11px; font-weight: 700; cursor: pointer; }
+.nummern-aus .snow-nr-pin { display: none; }
+
+.snow-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-12); color: var(--text-soft); margin-top: 10px; align-items: center; }
+.snow-legende > b { color: var(--text-soft); }
+.snow-skala { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.snow-skala i { width: 26px; height: 12px; display: block; }
+.snow-skala.prog { border-style: dashed; border-color: var(--border-strong); }
+.snow-skala .k0 { background: var(--snow-0); } .snow-skala .k1 { background: var(--snow-1); } .snow-skala .k2 { background: var(--snow-2); }
+.snow-skala .k3 { background: var(--snow-3); } .snow-skala .k4 { background: var(--snow-4); } .snow-skala .k5 { background: var(--snow-5); }
+.snow-legende-zeichen { display: inline-flex; align-items: center; gap: 6px; }
+.snow-leit-muster { width: 12px; height: 12px; border-radius: 50%; background: var(--navy); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); display: inline-block; }
+.snow-nr-muster { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 10px; font-style: normal; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+.snow-nummern { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 16px; margin-top: 12px; font-size: var(--fs-13); }
+.snow-nr-region { grid-column: 1 / -1; font-weight: 700; font-size: var(--fs-12); color: var(--text-soft); margin-top: 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.snow-nr-region span { font-weight: 600; color: var(--muted); }
+.snow-nr-eintrag { display: flex; align-items: center; gap: 8px; min-height: 32px; border: 0; border-bottom: 1px solid var(--border-soft); background: transparent; font: inherit; color: var(--text); text-align: left; cursor: pointer; padding: 2px 4px; border-radius: 6px; min-width: 0; }
+.snow-nr-eintrag > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snow-nr-eintrag:hover, .snow-nr-eintrag.snow-hervor { background: var(--gold-weak); }
+.snow-nr-eintrag b { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.snow-nr-eintrag b.leit { background: var(--navy); color: var(--on-navy); font-size: 9px; }
+.snow-nr-eintrag .w { margin-left: auto; font-weight: 700; color: var(--accent-dark); white-space: nowrap; }
+
+/* ── Listen und Badges ─────────────────────────────────────────────── */
+.snow-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-4); }
+.snow-raster3 { display: grid; gap: var(--sp-4); }
+@media (min-width: 640px) and (max-width: 1023px) { .snow-raster3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .snow-raster3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.snow-raster .card h3, .snow-karte-block h3 { margin: 0 0 6px; font-size: var(--fs-16); font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.snow-liste { list-style: none; padding: 0; margin: 6px 0 0; }
+.snow-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--border-soft); align-items: center; cursor: pointer; }
+.snow-liste li:first-child { border-top: 0; }
+.snow-liste li:hover .n { color: var(--accent-dark); }
+.snow-liste .n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.snow-liste .m { font-size: var(--fs-12); color: var(--muted); grid-column: 1; }
+.snow-liste li > .snow-badge, .snow-liste li > .snow-mm { grid-row: 1 / 3; grid-column: 2; }
+.snow-mm { font-weight: 800; color: var(--accent-dark); font-size: var(--fs-15); white-space: nowrap; }
+.snow-mm.prog { color: var(--on-gold-weak); }
+.snow-lawine { display: inline-block; background: var(--red-weak); color: var(--on-red-weak); font-weight: 700; border-radius: var(--r-chip); padding: 0 7px; }
+.snow-gem { color: var(--on-plum-weak); }
+.snow-gem .ic { width: 14px; height: 14px; vertical-align: -2px; }
+.snow-bevorzugt { font-size: 11px; font-weight: 700; background: var(--gold-weak); color: var(--on-gold-weak); border-radius: var(--r-chip); padding: 0 6px; }
+
+.snow-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 28px; padding: 0 6px; border-radius: 8px; font-weight: 800; font-size: var(--fs-14); }
+.snow-badge.s0 { background: var(--snow-0); color: var(--navy); } .snow-badge.s1 { background: var(--snow-1); color: var(--navy); }
+.snow-badge.s2 { background: var(--snow-2); color: var(--navy); } .snow-badge.s3 { background: var(--snow-3); color: var(--navy); }
+.snow-badge.s4 { background: var(--snow-4); color: var(--on-accent); } .snow-badge.s5 { background: var(--snow-5); color: var(--on-accent); }
+.snow-badge.ice { background: var(--ice); color: var(--on-ice); }
+.snow-badge.plum { background: var(--plum); color: var(--on-accent); }
+.snow-badge.leer { background: var(--surface-3); color: var(--muted); }
+
+/* Tabellenzellen in der Schnee-Skala (Text auf 0–3 Navy, auf 4–5 weiß) */
+.snow-z { display: inline-block; min-width: 30px; padding: 1px 6px; border-radius: 6px; font-weight: 700; text-align: center; }
+.snow-z.z0 { background: var(--snow-0); color: var(--navy); } .snow-z.z1 { background: var(--snow-1); color: var(--navy); }
+.snow-z.z2 { background: var(--snow-2); color: var(--navy); } .snow-z.z3 { background: var(--snow-3); color: var(--navy); }
+.snow-z.z4 { background: var(--snow-4); color: var(--on-accent); } .snow-z.z5 { background: var(--snow-5); color: var(--on-accent); }
+.snow-z.p { outline: 1.5px dashed var(--border-strong); outline-offset: -1.5px; }
+.snow-z.leer { background: transparent; color: var(--muted); }
+
+.snow-tab-scroll { overflow-x: auto; }
+.snow-tabelle { width: 100%; border-collapse: collapse; font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
 .snow-tabelle th, .snow-tabelle td { padding: 6px 8px; border-bottom: 1px solid var(--border-soft); text-align: right; white-space: nowrap; }
 .snow-tabelle th:nth-child(2), .snow-tabelle td:nth-child(2) { text-align: left; white-space: normal; }
-.snow-tabelle th { font-weight: 600; color: var(--text-soft); cursor: pointer; user-select: none; }
+.snow-tabelle th { font-weight: 700; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); cursor: pointer; user-select: none; }
 .snow-tabelle th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
 .snow-tabelle th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
 .snow-tabelle tr.klickbar { cursor: pointer; }
 .snow-tabelle tr.klickbar:hover td { background: var(--surface-3); }
 .snow-tabelle .prog { font-style: italic; }
 .snow-tabelle .modell { color: var(--muted); }
-.snow-score { display: inline-block; min-width: 30px; text-align: center; border-radius: 6px; padding: 1px 6px; font-weight: 600; }
-.snow-score.k-1 { background: var(--surface-3); color: var(--muted); }
-.snow-score.k0 { background: var(--snow-0); color: var(--text); } .snow-score.k1 { background: var(--snow-1); color: var(--text); }
-.snow-score.k2 { background: var(--snow-2); color: var(--on-accent); } .snow-score.k3 { background: var(--snow-3); color: var(--on-accent); }
-.snow-score.k4 { background: var(--snow-4); color: var(--on-accent); } .snow-score.k5 { background: var(--snow-5); color: var(--on-accent); }
 
-.snow-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.snow-raster .card h3 { margin: 0 0 8px; font-size: 15px; }
-.snow-liste { list-style: none; padding: 0; margin: 0; }
-.snow-liste li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
-.snow-liste li:last-child { border-bottom: none; }
-.snow-liste small { color: var(--muted); display: block; }
-
-.snow-alarm { border-left: 4px solid var(--accent); padding: 6px 10px; margin: 6px 0; background: var(--surface-3); border-radius: 6px; font-size: 14px; white-space: pre-line; }
+.snow-alarm { border-left: 4px solid var(--accent); padding: 6px 10px; margin: 6px 0; background: var(--surface-3); border-radius: 6px; font-size: var(--fs-14); white-space: pre-line; }
 .snow-alarm.unterdrueckt { border-left-color: var(--border-strong); color: var(--muted); }
 
+/* ── Schneewolke ───────────────────────────────────────────────────── */
+.snow-wolke { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: center; padding: 12px 4px 4px; line-height: 1.1; }
+.snow-wolke a { text-decoration: none; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.snow-wolke a:hover, .snow-wolke a:focus-visible { text-decoration: underline; }
+.snow-wolke .r-eu, .snow-wolke-legende .r-eu { color: var(--snow-reg-europa); }
+.snow-wolke .r-na, .snow-wolke-legende .r-na { color: var(--snow-reg-nordamerika); }
+.snow-wolke .r-jp, .snow-wolke-legende .r-jp { color: var(--snow-reg-japan); }
+.snow-wolke .r-ww, .snow-wolke-legende .r-ww { color: var(--snow-reg-international); }
+.snow-wolke .s1 { font-size: var(--fs-12); font-weight: 600; } .snow-wolke .s2 { font-size: var(--fs-14); font-weight: 700; }
+.snow-wolke .s3 { font-size: var(--fs-18); } .snow-wolke .s4 { font-size: 24px; } .snow-wolke .s5 { font-size: 32px; }
+@media (max-width: 640px) { .snow-wolke .s4 { font-size: 20px; } .snow-wolke .s5 { font-size: 26px; } }
+.snow-wolke-legende { display: flex; gap: 6px 14px; justify-content: center; font-size: var(--fs-12); color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.snow-wolke-legende i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; background: currentColor; }
+.snow-wolke-legende span { color: var(--muted); }
+
+/* ── Schneekalender (Heatmap) ──────────────────────────────────────── */
+.snow-kal-leiste { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--fs-12); color: var(--muted); }
+.snow-kal-leiste span { flex: 1; text-align: center; }
+.snow-kal-pfeil { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.snow-kal-pfeil.zurueck .ic { transform: rotate(180deg); }
+.snow-kal-pfeil:disabled { opacity: .35; cursor: default; }
+.snow-kal-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4); }
+.snow-kal { min-width: 720px; display: grid; grid-template-columns: 150px repeat(var(--snow-kal-tage, 14), minmax(0, 1fr)); gap: 3px; font-size: var(--fs-12); align-items: center; margin-top: 10px; }
+.snow-kal .k { font: inherit; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px 0 0; text-align: left; border: 0; background: transparent; color: var(--text); cursor: pointer; min-height: 24px; }
+.snow-kal .k:hover { color: var(--accent-dark); text-decoration: underline; }
+.snow-kal .h { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.2; }
+.snow-kal .h.heute { color: var(--on-gold-weak); font-weight: 800; }
+.snow-kal .d { height: 22px; border-radius: 5px; background: var(--snow-0); }
+.snow-kal .d.c1 { background: var(--snow-1); } .snow-kal .d.c2 { background: var(--snow-2); } .snow-kal .d.c3 { background: var(--snow-3); }
+.snow-kal .d.c4 { background: var(--snow-4); } .snow-kal .d.c5 { background: var(--snow-5); }
+.snow-kal .d.p, .snow-kal-muster.p { outline: 1.5px dashed var(--border-strong); outline-offset: -1.5px; }
+.snow-kal .d.leer, .snow-kal-muster.leer { background: repeating-linear-gradient(135deg, var(--surface-3) 0 4px, var(--surface) 4px 8px); }
+.snow-kal .d.heute { box-shadow: 0 0 0 2px var(--gold); }
+.snow-kal-muster { display: inline-block; width: 18px; height: 12px; border-radius: 3px; background: var(--snow-1); margin-right: 4px; vertical-align: -2px; }
+
+/* ── Detail ────────────────────────────────────────────────────────── */
+.snow-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+@media (max-width: 640px) { .snow-scores { grid-template-columns: 1fr; } }
+.snow-sc { border-radius: 14px; padding: 14px; color: var(--on-accent); position: relative; overflow: hidden; min-height: 96px; min-width: 0; }
+.snow-sc::after { content: ""; position: absolute; right: -14px; top: -14px; width: 84px; height: 84px; border-radius: 50%; border: 10px solid rgba(255,255,255,.18); border-top-color: rgba(255,255,255,.75); transform: rotate(-45deg); }
+.snow-sc small { display: flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 600; }
+.snow-sc b { display: block; font-size: var(--fs-34); font-weight: 800; line-height: 1; margin: 6px 0 4px; }
+.snow-sc span { font-size: var(--fs-12); }
+.snow-sc.ski { background: linear-gradient(135deg, var(--snow-4), var(--snow-5)); }
+.snow-sc.travel { background: linear-gradient(135deg, var(--on-ice-weak), var(--snow-6)); }
+.snow-sc.anom { background: linear-gradient(135deg, var(--plum), var(--on-plum-weak)); }
+.snow-werte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+@media (min-width: 760px) { .snow-werte { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.snow-wt { background: var(--surface-3); border-radius: var(--r-inner); padding: 12px; min-width: 0; }
+.snow-wt small { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.snow-wt small .ic { width: 14px; height: 14px; }
+.snow-wt b { display: block; font-size: var(--fs-22); font-weight: 800; white-space: nowrap; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.snow-wt span { font-size: var(--fs-12); color: var(--text-soft); }
+.snow-wt.prog { background: var(--gold-weak); } .snow-wt.prog b, .snow-wt.prog small { color: var(--on-gold-weak); }
+.snow-wt.err { background: var(--red-weak); } .snow-wt.err b, .snow-wt.err small { color: var(--on-red-weak); }
+.snow-tag-gut { color: var(--on-green-weak); font-weight: 700; } .snow-tag-nein { color: var(--on-red-weak); font-weight: 700; }
+.snow-tag-gut .ic { width: 14px; height: 14px; vertical-align: -2px; }
 .snow-kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
-.snow-kz { background: var(--surface-3); border-radius: var(--r-inner, 12px); padding: 8px 10px; }
+.snow-kz { background: var(--surface-3); border-radius: var(--r-inner); padding: 8px 10px; }
 .snow-kz b { display: block; font-size: 20px; }
-.snow-kz span { font-size: 12px; color: var(--muted); }
+.snow-kz span { font-size: var(--fs-12); color: var(--muted); }
 
 .snow-diagramm { width: 100%; height: auto; display: block; }
 .snow-diagramm .achse { stroke: var(--border); stroke-width: 1; }
@@ -90,45 +253,36 @@
 .snow-diagramm .balken.prog { fill: var(--surface); stroke: var(--snow-3); stroke-width: 2; stroke-dasharray: 3 2; }
 .snow-diagramm .balken.mess { fill: var(--snow-5); }
 .snow-diagramm .linie { fill: none; stroke-width: 2; }
-.snow-diagramm .ziel:hover + .tip, .snow-diagramm .ziel:focus + .tip { display: block; }
+.snow-legende i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; }
+.snow-legende i.ring { background: var(--surface); border: 3px solid var(--snow-3); width: 8px; height: 8px; }
+.snow-legende i.fehlt { background: var(--surface); border: 2px dashed var(--muted); width: 9px; height: 9px; }
+.snow-legende .snow-skala i { border-radius: 0; margin: 0; width: 26px; height: 12px; vertical-align: 0; }
+.snow-legende i.snow-kal-muster { border-radius: 3px; width: 18px; }
+.snow-legende i.snow-leit-muster { width: 12px; height: 12px; margin: 0; }
+.snow-legende i.snow-nr-muster { width: 16px; height: 16px; margin: 0; border-radius: 50%; }
 
-.snow-einstellungen fieldset { border: 1px solid var(--border); border-radius: var(--r-inner, 12px); margin: 0 0 12px; padding: 8px 12px; }
+/* ── Einstellungen, Briefing ───────────────────────────────────────── */
+.snow-einstellungen fieldset { border: 1px solid var(--border); border-radius: var(--r-inner); margin: 0 0 12px; padding: 8px 12px; }
 .snow-einstellungen legend { font-weight: 600; padding: 0 4px; }
 .snow-einstellungen label { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
 .snow-einstellungen input[type="number"] { width: 90px; }
 .snow-einstellungen input[type="text"] { min-width: 260px; flex: 1; }
-.snow-einstellungen input, .snow-einstellungen select { min-height: 36px; border: 1px solid var(--border-strong); border-radius: var(--r-input, 10px); padding: 4px 8px; font: inherit; }
+.snow-einstellungen input, .snow-einstellungen select { min-height: 36px; border: 1px solid var(--border-strong); border-radius: var(--r-input); padding: 4px 8px; font: inherit; }
+.snow-leit-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 16px; margin-top: 6px; }
+.snow-leit-wahl label { justify-content: space-between; }
+.snow-leit-wahl select { max-width: 60%; }
+@media (max-width: 640px) { .snow-einstellungen input[type="text"] { min-width: 0; width: 100%; } }
 
-.snow-briefing h3 { margin: 16px 0 6px; font-size: 15px; }
+.snow-briefing h3 { margin: 16px 0 6px; font-size: var(--fs-15); }
 .snow-briefing ul { margin: 4px 0; padding-left: 20px; }
-.snow-option { background: var(--surface-3); border-radius: var(--r-inner, 12px); padding: 10px 12px; margin: 8px 0; }
-.snow-option b { font-size: 15px; }
+.snow-option { background: var(--surface-3); border-radius: var(--r-inner); padding: 10px 12px; margin: 8px 0; }
+.snow-option b { font-size: var(--fs-15); }
 
-/* ── Übersicht (Owner 01.12.2026): Ergebnis zuerst, ruhige Karten ─────────── */
-.snow-uebersicht { display: flex; flex-direction: column; gap: 12px; }
-.snow-uebersicht > .card, .snow-karte-block, .snow-kartenblock { padding: 14px 16px; }
-.snow-hero-titel { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-.snow-hero-titel small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
-.snow-hero.gelegenheit { border-left: 6px solid var(--snow-4); cursor: pointer; }
-.snow-hero .snow-kennzahlen { margin-top: 10px; }
-.snow-karte-block h3, .snow-kartenblock h3 { margin: 0 0 8px; font-size: 15px; }
-.snow-kartenblock > summary { list-style: none; cursor: pointer; }
-.snow-kartenblock > summary::-webkit-details-marker { display: none; }
-.snow-kartenblock > summary h3 { display: inline; }
-/* Desktop: Karte an zweiter Stelle; Telefon: nach den Listen, eingeklappt */
-.snow-uebersicht > * { order: 4; }
-.snow-uebersicht > .snow-hero { order: 0; }
-.snow-uebersicht > .snow-kartenblock { order: 1; }
-.snow-uebersicht > .snow-oben { order: 2; }
-@media (max-width: 640px) {
-  .snow-uebersicht > .snow-kartenblock { order: 3; }
-  .snow-kartenblock > summary::after { content: " ▸ aufklappen"; color: var(--muted); font-size: 13px; }
-  .snow-kartenblock[open] > summary::after { content: " ▾"; }
-  .snow-hero-titel { font-size: 19px; }
-}
-.snow-zeile { font-size: 14px; padding: 0 4px; }
+/* ── Zeilen am Fuß ─────────────────────────────────────────────────── */
+.snow-zeile { font-size: var(--fs-14); padding: 0 4px; }
 .snow-zeile summary { cursor: pointer; color: var(--text-soft); }
 .snow-zeile ul { margin: 6px 0; padding-left: 20px; }
-.snow-fuss { font-size: 13px; color: var(--muted); padding: 0 4px 8px; line-height: 1.6; }
+.snow-fuss { font-size: var(--fs-13); color: var(--muted); padding: 0 4px 8px; line-height: 1.6; }
 .snow-fuss a { color: var(--text-soft); }
-.snow-fuss .snow-stoerung { color: var(--on-red-weak, #9C3324); }
+.snow-fuss .snow-stoerung { color: var(--on-red-weak); }
+.snow-fuss .snow-stoerung .ic { width: 14px; height: 14px; vertical-align: -2px; }

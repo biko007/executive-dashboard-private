@@ -63,14 +63,14 @@ async function proxyStarten() {
 }
 
 const TABS = ['heute', 'health', 'trips', 'calendar', 'fleet', 'assets', 'trading', 'banking',
-  'familie', 'pe', 'instagram', 'sharepoint', 'wiki', 'agents', 'status'];
+  'familie', 'pe', 'instagram', 'sharepoint', 'wiki', 'agents', 'status', 'snow'];
 const BREITEN = [
   { name: 'mobil-390', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { name: 'desktop-1440', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 ];
 
 const ergebnis = { ziel: LIVE ? ZIEL : 'lokal (Proxy auf ' + ZIEL + ')', start: new Date().toISOString(),
-  gesperrt: [], fremdeHosts: [], tabs: [], deeplinks: [], heute: [], fehler: [], fehlerAntworten: [] };
+  gesperrt: [], fremdeHosts: [], tabs: [], deeplinks: [], heute: [], fehler: [], fehlerAntworten: [], snow: [] };
 
 function beobachten(page, sammel, eigenerHost) {
   page.on('console', m => {
@@ -250,6 +250,9 @@ async function deeplinksPruefen(browser, basis, eigenerHost) {
        Direktaufruf zusätzlich die geöffnete Seite. */
     { url: '?tab=wiki&page=' + encodeURIComponent(seite ? seite.slug : ''), tab: 'wiki',
       titel: seite ? seite.title : null, titelNurDirekt: true },
+    /* Snow Monitor v2: Detailseite als Deeplink (snow.js setzt gebiet per replaceState). */
+    { url: '?tab=snow&gebiet=heavenly', tab: 'snow', param: 'gebiet',
+      pruef: () => /Heavenly/.test(document.querySelector('#content h2')?.textContent || '') },
   ];
 
   for (const f of faelle) {
@@ -758,6 +761,137 @@ async function reisenPruefen(browser, basis, eigenerHost, nurMessen) {
   }
 }
 
+/* Snow Monitor v2 (design-snow-v2a, 02.12.2026): Übersicht und Karte.
+   Prüft je Breite: Leitgebiet-Beschriftungen im Kartenbild ohne Hineinzoomen
+   (Welt und Nordamerika), Nummernliste gefüllt, Hervorheben und Klick zur
+   Detailseite, Schneewolke, Schneekalender, Kontrast aller Texte außerhalb
+   der Karte, keine Überbreite, keine Konsolen-/CSP-Fehler, keine Emojis.
+   nurBild = true: nur Aufnahmen (für den Stand vor dem Deploy). Dateinamen
+   mit --praefix=<text> (Vorgabe „pruef"). */
+async function snowPruefen(browser, basis, eigenerHost, nurBild) {
+  const praefix = String(arg('praefix', 'pruef'));
+  const kontrastMessen = (sel) => {
+    const rgb = (t) => (t.match(/[\d.]+/g) || []).map(Number);
+    const lum = (c) => { const l = c.slice(0, 3).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+    const grund = (el) => {
+      for (let x = el; x; x = x.parentElement) {
+        const st = getComputedStyle(x);
+        const c = rgb(st.backgroundColor);
+        if (c.length === 3 || (c.length === 4 && c[3] > 0.5)) return c;
+        const verlauf = st.backgroundImage.match(/rgba?\([^)]*\)/);
+        if (verlauf) return rgb(verlauf[0]);
+      }
+      return [255, 255, 255];
+    };
+    const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(grund(el)); const [x, y] = [a, b].sort((p, q) => q - p); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+    const k = document.querySelector(sel);
+    if (!k) return { anzahl: 0, min: 0, schwach: [] };
+    const mitText = [...k.querySelectorAll('*')].filter(el => !el.closest('.leaflet-container')
+      && [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
+      && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden');
+    const liste = mitText.map(el => ({ s: el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0], t: el.textContent.trim().slice(0, 30), r: ratio(el) }));
+    return { anzahl: liste.length, min: Math.min(...liste.map(x => x.r)), schwach: liste.filter(x => x.r < 4.5).slice(0, 10) };
+  };
+  const labelsImBild = () => {
+    const karte = document.getElementById('snowKarte').getBoundingClientRect();
+    const t = [...document.querySelectorAll('#snowKarte .snow-leit:not(.ohne-text) .t')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.left >= karte.left - 2 && r.right <= karte.right + 2 && r.top >= karte.top - 2 && r.bottom <= karte.bottom + 2;
+    });
+    return { anzahl: t.length, namen: t.map((el) => el.textContent.trim()).slice(0, 14),
+      nrSichtbar: [...document.querySelectorAll('#snowKarte .snow-nr')].filter((el) => el.getBoundingClientRect().width > 0).length };
+  };
+  for (const breite of BREITEN) {
+    const { context, page, sammel } = await seiteOeffnen(browser, breite, eigenerHost);
+    const e = { breite: breite.name, befunde: [] };
+    try {
+      await page.goto(basis + '/dashboard/?tab=snow&token=' + encodeURIComponent(TOKEN), { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await bereit(page, 'snow');
+      await page.waitForSelector(nurBild ? '#snowInhalt .card' : '#snowKarte .snow-leit', { timeout: 30000 }).catch(() => {});
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: path.join(AUS, `${praefix}-snow-${breite.name}.png`), fullPage: true });
+      if (nurBild) {
+        await page.goto(basis + '/dashboard/?tab=snow&gebiet=heavenly', { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#content h2', { timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(1200);
+        await page.screenshot({ path: path.join(AUS, `${praefix}-snow-detail-heavenly-${breite.name}.png`), fullPage: true });
+      }
+      if (!nurBild) {
+        e.welt = await page.evaluate(labelsImBild);
+        e.nummernWelt = await page.locator('#snowNummern .snow-nr-eintrag').count();
+        await page.locator('#snowKartenblock').screenshot({ path: path.join(AUS, `${praefix}-snow-karte-welt-${breite.name}.png`) });
+        e.ausschnitte = {};
+        for (const name of ['Alpen', 'Nordamerika', 'Japan', 'Welt']) {
+          await page.locator(`[data-snow-ausschnitt="${name}"]`).click();
+          await page.waitForTimeout(1000);
+          const a = await page.evaluate(labelsImBild);
+          a.liste = await page.locator('#snowNummern .snow-nr-eintrag').count();
+          e.ausschnitte[name] = a;
+          if (name !== 'Welt') await page.locator('#snowKartenblock').screenshot({ path: path.join(AUS, `${praefix}-snow-karte-${name.toLowerCase()}-${breite.name}.png`) });
+        }
+        // Nordamerika: Hervorheben Liste ↔ Karte und Klick zur Detailseite
+        await page.locator('[data-snow-ausschnitt="Nordamerika"]').click();
+        await page.waitForTimeout(900);
+        const eintrag = page.locator('#snowNummern .snow-nr-eintrag:not(:has(b.leit))').first();
+        const schluessel = await eintrag.getAttribute('data-snow-nr');
+        if (!breite.hasTouch) {
+          await eintrag.hover();
+          e.hervor = await page.evaluate((k) => !!document.querySelector(`#snowKarte [data-snow-nr="${k}"].snow-hervor`), schluessel);
+        } else {
+          await eintrag.focus();
+          e.hervor = await page.evaluate((k) => !!document.querySelector(`#snowKarte [data-snow-nr="${k}"].snow-hervor`), schluessel);
+        }
+        const ziel = await eintrag.getAttribute('data-snow-gebiet');
+        await eintrag.click();
+        await page.waitForFunction(() => new URLSearchParams(location.search).has('gebiet') && document.querySelector('#content h2'), null, { timeout: 15000 }).catch(() => {});
+        e.klickZiel = { erwartet: ziel, ist: await page.evaluate(() => new URLSearchParams(location.search).get('gebiet')) };
+        await page.locator('#snowZurueck').click();
+        await page.waitForSelector('#snowKarte .snow-leit', { timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        e.wolke = await page.locator('#snowWolke .snow-wolke a').count();
+        await page.waitForSelector('#snowKalender .snow-kal .d', { timeout: 15000 }).catch(() => {});
+        e.kalender = await page.evaluate(() => ({ zeilen: document.querySelectorAll('#snowKalender .snow-kal .k').length,
+          zellen: document.querySelectorAll('#snowKalender .snow-kal .d').length, prognose: document.querySelectorAll('#snowKalender .snow-kal .d.p').length,
+          gefuellt: document.querySelectorAll('#snowKalender .snow-kal .d:not(.leer)').length }));
+        e.kontrast = await page.evaluate(kontrastMessen, '#snowInhalt');
+        e.emoji = await page.evaluate(() => /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}]/u.test(document.getElementById('content').innerText));
+        e.ueber = await ueberbreite(page);
+        // Detailseite als Deeplink
+        await page.goto(basis + '/dashboard/?tab=snow&gebiet=heavenly', { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#content h2', { timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(800);
+        e.detail = await page.evaluate(() => ({ tab: currentTab, titel: document.querySelector('#content h2')?.textContent || '' }));
+        e.detailUeber = await ueberbreite(page);
+        e.detailKontrast = await page.evaluate(kontrastMessen, '#content');
+        await page.screenshot({ path: path.join(AUS, `${praefix}-snow-detail-heavenly-${breite.name}.png`), fullPage: true });
+        const nordamerika = e.ausschnitte.Nordamerika;
+        const pruef = [
+          ['Welt: Leitgebiet-Labels im Bild', e.welt.anzahl >= (breite.name.startsWith('mobil') ? 3 : 8)],
+          ['Welt: höchstens 12 Labels', e.welt.anzahl <= 12],
+          ['Nordamerika: Labels im Bild', nordamerika.anzahl >= (breite.name.startsWith('mobil') ? 3 : 5)],
+          ['Nordamerika: Nummern sichtbar', nordamerika.nrSichtbar > 0],
+          ['Nummernliste gefüllt', nordamerika.liste > 0],
+          ['Hervorheben Liste → Karte', e.hervor],
+          ['Klick Liste → Detail', e.klickZiel.erwartet && e.klickZiel.erwartet === e.klickZiel.ist],
+          ['Schneewolke', e.wolke > 0 && (!breite.name.startsWith('mobil') || e.wolke <= 40)],
+          ['Schneekalender', e.kalender.zellen > 0 && e.kalender.prognose > 0 && e.kalender.gefuellt > 0],
+          ['Kontrast ≥ 4,5', e.kontrast.min >= 4.5 && e.detailKontrast.min >= 4.5],
+          ['keine Emojis', !e.emoji],
+          ['keine Überbreite', !e.ueber.anzahl && !e.detailUeber.anzahl],
+          ['Detail heavenly', e.detail.tab === 'snow' && /Heavenly/.test(e.detail.titel)],
+        ];
+        e.befunde = pruef.filter(([, ok]) => !ok).map(([n]) => n);
+      }
+    } catch (err) { e.ausnahme = String(err.message).slice(0, 300); }
+    e.konsole = [...sammel.konsole];
+    e.ok = nurBild ? !e.ausnahme : (!e.ausnahme && !e.konsole.length && !e.befunde.length);
+    if (e.konsole.length) e.befunde.push('Konsole: ' + e.konsole.length);
+    ergebnis.snow.push(e);
+    console.error('snow', breite.name, e.ok, JSON.stringify({ welt: e.welt, ausschnitte: e.ausschnitte, hervor: e.hervor, klick: e.klickZiel, wolke: e.wolke, kalender: e.kalender, kontrast: e.kontrast, detailKontrast: e.detailKontrast && e.detailKontrast.min, ueber: e.ueber && e.ueber.treffer, konsole: e.konsole, befunde: e.befunde, ausnahme: e.ausnahme }));
+    await context.close();
+  }
+}
+
 async function liveSmoke(browser) {
   const host = new URL(ZIEL).host;
   for (const breite of BREITEN) {
@@ -785,7 +919,11 @@ const browser = await chromium.launch();
 let proxy = null;
 try {
   if (LIVE) {
-    await liveSmoke(browser);
+    const teileLive = NUR ? String(NUR).split(',') : ['smoke'];
+    if (teileLive.includes('smoke')) await liveSmoke(browser);
+    /* Snow live: Aufnahmen vor/nach dem Deploy (--nur=snowbild --praefix=vorher-live) bzw. volle Prüfung (--nur=snow) */
+    if (teileLive.includes('snowbild')) await snowPruefen(browser, ZIEL, new URL(ZIEL).host, true);
+    if (teileLive.includes('snow')) await snowPruefen(browser, ZIEL, new URL(ZIEL).host, false);
   } else {
     proxy = await proxyStarten();
     const host = new URL(proxy.basis).host;
@@ -799,6 +937,7 @@ try {
     if (teile.includes('ortszeit')) await ortszeitPruefen(browser, proxy.basis, host);
     if (teile.includes('reisenhoehe')) await reisenPruefen(browser, proxy.basis, host, true);
     if (teile.includes('reisen')) await reisenPruefen(browser, proxy.basis, host, false);
+    if (teile.includes('snow')) await snowPruefen(browser, proxy.basis, host, false);
   }
 } catch (e) {
   ergebnis.fehler.push(String(e.stack || e).slice(0, 500));
@@ -817,4 +956,5 @@ console.log(JSON.stringify({ tabs: ergebnis.tabs.length, tabsMitBefund: tabsFehl
   heute: ergebnis.heute.map(h => [h.name, h.ok]),
   tagesbogen: ergebnis.tagesbogen.map(t => [t.breite, t.zeit, t.ok, t.chip, t.legendeMin, t.datumMin]),
   abendbogen: ergebnis.abendbogen.map(t => [t.breite, t.fall, t.ok, t.tagZeile, t.chip, t.legendeMin, t.datumMin]),
-  ortszeit: ergebnis.ortszeit.map(t => [t.breite, t.fall, t.ok, t.chipVoll, t.legendeMin, t.datumMin]), fehler: ergebnis.fehler }, null, 1));
+  ortszeit: ergebnis.ortszeit.map(t => [t.breite, t.fall, t.ok, t.chipVoll, t.legendeMin, t.datumMin]),
+  snow: ergebnis.snow.map(t => [t.breite, t.ok, t.befunde]), fehler: ergebnis.fehler }, null, 1));
