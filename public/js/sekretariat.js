@@ -172,7 +172,7 @@ function sekSchrittKarte(kurz, s) {
   const offen = s.status === 'offen' && s.art === 'freigabe';
   return `
     <div class="card" style="padding:12px 14px;border-left:3px solid ${offen ? 'var(--accent,#2563eb)' : 'var(--border,#ddd)'}">
-      <div><b>Schritt ${s.id}: ${s.art === 'freigabe' ? 'Antwortentwurf freigeben' : esc(s.art)}</b>
+      <div><b>Schritt ${s.id}: ${s.art === 'freigabe' ? 'Auftrag an cc freigeben (Mailentwurf)' : esc(s.art)}</b>
         <span class="badge">${esc(SEK_SCHRITT[s.status] || s.status)}</span></div>
       ${offen ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben…</button>
@@ -211,7 +211,7 @@ async function sekDetail(schluessel) {
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s)).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
-      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar oder Anweisung (z. B. „kürzer, Termin 15.12. vorschlagen“)"></textarea>
+      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird mit „Jetzt freigeben“ ausgeführt"></textarea>
       <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">
         <button class="btn" data-sek-aktion="ereignis" data-art="kommentar" data-vorgang="${esc(kurz)}">Kommentar</button>
         <button class="btn" data-sek-aktion="ereignis" data-art="anweisung" data-vorgang="${esc(kurz)}" title="Geht in den Auftrag an cc">Anweisung</button>
@@ -246,8 +246,9 @@ async function sekFreigabeStart(kurz, schritt) {
   ziel.innerHTML = `
     <div style="margin-top:10px;padding:10px;border:1px solid var(--border,#ddd);border-radius:8px">
       <b>Sie geben genau das frei:</b>
-      <div style="font-size:14px;margin-top:4px">Antwortentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · Absender ${esc(i.absender || 'B')}</div>
-      <div style="white-space:pre-wrap;font-size:14px;margin:6px 0">${esc(i.naechsterSchritt)}</div>
+      <div style="font-size:14px;margin-top:4px">Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · Absender ${esc(p.absender || i.absender || 'B')}</div>
+      ${(p.hinweise || []).length ? `<div style="margin:6px 0"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul style="margin:2px 0;padding-left:20px">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
+      <div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
       <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. Es wird nur ein Entwurf angelegt, nichts gesendet.</div>
       <div style="display:flex;gap:8px;margin-top:8px">
@@ -291,6 +292,17 @@ async function sekEreignis(kurz, art) {
   try {
     await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
     await sekDetail(kurz);
+    /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
+       Freigabeschritt offen, gleich die Vorschau öffnen — erst „Jetzt freigeben“ schickt den Auftrag. */
+    if (art === 'anweisung') {
+      const knopf = document.querySelector('[data-sek-aktion="freigeben-start"]');
+      const m2 = document.getElementById('sekMeldung');
+      if (knopf) {
+        await sekFreigabeStart(kurz, Number(knopf.dataset.schritt));
+        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Jetzt freigeben“ (oben); dann wechselt der Vorgang nach „In Arbeit“.';
+        document.getElementById('sekVorschau-' + knopf.dataset.schritt)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (m2) m2.textContent = 'Anweisung gespeichert.';
+    }
   } catch (e) { if (m) m.textContent = 'Nicht gespeichert: ' + e.message; }
 }
 
