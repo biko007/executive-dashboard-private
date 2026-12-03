@@ -4,7 +4,7 @@
  * über proxyToCore durch (Sitzung, bei Änderungen zusätzlich CSRF).
  *
  * Freigabe in zwei Schritten: „Freigeben…“ holt die Vorschau (genau der Inhalt, auf den die
- * Freigabe gebunden wird, und der Auftragstext an cc); erst „Jetzt freigeben“ löst ein. Die
+ * Freigabe gebunden wird, und der Auftragstext an cc); erst „Freigabe bestätigen“ löst ein. Die
  * Kennung gilt einmal und nur für diesen Stand — ändert sich der Vorgang dazwischen, lehnt der
  * Core ab und die Ansicht lädt neu.
  *
@@ -168,7 +168,7 @@ function sekZeitleiste(z) {
     ${z.auftragNr ? `<div class="wiki-meta">Auftrag ${esc(z.auftragNr)}</div>` : ''}</li>`;
 }
 
-function sekSchrittKarte(kurz, s) {
+function sekSchrittKarte(kurz, s, anweisungen = []) {
   const offen = s.status === 'offen' && s.art === 'freigabe';
   return `
     <div class="card" style="padding:12px 14px;border-left:3px solid ${offen ? 'var(--accent,#2563eb)' : 'var(--border,#ddd)'}">
@@ -177,6 +177,7 @@ function sekSchrittKarte(kurz, s) {
       ${offen ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben…</button>
         <button class="btn" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button></div>
+        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Den Absender (bei Kündigung/Vertrag A) und den genauen Auftrag zeigt „Freigeben…“.</div>` : ''}
         <div id="sekVorschau-${s.id}"></div>` : ''}
     </div>`;
 }
@@ -208,10 +209,10 @@ async function sekDetail(schluessel) {
       ${v.verweis ? `<div class="system-hinweis">Verweis: ${esc(v.verweis)}</div>` : ''}
       <div style="margin-top:10px"><b>Nächster Schritt</b><div style="white-space:pre-wrap;font-size:14px">${esc(v.naechsterSchritt)}</div></div>
     </div>
-    ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s)).join('')}
+    ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
-      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird mit „Jetzt freigeben“ ausgeführt"></textarea>
+      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben…“ und „Freigabe bestätigen“ ausgeführt"></textarea>
       <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">
         <button class="btn" data-sek-aktion="ereignis" data-art="kommentar" data-vorgang="${esc(kurz)}">Kommentar</button>
         <button class="btn" data-sek-aktion="ereignis" data-art="anweisung" data-vorgang="${esc(kurz)}" title="Geht in den Auftrag an cc">Anweisung</button>
@@ -252,7 +253,7 @@ async function sekFreigabeStart(kurz, schritt) {
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
       <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. Es wird nur ein Entwurf angelegt, nichts gesendet.</div>
       <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt">Jetzt freigeben</button>
+        <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt">Freigabe bestätigen</button>
         <button class="btn" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
       </div>
     </div>`;
@@ -293,13 +294,13 @@ async function sekEreignis(kurz, art) {
     await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
     await sekDetail(kurz);
     /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
-       Freigabeschritt offen, gleich die Vorschau öffnen — erst „Jetzt freigeben“ schickt den Auftrag. */
+       Freigabeschritt offen, gleich die Vorschau öffnen — erst „Freigabe bestätigen“ schickt den Auftrag. */
     if (art === 'anweisung') {
       const knopf = document.querySelector('[data-sek-aktion="freigeben-start"]');
       const m2 = document.getElementById('sekMeldung');
       if (knopf) {
         await sekFreigabeStart(kurz, Number(knopf.dataset.schritt));
-        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Jetzt freigeben“ (oben); dann wechselt der Vorgang nach „In Arbeit“.';
+        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Freigabe bestätigen“ (oben, im blauen Kasten); dann wechselt der Vorgang nach „In Arbeit“.';
         document.getElementById('sekVorschau-' + knopf.dataset.schritt)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else if (m2) m2.textContent = 'Anweisung gespeichert.';
     }
