@@ -145,6 +145,11 @@ async function sekListe() {
     `<button class="nav-pill${id === SEK.ansicht ? ' active' : ''}" data-sek-aktion="ansicht" data-ansicht="${id}">${text} <b>${d.zaehler[id] ?? 0}</b></button>`).join('');
   c.innerHTML = `
     <div class="card" style="padding:14px 16px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+        <button class="btn btn-primary" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen jetzt durchsuchen (sonst stündlich um :07)">↻ Aktualisieren</button>
+        <button class="btn" data-sek-aktion="konten" title="Zum Banking: „Abgleich jetzt…“ je Bank (mit pushTAN)">Konten abrufen →</button>
+        <span id="sekAktualisierenStand" class="wiki-meta" role="status"></span>
+      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${pillen}</div>
       ${sekFilterleiste(d)}
       <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
@@ -154,6 +159,7 @@ async function sekListe() {
     <div id="sekListe">${d.vorgaenge.length ? d.vorgaenge.map(sekZeile).join('') : '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'}</div>`;
   const lu = document.getElementById('lastUpdate');
   if (lu) lu.textContent = 'Stand: ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  sekLaufStandZeigen();
 }
 
 /* Owner 03.12.2026: „Erledigt“ direkt in der Übersicht — für Dinge, die nicht hier behandelt
@@ -172,6 +178,49 @@ async function sekListeErledigt(knopf) {
     const m = document.getElementById('sekListeMeldung');
     if (m) m.textContent = `${kurz}: nicht gespeichert – ${e.message}`;
   }
+}
+
+/* Owner 03.12.2026: „Aktualisieren“ startet den Stundenlauf sofort (alle Postfächer und
+   Ablagen, nur lesend) und lädt die Liste neu, sobald er fertig ist. Banken nicht: dafür
+   „Konten abrufen →“ (Banking, Abgleich je Bank mit pushTAN). */
+function sekLaufStandText(s) {
+  return s && s.letztesEnde ? 'Zuletzt durchsucht: ' + fmtDT(s.letztesEnde) + (s.ergebnis && s.ergebnis !== 'success' ? ' (mit Fehler)' : '') : '';
+}
+async function sekLaufStandZeigen() {
+  const z = document.getElementById('sekAktualisierenStand');
+  if (!z || SEK.aktualisiertLaeuft) return;
+  try { z.textContent = sekLaufStandText(await apiFetch('/api/sekretariat/aktualisieren')); } catch { /* nur Anzeige */ }
+}
+async function sekAktualisieren(knopf) {
+  const z = document.getElementById('sekAktualisierenStand');
+  knopf.disabled = true;
+  SEK.aktualisiertLaeuft = true;
+  let r;
+  try { r = await sekSchreiben('/api/sekretariat/aktualisieren', {}); }
+  catch (e) { SEK.aktualisiertLaeuft = false; knopf.disabled = false; if (z) z.textContent = 'Nicht gestartet: ' + e.message; return; }
+  if (!r.gestartet && r.grund === 'gerade gelaufen') {
+    SEK.aktualisiertLaeuft = false; knopf.disabled = false;
+    if (z) z.textContent = 'Eben erst durchsucht (' + fmtDT(r.letzterStart) + ') – Liste ist aktuell.';
+    await sekListe();
+    return;
+  }
+  const start = Date.now();
+  if (z) z.textContent = 'Postfächer und Ablagen werden durchsucht … (meist unter einer Minute)';
+  for (let i = 0; i < 60; i++) {   // höchstens 5 Minuten
+    await new Promise((ok) => setTimeout(ok, 5000));
+    let s;
+    try { s = await apiFetch('/api/sekretariat/aktualisieren'); } catch { continue; }
+    if (!s.laeuft) {
+      SEK.aktualisiertLaeuft = false;
+      await sekListe();
+      const z2 = document.getElementById('sekAktualisierenStand');
+      if (z2) z2.textContent = (s.ergebnis === 'success' ? 'Aktualisiert: ' : 'Lauf mit Fehler beendet: ') + fmtDT(s.letztesEnde || new Date().toISOString())
+        + ' (' + Math.round((Date.now() - start) / 1000) + ' s)';
+      return;
+    }
+  }
+  SEK.aktualisiertLaeuft = false; knopf.disabled = false;
+  if (z) z.textContent = 'Der Lauf dauert länger als üblich – die Liste wird mit dem nächsten Öffnen aktuell.';
 }
 
 // ── Detail ───────────────────────────────────────────────────────────────
@@ -371,6 +420,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);
   else if (a === 'zurueck') sekListe();
   else if (a === 'naechster') sekNaechster(el);
+  else if (a === 'aktualisieren') sekAktualisieren(el);
+  else if (a === 'konten') showTab('banking');
   else if (a === 'freigeben-start') sekFreigabeStart(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'freigeben-jetzt') sekFreigabeJetzt(el);
   else if (a === 'freigeben-abbrechen') { SEK.vorschau = null; const z = document.getElementById('sekVorschau-' + el.dataset.schritt); if (z) z.innerHTML = ''; }
