@@ -124,7 +124,6 @@ function sekZeile(z) {
       <div style="margin-top:6px;font-size:13px;white-space:pre-wrap">${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
-        <button class="btn" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">Öffnen</button>
         ${['offen', 'wartet'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
     </div>`;
@@ -159,7 +158,7 @@ async function sekListe() {
 
 /* Owner 03.12.2026: „Erledigt“ direkt in der Übersicht — für Dinge, die nicht hier behandelt
    werden sollen. Gleicher Weg wie im Detail (Ereignis „erledigt“, Verlauf + Audit), umkehrbar
-   über Ansicht „Erledigt“ → Öffnen → „Wieder öffnen“. */
+   über Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“. */
 async function sekListeErledigt(knopf) {
   const kurz = knopf.dataset.vorgang;
   knopf.disabled = true;
@@ -167,7 +166,7 @@ async function sekListeErledigt(knopf) {
     await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'erledigt', text: 'in der Übersicht als erledigt markiert' });
     await sekListe();
     const m = document.getElementById('sekListeMeldung');
-    if (m) m.textContent = `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Öffnen → „Wieder öffnen“.`;
+    if (m) m.textContent = `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“.`;
   } catch (e) {
     knopf.disabled = false;
     const m = document.getElementById('sekListeMeldung');
