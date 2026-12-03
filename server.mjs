@@ -3137,6 +3137,12 @@ app.get('/api/wiki/pages', requireSession, proxyToCore);
 app.get('/api/briefing', requireSession, proxyToCore);
 /* Bereich Familie (Owner-Auftrag 29.11.2026): nur lesen, Daten und Logik im Core (modules/familie). */
 app.get('/api/familie', requireSession, proxyToCore);
+
+/* Sekretariat (Owner-Entscheidung 03.12.2026, Pilot): Vorgänge, Verlauf, Freigabe.
+   Logik im Core (modules/sekretariat). Lesen hinter Sitzung, Schreiben zusätzlich
+   hinter CSRF; X-Approval-Token reicht proxyToCore durch. */
+app.get('/api/sekretariat/*', requireSession, proxyToCore);
+app.post('/api/sekretariat/*', requireSession, requireCsrf, proxyToCore);
 /* Global Snow Monitor (Owner-Auftrag 30.11.2026): Daten und Logik im Core (modules/snow).
    Lesen hinter der Sitzung, Einstellungen ändern zusätzlich hinter CSRF (Audit im Core). */
 /* Snow Monitor v2 (02.12.2026): zwei Darstellungs-Endpunkte im Dashboard selbst
