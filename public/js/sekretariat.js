@@ -16,7 +16,7 @@
 const SEK = { ansicht: 'fuer-sie', filter: {}, csrf: '', daten: null };
 
 const SEK_ANSICHTEN = [
-  ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['kenntnis', 'Kenntnis'],
+  ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
   ['ruhend', 'Ruhend'], ['erledigt', 'Erledigt'], ['alle', 'Alle'],
 ];
 const SEK_STATUS = { offen: 'offen', wartet: 'wartet', ruhend: 'ruhend', freigegeben: 'freigegeben – cc arbeitet', erledigt: 'erledigt', abgelegt: 'abgelegt' };
