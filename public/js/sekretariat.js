@@ -22,7 +22,13 @@ const SEK_ANSICHTEN = [
 const SEK_STATUS = { offen: 'offen', wartet: 'wartet', ruhend: 'ruhend', freigegeben: 'freigegeben – cc arbeitet', erledigt: 'erledigt', abgelegt: 'abgelegt' };
 const SEK_SCHRITT = { offen: 'wartet auf Ihre Freigabe', freigegeben: 'freigegeben', uebergeben: 'an cc übergeben', pruefen: 'Ergebnis prüfen', erledigt: 'erledigt', abgelehnt: 'abgelehnt', erloschen: 'erloschen' };
 const SEK_EREIGNIS = { kommentar: 'Kommentar', anweisung: 'Anweisung', entscheidung: 'Entscheidung', freigabe: 'Freigabe', ablehnung: 'Ablehnung',
-  uebergabe: 'Übergabe an cc', ergebnis: 'Ergebnis', abschluss: 'Abschluss', besprochen: 'Besprochen', statuswechsel: 'Statuswechsel', wiedervorlage: 'Wiedervorlage' };
+  uebergabe: 'Übergabe an cc', ergebnis: 'Ergebnis', abschluss: 'Abschluss', besprochen: 'Besprochen', statuswechsel: 'Statuswechsel', wiedervorlage: 'Wiedervorlage',
+  bezug: 'Bezug', vermerk: 'Abschlussvermerk' };
+/* Gedächtnis (Owner 03.12.2026): Arten der Bezüge in der Reihenfolge der Akten-Übersicht. */
+const SEK_BEZUG_ARTEN = [['objekt', 'Objekte'], ['einheit', 'Einheiten'], ['fahrzeug', 'Fahrzeuge'], ['vertrag', 'Verträge'],
+  ['thema', 'Themen'], ['person', 'Personen'], ['firma', 'Firmen']];
+const SEK_BEZUG_ART = Object.fromEntries([['objekt', 'Objekt'], ['einheit', 'Einheit'], ['fahrzeug', 'Fahrzeug'], ['vertrag', 'Vertrag'],
+  ['thema', 'Thema'], ['person', 'Person'], ['firma', 'Firma']]);
 const SEK_FEHLER = {
   STALE_ENTITY: 'Der Vorgang hat sich seit der Vorschau geändert. Bitte den neuen Stand ansehen und erneut freigeben.',
   BODY_CHANGED: 'Der Inhalt hat sich seit der Vorschau geändert. Bitte erneut ansehen.',
@@ -68,17 +74,21 @@ async function sekSchreiben(url, body, extraHeader) {
   return daten;
 }
 
-function sekAdresse(vorgang) {
+function sekAdresse(vorgang, akte) {
   const url = new URL(window.location.href);
   url.searchParams.set('tab', 'sekretariat');
   url.searchParams.delete('token');
   if (vorgang) url.searchParams.set('vorgang', vorgang); else url.searchParams.delete('vorgang');
+  if (akte) url.searchParams.set('akte', akte); else url.searchParams.delete('akte');
+  url.searchParams.delete('akten');
   history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
 }
 
 async function loadSekretariat() {
-  const v = new URLSearchParams(location.search).get('vorgang');
-  if (v) return sekDetail(v);
+  const p = new URLSearchParams(location.search);
+  if (p.get('vorgang')) return sekDetail(p.get('vorgang'));
+  if (p.get('akte')) return sekAkte(p.get('akte'));
+  if (p.get('akten') !== null) return sekAkten();
   return sekListe();
 }
 
@@ -150,7 +160,8 @@ async function sekListe() {
         <button class="btn" data-sek-aktion="konten" title="Zum Banking: „Abgleich jetzt…“ je Bank (mit pushTAN)">Konten abrufen →</button>
         <span id="sekAktualisierenStand" class="wiki-meta" role="status"></span>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${pillen}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${pillen}
+        <button class="nav-pill" data-sek-aktion="akten" title="Geschichte je Objekt, Fahrzeug, Vertrag, Thema …">📁 Akten</button></div>
       ${sekFilterleiste(d)}
       <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
         Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.</div>
@@ -277,7 +288,9 @@ async function sekDetail(schluessel) {
         ${v.absender ? ' · Absender ' + esc(v.absender) : ''} · Frist ${esc(sekDatum(v.frist || v.fristAbgelaufen))} · Kennung ${esc(v.kennung)}</div>
       ${v.verweis ? `<div class="system-hinweis">Verweis: ${esc(v.verweis)}</div>` : ''}
       <div style="margin-top:10px"><b>Nächster Schritt</b><div style="white-space:pre-wrap;font-size:14px">${esc(v.naechsterSchritt)}</div></div>
+      ${sekBezugZeile(kurz, d.bezuege || [])}
     </div>
+    ${sekVermerkKarte(kurz, v)}
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
@@ -322,6 +335,167 @@ async function sekNaechster(knopf) {
   if (!ziel) { knopf.textContent = 'Letzter Vorgang dieser Ansicht'; return; }   // bleibt gesperrt
   window.scrollTo(0, 0);
   await sekDetail(ziel);
+}
+
+// ── Gedächtnis: Bezüge, Abschlussvermerk, Akten (Owner 03.12.2026) ──────
+
+function sekBezugZeile(kurz, bezuege) {
+  const chips = bezuege.map((b) => `<span class="badge" style="display:inline-flex;gap:4px;align-items:center" title="${esc(SEK_BEZUG_ART[b.art] || b.art)} · ${esc(b.quelle === 'owner' ? 'von Ihnen' : 'automatisch: ' + (b.grund || b.quelle))}">
+      <a href="#" data-sek-aktion="akte" data-bezug="${esc(b.id)}">${esc(SEK_BEZUG_ART[b.art] || b.art)}: ${esc(b.titel)}</a>
+      <button class="btn btn-ghost" style="padding:0 4px;min-height:0" data-sek-aktion="bezug-entfernen" data-vorgang="${esc(kurz)}" data-bezug="${esc(b.id)}" aria-label="Bezug entfernen">×</button></span>`).join(' ');
+  return `
+    <div style="margin-top:10px"><b>Bezüge</b> <span class="wiki-meta">— die Geschichte je Bezug steht unter 📁 Akten</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${chips || '<span class="wiki-meta">noch keine</span>'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
+        <select id="sekBezugArt" aria-label="Art des Bezugs">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select>
+        <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen" style="min-width:200px">
+        <datalist id="sekBezugListe"></datalist>
+        <button class="btn" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
+        <span id="sekBezugMeldung" class="wiki-meta" role="status"></span>
+      </div>
+    </div>`;
+}
+
+/** Vorschläge für das Eingabefeld: bekannte Bezüge der gewählten Art (einmal je Ansicht geladen). */
+async function sekBezugVorschlaege() {
+  if (!SEK.bezugListe) { try { SEK.bezugListe = (await apiFetch('/api/sekretariat/bezuege')).bezuege; } catch { SEK.bezugListe = []; } }
+  const art = (document.getElementById('sekBezugArt') || {}).value;
+  const dl = document.getElementById('sekBezugListe');
+  if (dl) dl.innerHTML = SEK.bezugListe.filter((b) => b.art === art).map((b) => `<option value="${esc(b.titel)}"></option>`).join('');
+}
+
+async function sekBezugZuordnen(kurz) {
+  const art = document.getElementById('sekBezugArt').value;
+  const titel = document.getElementById('sekBezugTitel').value.trim();
+  const m = document.getElementById('sekBezugMeldung');
+  if (!titel) { m.textContent = 'Bitte einen Bezug wählen oder benennen.'; return; }
+  await sekBezugVorschlaege();
+  const bekannt = SEK.bezugListe.find((b) => b.art === art && b.titel.toLowerCase() === titel.toLowerCase());
+  try {
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/bezuege`, bekannt ? { bezug: bekannt.id } : { art, titel });
+    SEK.bezugListe = null;
+    await sekDetail(kurz);
+  } catch (e) { m.textContent = 'Nicht zugeordnet: ' + e.message; }
+}
+
+async function sekBezugEntfernen(kurz, bezug) {
+  try {
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/bezuege/entfernen`, { bezug });
+    await sekDetail(kurz);
+  } catch (e) { const m = document.getElementById('sekBezugMeldung'); if (m) m.textContent = 'Nicht entfernt: ' + e.message; }
+}
+
+function sekVermerkKarte(kurz, v) {
+  if (v.status !== 'erledigt' && !v.abschluss) return '';
+  const a = v.abschluss;
+  return `
+    <div class="card" style="padding:14px 16px">
+      <b>Abschlussvermerk</b> <span class="wiki-meta">${a ? (a.quelle === 'owner' ? 'von Ihnen' : 'von der KI aus der Akte') + ', ' + esc(fmtDT(a.zeit)) : 'wird im nächsten Stundenlauf erzeugt'}</span>
+      <textarea id="sekVermerk" rows="3" style="width:100%;margin-top:6px" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
+      <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+        <button class="btn" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
+        <span id="sekVermerkMeldung" class="wiki-meta" role="status">Ein von Ihnen gespeicherter Vermerk wird nie automatisch überschrieben.</span>
+      </div>
+    </div>`;
+}
+
+async function sekVermerk(kurz) {
+  const text = document.getElementById('sekVermerk').value.trim();
+  const m = document.getElementById('sekVermerkMeldung');
+  if (!text) { m.textContent = 'Bitte einen Text eingeben.'; return; }
+  try { await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/abschluss`, { text }); m.textContent = 'Gespeichert.'; }
+  catch (e) { m.textContent = 'Nicht gespeichert: ' + e.message; }
+}
+
+async function sekAkten(suche) {
+  sekAdresse(null, null);
+  const url = new URL(window.location.href); url.searchParams.set('akten', ''); url.searchParams.delete('token');
+  history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
+  const c = document.getElementById('content');
+  let d;
+  try { d = await apiFetch('/api/sekretariat/bezuege' + (suche ? '?q=' + encodeURIComponent(suche) : '')); }
+  catch (e) { c.innerHTML = '<div class="empty">Akten nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="zurueck">Zur Liste</button>'; return; }
+  const gruppen = SEK_BEZUG_ARTEN.map(([art, text]) => {
+    const liste = d.bezuege.filter((b) => b.art === art && (b.anzahl > 0 || art !== 'firma'));
+    if (!liste.length) return '';
+    return `<div class="card" style="padding:12px 14px"><b>${text}</b> <span class="wiki-meta">${liste.length}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${liste.map((b) =>
+        `<a href="#" class="nav-pill" data-sek-aktion="akte" data-bezug="${esc(b.id)}" title="${b.letzte ? 'zuletzt ' + esc(sekDatum(b.letzte)) : ''}">${esc(b.titel)} <b>${b.anzahl}</b></a>`).join('')}</div></div>`;
+  }).join('');
+  c.innerHTML = `
+    <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button>
+      <input type="search" id="sekAktenSuche" placeholder="Akte suchen" value="${esc(suche || '')}" style="min-width:180px"></div>
+    <div class="system-hinweis">Je Objekt, Fahrzeug, Vertrag, Thema … die Geschichte aller Vorgänge. Bezüge entstehen automatisch
+      (Stammdaten, Absender, Kennzeichen/Nummern, KI im Stundenlauf); im Vorgang können Sie sie ergänzen oder entfernen.</div>
+    ${gruppen || '<div class="empty">Noch keine Akten.</div>'}`;
+}
+
+async function sekAkte(id) {
+  sekAdresse(null, id);
+  const c = document.getElementById('content');
+  let d;
+  try { d = await apiFetch('/api/sekretariat/bezuege/' + encodeURIComponent(id)); }
+  catch (e) { c.innerHTML = '<div class="empty">Akte nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="akten">Zu den Akten</button>'; return; }
+  const b = d.bezug;
+  const link = (x) => `<a href="#" data-sek-aktion="akte" data-bezug="${esc(x.id)}">${esc(x.titel)}</a>`;
+  const fach = d.fachdaten.map((f) => `<div class="card" style="padding:12px 14px"><b>${esc(f.titel)}</b>
+    <ul style="margin:6px 0;padding-left:18px">${f.zeilen.map((z) => `<li>${esc(z)}</li>`).join('')}</ul></div>`).join('');
+  const vorgaenge = d.vorgaenge.map((e) => `
+    <li><span class="wiki-meta">${esc(sekDatum(e.von))}${e.bis !== e.von ? ' – ' + esc(sekDatum(e.bis)) : ''} · ${esc(SEK_STATUS[e.status] || e.status)}${e.betrag ? ' · ' + esc(sekEuro(e.betrag)) : ''}${e.ueber.length ? ' · über ' + esc(e.ueber.join(', ')) : ''}</span><br>
+      <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(e.kurz || e.kennung)}" style="font-weight:600">${esc(e.kurz || e.kennung)}</a> ${esc(e.titel)}
+      <div style="font-size:13px;white-space:pre-wrap">${e.textArt === 'abschluss' ? '<b>Ergebnis:</b> ' : '<span class="wiki-meta">Stand:</span> '}${esc(e.text)}</div></li>`).join('');
+  c.innerHTML = `
+    <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sek-aktion="akten">← Akten</button>
+      <button class="btn" data-sek-aktion="akte-mappe" data-bezug="${esc(b.id)}" title="Alles als Textdatei, z. B. für Verkauf, Anwalt, Handwerker">Textmappe herunterladen</button></div>
+    <div class="card" style="padding:16px">
+      <h3 style="font-size:16px;margin:0 0 4px">Akte ${esc(b.titel)} <span class="badge">${esc(b.artText)}</span></h3>
+      <div class="wiki-meta">${d.vorgaenge.length} Vorgänge, davon ${d.offen} offen${d.ober ? ' · gehört zu ' + link(d.ober) : ''}
+        ${b.merkmale.length ? ' · erkannt an: ' + esc(b.merkmale.join(', ')) : ''} · ${b.quelle === 'stamm' ? 'aus den Stammdaten' : b.quelle === 'owner' ? 'von Ihnen angelegt' : 'automatisch angelegt'}</div>
+      ${d.unterbezuege.length ? `<div style="margin-top:6px">Umfasst: ${d.unterbezuege.map(link).join(', ')}</div>` : ''}
+      ${b.quelle !== 'stamm' ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">
+        <input id="sekAkteTitel" value="${esc(b.titel)}" aria-label="Titel" style="min-width:200px">
+        <button class="btn" data-sek-aktion="akte-umbenennen" data-bezug="${esc(b.id)}">Umbenennen</button>
+        <input id="sekAkteZiel" list="sekAkteZiele" placeholder="zusammenführen mit …" style="min-width:200px"><datalist id="sekAkteZiele"></datalist>
+        <button class="btn" data-sek-aktion="akte-zusammenfuehren" data-bezug="${esc(b.id)}" data-art="${esc(b.art)}">Zusammenführen</button>
+        <span id="sekAkteMeldung" class="wiki-meta" role="status"></span></div>` : ''}
+    </div>
+    ${fach}
+    <div class="card" style="padding:14px 16px"><b>Vorgänge</b> <span class="wiki-meta">neueste zuerst</span>
+      <ul style="margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:10px">${vorgaenge || '<li class="wiki-meta">keine</li>'}</ul></div>`;
+  if (b.quelle !== 'stamm') {
+    try {
+      const alle = (await apiFetch('/api/sekretariat/bezuege')).bezuege.filter((x) => x.art === b.art && x.id !== b.id);
+      SEK.akteZiele = alle;
+      const dl = document.getElementById('sekAkteZiele');
+      if (dl) dl.innerHTML = alle.map((x) => `<option value="${esc(x.titel)}"></option>`).join('');
+    } catch { /* ohne Vorschläge */ }
+  }
+}
+
+async function sekAkteMappe(id) {
+  const res = await netzFetch('/dashboard/api/sekretariat/bezuege/' + encodeURIComponent(id) + '?format=md&token=' + encodeURIComponent(TOKEN));
+  if (!res.ok) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([await res.text()], { type: 'text/markdown;charset=utf-8' }));
+  a.download = 'akte-' + id.replace(':', '-') + '.md';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+async function sekAkteAendern(el, aktion) {
+  const id = el.dataset.bezug;
+  const m = document.getElementById('sekAkteMeldung');
+  try {
+    if (aktion === 'umbenennen') {
+      await sekSchreiben(`/api/sekretariat/bezuege/${encodeURIComponent(id)}/umbenennen`, { titel: document.getElementById('sekAkteTitel').value });
+      return sekAkte(id);
+    }
+    const wahl = document.getElementById('sekAkteZiel').value.trim().toLowerCase();
+    const ziel = (SEK.akteZiele || []).find((x) => x.titel.toLowerCase() === wahl);
+    if (!ziel) { m.textContent = 'Bitte eine vorhandene Akte derselben Art wählen.'; return; }
+    await sekSchreiben(`/api/sekretariat/bezuege/${encodeURIComponent(id)}/zusammenfuehren`, { ziel: ziel.id });
+    return sekAkte(ziel.id);
+  } catch (e) { if (m) m.textContent = 'Nicht gespeichert: ' + e.message; }
 }
 
 // ── Freigabe ─────────────────────────────────────────────────────────────
@@ -428,16 +602,39 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
+  else if (a === 'akten') { window.scrollTo(0, 0); sekAkten(); }
+  else if (a === 'akte') { window.scrollTo(0, 0); sekAkte(el.dataset.bezug); }
+  else if (a === 'akte-mappe') sekAkteMappe(el.dataset.bezug);
+  else if (a === 'akte-umbenennen') sekAkteAendern(el, 'umbenennen');
+  else if (a === 'akte-zusammenfuehren') sekAkteAendern(el, 'zusammenfuehren');
+  else if (a === 'bezug-zuordnen') sekBezugZuordnen(el.dataset.vorgang);
+  else if (a === 'bezug-entfernen') sekBezugEntfernen(el.dataset.vorgang, el.dataset.bezug);
+  else if (a === 'vermerk') sekVermerk(el.dataset.vorgang);
 });
+/* Bezug-Eingabe: Vorschläge zur gewählten Art; Akten-Suche. */
+document.addEventListener('focusin', (ev) => {
+  if (currentTab === 'sekretariat' && ev.target.id === 'sekBezugTitel') sekBezugVorschlaege();
+});
+let sekAktenTimer = null;
 
 let sekSuchTimer = null;
 document.addEventListener('change', (ev) => {
+  if (currentTab === 'sekretariat' && ev.target.id === 'sekBezugArt') { sekBezugVorschlaege(); return; }
   const el = ev.target.closest('[data-sek-filter]');
   if (!el || currentTab !== 'sekretariat') return;
   SEK.filter[el.dataset.sekFilter] = el.value;
   sekListe();
 });
 document.addEventListener('input', (ev) => {
+  if (currentTab === 'sekretariat' && ev.target.id === 'sekAktenSuche') {
+    clearTimeout(sekAktenTimer);
+    const wert = ev.target.value;
+    sekAktenTimer = setTimeout(() => sekAkten(wert).then(() => {
+      const neu = document.getElementById('sekAktenSuche');
+      if (neu) { neu.focus(); neu.setSelectionRange(neu.value.length, neu.value.length); }
+    }), 350);
+    return;
+  }
   const el = ev.target.closest('[data-sek-filter="q"]');
   if (!el || currentTab !== 'sekretariat') return;
   clearTimeout(sekSuchTimer);
