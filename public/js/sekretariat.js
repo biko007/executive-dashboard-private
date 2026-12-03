@@ -219,7 +219,8 @@ async function sekDetail(schluessel) {
   }).join('');
   const offen = ['offen', 'wartet'].includes(v.status);
   c.innerHTML = `
-    <div style="margin-bottom:8px"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button></div>
+    <div style="margin-bottom:8px;display:flex;gap:8px"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button>
+      <button class="btn" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button></div>
     <div class="card" style="padding:16px">
       <h3 style="font-size:16px;margin:0 0 4px">${esc(kurz)} <span class="badge">${esc(SEK_STATUS[v.status] || v.status)}</span></h3>
       <div>${esc(v.titel)}</div>
@@ -249,6 +250,29 @@ async function sekDetail(schluessel) {
     ${docs ? `<div class="card" style="padding:14px 16px"><b>Dokumente</b><ul style="margin:6px 0;padding-left:20px">${docs}</ul></div>` : ''}
     <div class="card" style="padding:14px 16px"><b>Verlauf</b>
       <ul style="margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${d.zeitleiste.map(sekZeitleiste).join('')}</ul></div>`;
+}
+
+/* Owner 03.12.2026: „Nächster Vorgang →“ neben „Zur Liste“. Reihenfolge = aktuelle Liste
+   (Ansicht, Filter, Dringlichkeit). Die Liste wird frisch geholt, damit ein eben erledigter
+   Vorgang nicht mehr mitzählt; steht der aktuelle nicht (mehr) darin, geht es zum ersten. */
+async function sekNaechster(knopf) {
+  const kurz = knopf.dataset.vorgang;
+  knopf.disabled = true;
+  const vorher = (SEK.daten?.vorgaenge || []).map((z) => z.kurz || z.kennung);
+  const q = new URLSearchParams({ ansicht: SEK.ansicht });
+  for (const [k, w] of Object.entries(SEK.filter)) if (w) q.set(k, w);
+  let liste;
+  try { SEK.daten = await apiFetch('/api/sekretariat/vorgaenge?' + q.toString()); liste = SEK.daten.vorgaenge.map((z) => z.kurz || z.kennung); }
+  catch (e) { knopf.disabled = false; knopf.textContent = 'Nächster Vorgang → (Liste nicht abrufbar)'; return; }
+  let i = liste.indexOf(kurz);
+  let ziel = i >= 0 ? liste[i + 1] : null;
+  if (i < 0) {   // aktueller Vorgang ist nicht mehr in der Liste (z. B. erledigt): Nachfolger aus der alten Reihenfolge
+    const alt = vorher.indexOf(kurz);
+    ziel = alt >= 0 ? vorher.slice(alt + 1).find((k) => liste.includes(k)) : liste[0];
+  }
+  if (!ziel) { knopf.textContent = 'Letzter Vorgang dieser Ansicht'; return; }   // bleibt gesperrt
+  window.scrollTo(0, 0);
+  await sekDetail(ziel);
 }
 
 // ── Freigabe ─────────────────────────────────────────────────────────────
@@ -346,6 +370,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'ansicht') { SEK.ansicht = el.dataset.ansicht; sekListe(); }
   else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);
   else if (a === 'zurueck') sekListe();
+  else if (a === 'naechster') sekNaechster(el);
   else if (a === 'freigeben-start') sekFreigabeStart(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'freigeben-jetzt') sekFreigabeJetzt(el);
   else if (a === 'freigeben-abbrechen') { SEK.vorschau = null; const z = document.getElementById('sekVorschau-' + el.dataset.schritt); if (z) z.innerHTML = ''; }
