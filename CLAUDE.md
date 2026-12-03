@@ -182,6 +182,8 @@ GET       /api/wiki/pages/:slug/revisions[/:rev] → proxyToCore
 GET       /api/wiki/file|preview|thumb/:slug/:filename → Datei vom Dateisystem
 POST      /api/wiki/pages/:slug/attachments → Upload + Core-Metadaten (CSRF)
 GET       /wiki/:slug                  → Redirect auf /dashboard/?tab=wiki&page=<slug>
+GET       /api/sekretariat/*           → proxyToCore (Reiter „Sekretariat“, 03.12.2026)
+POST      /api/sekretariat/*           → proxyToCore (CSRF; Freigabe mit X-Approval-Token aus der Vorschau)
 ```
 
 ## Wiki-Tab (Stand 2026-09-28)
