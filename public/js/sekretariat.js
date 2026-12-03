@@ -3,7 +3,7 @@
  * Daten und Logik im Core (modules/sekretariat, /api/sekretariat/*), das Dashboard reicht
  * über proxyToCore durch (Sitzung, bei Änderungen zusätzlich CSRF).
  *
- * Freigabe in zwei Schritten: „Freigeben…“ holt die Vorschau (genau der Inhalt, auf den die
+ * Freigabe in zwei Schritten: „Freigeben“ holt die Vorschau (genau der Inhalt, auf den die
  * Freigabe gebunden wird, und der Auftragstext an cc); erst „Freigabe bestätigen“ löst ein. Die
  * Kennung gilt einmal und nur für diesen Stand — ändert sich der Vorgang dazwischen, lehnt der
  * Core ab und die Ansicht lädt neu.
@@ -110,7 +110,7 @@ function sekZeile(z) {
     : z.fristAbgelaufen ? `<span style="color:var(--danger,#b42318)">Frist abgelaufen ${esc(sekDatum(z.fristAbgelaufen))}</span>` : '';
   const schritt = z.schritt ? `<span class="badge">${esc(SEK_SCHRITT[z.schritt.status] || z.schritt.status)}</span>` : '';
   const freigabe = z.schritt && z.schritt.status === 'offen' && z.schritt.art === 'freigabe'
-    ? `<button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(z.kurz || z.kennung)}" data-schritt="${z.schritt.id}">Freigeben…</button>` : '';
+    ? `<button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(z.kurz || z.kennung)}" data-schritt="${z.schritt.id}">Freigeben</button>` : '';
   return `
     <div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -125,6 +125,7 @@ function sekZeile(z) {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
         <button class="btn" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">Öffnen</button>
+        ${['offen', 'wartet'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
     </div>`;
 }
@@ -150,9 +151,28 @@ async function sekListe() {
       <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
         Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.</div>
     </div>
+    <div id="sekListeMeldung" class="wiki-meta" role="status" style="margin:4px 2px"></div>
     <div id="sekListe">${d.vorgaenge.length ? d.vorgaenge.map(sekZeile).join('') : '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'}</div>`;
   const lu = document.getElementById('lastUpdate');
   if (lu) lu.textContent = 'Stand: ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/* Owner 03.12.2026: „Erledigt“ direkt in der Übersicht — für Dinge, die nicht hier behandelt
+   werden sollen. Gleicher Weg wie im Detail (Ereignis „erledigt“, Verlauf + Audit), umkehrbar
+   über Ansicht „Erledigt“ → Öffnen → „Wieder öffnen“. */
+async function sekListeErledigt(knopf) {
+  const kurz = knopf.dataset.vorgang;
+  knopf.disabled = true;
+  try {
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'erledigt', text: 'in der Übersicht als erledigt markiert' });
+    await sekListe();
+    const m = document.getElementById('sekListeMeldung');
+    if (m) m.textContent = `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Öffnen → „Wieder öffnen“.`;
+  } catch (e) {
+    knopf.disabled = false;
+    const m = document.getElementById('sekListeMeldung');
+    if (m) m.textContent = `${kurz}: nicht gespeichert – ${e.message}`;
+  }
 }
 
 // ── Detail ───────────────────────────────────────────────────────────────
@@ -175,9 +195,9 @@ function sekSchrittKarte(kurz, s, anweisungen = []) {
       <div><b>Schritt ${s.id}: ${s.art === 'freigabe' ? 'Auftrag an cc freigeben (Mailentwurf)' : esc(s.art)}</b>
         <span class="badge">${esc(SEK_SCHRITT[s.status] || s.status)}</span></div>
       ${offen ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben…</button>
+        <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben</button>
         <button class="btn" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button></div>
-        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Den Absender (bei Kündigung/Vertrag A) und den genauen Auftrag zeigt „Freigeben…“.</div>` : ''}
+        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Den Absender (bei Kündigung/Vertrag A) und den genauen Auftrag zeigt „Freigeben“.</div>` : ''}
         <div id="sekVorschau-${s.id}"></div>` : ''}
     </div>`;
 }
@@ -212,7 +232,7 @@ async function sekDetail(schluessel) {
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
-      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben…“ und „Freigabe bestätigen“ ausgeführt"></textarea>
+      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben“ und „Freigabe bestätigen“ ausgeführt"></textarea>
       <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">
         <button class="btn" data-sek-aktion="ereignis" data-art="kommentar" data-vorgang="${esc(kurz)}">Kommentar</button>
         <button class="btn" data-sek-aktion="ereignis" data-art="anweisung" data-vorgang="${esc(kurz)}" title="Geht in den Auftrag an cc">Anweisung</button>
@@ -332,6 +352,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'freigeben-abbrechen') { SEK.vorschau = null; const z = document.getElementById('sekVorschau-' + el.dataset.schritt); if (z) z.innerHTML = ''; }
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
+  else if (a === 'liste-erledigt') sekListeErledigt(el);
 });
 
 let sekSuchTimer = null;
