@@ -111,6 +111,11 @@ function sekFilterleiste(d) {
         ${[['', 'jede Wartezeit'], ['7', '≥ 7 Tage'], ['14', '≥ 14 Tage'], ['30', '≥ 30 Tage']]
           .map(([w, t]) => `<option value="${w}"${String(f.wartetage || '') === w ? ' selected' : ''}>${t}</option>`).join('')}
       </select>
+      <select data-sek-filter="delegiert" aria-label="Delegiert">
+        ${[['', 'Delegation: alle'], ['alle', 'delegiert (alle)'], ['keine', 'nicht delegiert'],
+           ...(d.filterwerte.personen || []).map((p) => [p.wert, `an ${p.text} (${p.anzahl})`])]
+          .map(([w, t]) => `<option value="${esc(w)}"${(f.delegiert || '') === w ? ' selected' : ''}>${esc(t)}</option>`).join('')}
+      </select>
       <input type="search" data-sek-filter="q" placeholder="Suche" value="${esc(f.q || '')}" style="min-width:140px">
     </div>`;
 }
@@ -130,6 +135,7 @@ function sekZeile(z) {
       <div style="margin:2px 0 6px">${esc(z.titel)}</div>
       <div class="wiki-meta" style="display:flex;gap:10px;flex-wrap:wrap">
         ${frist}${z.betrag ? `<span>${esc(sekEuro(z.betrag))}</span>` : ''}<span>seit ${z.wartetage} Tagen unverändert</span>${schritt}
+        ${z.delegiert ? `<span class="badge" title="delegiert am ${esc(sekDatum(z.delegiert.seit))}${z.delegiert.benachrichtigt ? ', mit Benachrichtigung' : ', nur Vermerk'}">→ ${esc(z.delegiert.name)}</span>` : ''}
       </div>
       <div style="margin-top:6px;font-size:13px;white-space:pre-wrap">${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
@@ -238,8 +244,10 @@ async function sekAktualisieren(knopf) {
 
 function sekZeitleiste(z) {
   if (z.typ === 'element') {
-    return `<li><span class="wiki-meta">${esc(fmtDT(z.zeit))} · ${esc(z.quelle)} · ${esc(z.von || '')}</span><br>
+    return `<li><span class="wiki-meta">${esc(fmtDT(z.zeit))} · ${esc(z.quelle)} · ${esc(z.von || '')}${z.richtung === 'gesendet' ? ' · von Ihnen gesendet' : ''}</span><br>
       <b>${esc(z.titel)}</b>${z.vorschlag ? ` <span class="wiki-meta">(${esc(z.vorschlag)})</span>` : ''}
+      <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="original" data-element="${esc(z.kennung)}" data-typ="${esc(z.elementTyp || '')}">${z.elementTyp === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
+      <div id="sekOriginal-${esc(z.kennung)}"></div>
       ${z.erwartet ? `<div style="font-size:13px">Erwartet: ${esc(z.erwartet)}${z.bis ? ' bis ' + esc(sekDatum(z.bis)) : ''}</div>` : ''}</li>`;
   }
   return `<li><span class="wiki-meta">${esc(fmtDT(z.zeit))} · ${esc(z.kanal)} · ${esc(z.akteur)}</span><br>
@@ -288,7 +296,12 @@ async function sekDetail(schluessel) {
         ${v.absender ? ' · Absender ' + esc(v.absender) : ''} · Frist ${esc(sekDatum(v.frist || v.fristAbgelaufen))} · Kennung ${esc(v.kennung)}</div>
       ${v.verweis ? `<div class="system-hinweis">Verweis: ${esc(v.verweis)}</div>` : ''}
       <div style="margin-top:10px"><b>Nächster Schritt</b><div style="white-space:pre-wrap;font-size:14px">${esc(v.naechsterSchritt)}</div></div>
+      ${d.schreiben ? `<div class="system-hinweis" style="margin-top:10px">Es geht um: <b>${esc(d.schreiben.titel)}</b>
+        <span class="wiki-meta">· ${esc(d.schreiben.von || '')} · ${esc(sekDatum(d.schreiben.datum))}</span>
+        <button class="btn" style="margin-left:6px" data-sek-aktion="original" data-element="${esc(d.schreiben.kennung)}" data-typ="${esc(d.schreiben.typ)}" data-ziel="sekOriginalOben">${d.schreiben.typ === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
+        <div id="sekOriginalOben"></div></div>` : ''}
       ${sekBezugZeile(kurz, d.bezuege || [])}
+      ${sekDelegationZeile(kurz, v.delegiert, d.personen || [])}
     </div>
     ${sekVermerkKarte(kurz, v)}
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
@@ -335,6 +348,72 @@ async function sekNaechster(knopf) {
   if (!ziel) { knopf.textContent = 'Letzter Vorgang dieser Ansicht'; return; }   // bleibt gesperrt
   window.scrollTo(0, 0);
   await sekDetail(ziel);
+}
+
+// ── Original öffnen und Delegieren (Owner 03.12.2026) ───────────────────
+
+/* Datei bzw. Anhang im neuen Tab: Das Fenster wird sofort beim Klick geöffnet (sonst blockt
+   der Browser auf dem Telefon das Popup), der Inhalt kommt als Blob nach. */
+async function sekDateiOeffnen(element, anhang) {
+  const fenster = window.open('', '_blank');
+  const url = '/dashboard/api/sekretariat/elemente/' + encodeURIComponent(element) + '/datei?token=' + encodeURIComponent(TOKEN) + (anhang ? '&anhang=' + anhang : '');
+  try {
+    const res = await netzFetch(url);
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'HTTP ' + res.status);
+    const blob = await res.blob();
+    const ziel = URL.createObjectURL(blob);
+    if (fenster) fenster.location.href = ziel; else window.location.href = ziel;
+    setTimeout(() => URL.revokeObjectURL(ziel), 120000);
+  } catch (e) {
+    if (fenster) fenster.close();
+    alert('Original nicht abrufbar: ' + e.message);
+  }
+}
+
+async function sekOriginal(el) {
+  const element = el.dataset.element;
+  if (el.dataset.typ !== 'mail') return sekDateiOeffnen(element);
+  const ziel = document.getElementById(el.dataset.ziel || 'sekOriginal-' + element);
+  if (!ziel) return;
+  if (ziel.innerHTML) { ziel.innerHTML = ''; return; }   // zweiter Klick schließt
+  ziel.innerHTML = '<div class="wiki-meta">Mail wird aus dem Postfach geholt …</div>';
+  try {
+    const o = await apiFetch('/api/sekretariat/elemente/' + encodeURIComponent(element) + '/original');
+    ziel.innerHTML = `<div class="card" style="padding:10px 12px;margin-top:6px;background:var(--surface-2,#fafafa)">
+      <div class="wiki-meta">Von ${esc(o.von || '')}${o.an ? ' · an ' + esc(o.an) : ''} · ${esc(fmtDT(o.datum))}</div>
+      <div style="font-weight:600;margin:2px 0 6px">${esc(o.titel)}</div>
+      ${o.anhaenge.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${o.anhaenge.map((a) =>
+        `<button class="btn" data-sek-aktion="anhang" data-element="${esc(element)}" data-nr="${a.nr}">📎 ${esc(a.name)}</button>`).join('')}</div>` : ''}
+      <div style="white-space:pre-wrap;font-size:13px;max-height:420px;overflow:auto">${esc(o.text || '(ohne Text)')}</div></div>`;
+  } catch (e) { ziel.innerHTML = '<div class="wiki-meta">Nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; }
+}
+
+function sekDelegationZeile(kurz, del, personen) {
+  if (del) {
+    return `<div style="margin-top:10px"><b>Delegiert</b> an ${esc(del.name)} seit ${esc(sekDatum(del.seit))}
+      <span class="wiki-meta">${del.benachrichtigt ? '· mit Benachrichtigung (Entwurf „' + esc(del.entwurf || '') + '“ im Postfach von Hans Dampf)' : '· nur Vermerk für Sie'}</span>
+      <button class="btn" style="margin-left:6px" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="">Aufheben</button>
+      <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div></div>`;
+  }
+  return `<div style="margin-top:10px"><b>Delegieren</b> <span class="wiki-meta">— nur Vermerk für Sie oder zusätzlich Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC; senden tun Sie)</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${personen.map((p) =>
+      `<span style="display:inline-flex;gap:4px"><button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" title="Nur vermerken, keine Nachricht">${esc(p.text)}</button>
+       <button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" data-benachrichtigen="1" title="Vermerken und Mailentwurf mit dem Schreiben anlegen">✉</button></span>`).join('')}</div>
+    <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div></div>`;
+}
+
+async function sekDelegieren(el) {
+  const kurz = el.dataset.vorgang;
+  const m = document.getElementById('sekDelegationMeldung');
+  const mit = el.dataset.benachrichtigen === '1';
+  el.disabled = true;
+  if (m) m.textContent = mit ? 'Entwurf wird angelegt (Schreiben wird geholt) …' : 'Wird gespeichert …';
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/delegieren`, { an: el.dataset.an || null, benachrichtigen: mit });
+    await sekDetail(kurz);
+    const m2 = document.getElementById('sekDelegationMeldung');
+    if (m2 && r.hinweis) m2.textContent = r.hinweis;
+  } catch (e) { el.disabled = false; if (m) m.textContent = 'Nicht gespeichert: ' + e.message; }
 }
 
 // ── Gedächtnis: Bezüge, Abschlussvermerk, Akten (Owner 03.12.2026) ──────
@@ -610,6 +689,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bezug-zuordnen') sekBezugZuordnen(el.dataset.vorgang);
   else if (a === 'bezug-entfernen') sekBezugEntfernen(el.dataset.vorgang, el.dataset.bezug);
   else if (a === 'vermerk') sekVermerk(el.dataset.vorgang);
+  else if (a === 'original') sekOriginal(el);
+  else if (a === 'anhang') sekDateiOeffnen(el.dataset.element, Number(el.dataset.nr));
+  else if (a === 'delegieren') sekDelegieren(el);
 });
 /* Bezug-Eingabe: Vorschläge zur gewählten Art; Akten-Suche. */
 document.addEventListener('focusin', (ev) => {

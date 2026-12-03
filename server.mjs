@@ -3141,6 +3141,27 @@ app.get('/api/familie', requireSession, proxyToCore);
 /* Sekretariat (Owner-Entscheidung 03.12.2026, Pilot): Vorgänge, Verlauf, Freigabe.
    Logik im Core (modules/sekretariat). Lesen hinter Sitzung, Schreiben zusätzlich
    hinter CSRF; X-Approval-Token reicht proxyToCore durch. */
+/* Original eines Vorgangselements als Datei (Owner 03.12.2026): proxyToCore reicht nur JSON/Text
+   durch und würde ein PDF zerstören — hier die Bytes unverändert, Typ und Dateiname vom Core. */
+app.get('/api/sekretariat/elemente/:id/datei', requireSession, async (req, res) => {
+  const session = req.dashboardSession;
+  if (!/^[md]-[0-9a-f]{6,16}$/.test(req.params.id)) return res.status(400).json({ error: 'Element-Kennung ungültig' });
+  try {
+    const anhang = Number(req.query.anhang) || '';
+    const coreRes = await fetch(`${CORE_BASE}/api/sekretariat/elemente/${req.params.id}/datei${anhang ? `?anhang=${anhang}` : ''}`, {
+      headers: { Authorization: `Bearer ${CORE_SERVICE_TOKEN}`, 'X-Actor': session.actor, 'X-Dashboard-Session-ID': session.id },
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (!coreRes.ok) return res.status(coreRes.status).json(await coreRes.json().catch(() => ({ error: `HTTP ${coreRes.status}` })));
+    for (const h of ['content-type', 'content-disposition', 'content-security-policy', 'x-content-type-options']) {
+      const w = coreRes.headers.get(h); if (w) res.setHeader(h, w);
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(Buffer.from(await coreRes.arrayBuffer()));
+  } catch (e) {
+    res.status(502).json({ error: 'Original nicht abrufbar' });
+  }
+});
 app.get('/api/sekretariat/*', requireSession, proxyToCore);
 app.post('/api/sekretariat/*', requireSession, requireCsrf, proxyToCore);
 /* Global Snow Monitor (Owner-Auftrag 30.11.2026): Daten und Logik im Core (modules/snow).
