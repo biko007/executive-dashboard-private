@@ -19,7 +19,7 @@ const RT_FELDER = [
   ['status', 'Vielflieger-Status', 'text'],
   ['email', 'E-Mail', 'email'],
   ['handy', 'Handy', 'tel'],
-  ['notiz', 'Notiz', 'text'],
+  ['notiz', 'Notiz', 'lang'],
 ];
 
 async function rtLaden() {
@@ -172,13 +172,15 @@ function rtReisenDerPerson(id, trips) {
 }
 
 function rtFeld(p, [schluessel, label, art]) {
-  const eingabe = document.createElement('input');
-  eingabe.className = 'input';
+  /* Notiz mehrzeilig über die ganze Breite, alles andere einzeilig */
+  const eingabe = document.createElement(art === 'lang' ? 'textarea' : 'input');
+  eingabe.className = art === 'lang' ? 'textarea' : 'input';
   eingabe.name = schluessel;
   eingabe.autocomplete = 'off';
-  eingabe.type = art === 'geheim' ? 'password' : art;
+  if (art === 'lang') eingabe.rows = 3;
+  else eingabe.type = art === 'geheim' ? 'password' : art;
   eingabe.value = p[schluessel] || '';
-  const feld = rvEl('label', 'field rt-feld', rvEl('span', 'field-label', label));
+  const feld = rvEl('label', 'field rt-feld' + (art === 'lang' ? ' rt-feld-breit' : ''), rvEl('span', 'field-label', label));
   if (art === 'geheim') {
     const zeigen = rvEl('button', 'btn btn-secondary rt-zeigen', 'anzeigen');
     zeigen.type = 'button';

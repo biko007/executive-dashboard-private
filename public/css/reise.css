@@ -320,3 +320,4 @@
 .rt-pass { display: flex; gap: 8px; flex-wrap: wrap; }
 .rt-warnung { margin: 4px 0; padding: 6px 10px; border-radius: 8px; background: var(--gold-weak); color: var(--on-gold-weak); font-size: 13px; font-weight: 600; }
 .rt-reisen { margin: 4px 0 0; font-size: 13px; }
+@media (min-width: 720px) { .rt-feld-breit { grid-column: 1 / -1; } }
