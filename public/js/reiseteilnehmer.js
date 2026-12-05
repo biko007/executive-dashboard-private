@@ -15,10 +15,13 @@ const RT_FELDER = [
   ['staatsangehoerigkeit', 'Staatsangehörigkeit', 'text'],
   ['pass_nummer', 'Passnummer', 'geheim'],
   ['pass_gueltig_bis', 'Pass gültig bis', 'date'],
+  ['ausweis_nummer', 'Personalausweis-Nr.', 'geheim'],
+  ['ausweis_gueltig_bis', 'Ausweis gültig bis', 'date'],
   ['miles_and_more', 'Miles & More', 'geheim'],
   ['status', 'Vielflieger-Status', 'text'],
   ['email', 'E-Mail', 'email'],
   ['handy', 'Handy', 'tel'],
+  ['adresse', 'Adresse', 'text'],
   ['notiz', 'Notiz', 'lang'],
 ];
 
@@ -58,12 +61,21 @@ function rtReiseBrauchtPass(t) {
   return Array.isArray(einreise) && einreise.length > 0;
 }
 
-/* Probleme einer Person für eine Reise: fehlender Pass oder Ablauf vor Reiseende. */
+/* Probleme einer Person für eine Reise:
+   – Reisen mit Einreiseangaben brauchen einen Reisepass, gültig bis Reiseende;
+   – jede andere Reise ein Ausweisdokument (Pass oder Personalausweis), gültig
+     bis Reiseende (Owner 05.12.2026: Leas Ausweis endet vor Lech). */
+function rtGueltig(bis, t) { return Boolean(bis) && (!t.end_date || bis >= t.end_date); }
 function rtPassProblem(p, t) {
-  if (!rtReiseBrauchtPass(t)) return '';
-  if (!p.pass_nummer || !p.pass_gueltig_bis) return 'Pass fehlt';
-  if (t.end_date && p.pass_gueltig_bis < t.end_date) return 'Pass läuft vor Reiseende ab';
-  return '';
+  if (!t) return '';
+  if (rtReiseBrauchtPass(t)) {
+    if (!p.pass_nummer || !p.pass_gueltig_bis) return 'Pass fehlt';
+    if (!rtGueltig(p.pass_gueltig_bis, t)) return 'Pass läuft vor Reiseende ab';
+    return '';
+  }
+  if (rtGueltig(p.pass_gueltig_bis, t) || rtGueltig(p.ausweis_gueltig_bis, t)) return '';
+  if (p.ausweis_gueltig_bis || p.pass_gueltig_bis) return 'Ausweis läuft vor Reiseende ab';
+  return 'Kein gültiger Ausweis erfasst';
 }
 
 function rtTeilnehmerDerReise(t) {
@@ -82,8 +94,8 @@ function reiseTeilnehmerChip(t) {
   if (!RT.daten) return null;
   const n = rtTeilnehmerDerReise(t).filter(p => rtPassProblem(p, t)).length;
   if (!n) return null;
-  const chip = rvEl('span', 'chip chip-warn', rvEl('span', '', `Pass prüfen (${n})`));
-  chip.title = 'Bei mindestens einem Teilnehmer fehlt der Pass oder er läuft vor Reiseende ab';
+  const chip = rvEl('span', 'chip chip-warn', rvEl('span', '', `${rtReiseBrauchtPass(t) ? 'Pass' : 'Ausweis'} prüfen (${n})`));
+  chip.title = 'Bei mindestens einem Teilnehmer fehlt das Ausweisdokument oder es läuft vor Reiseende ab';
   return chip;
 }
 
@@ -225,29 +237,32 @@ function rtPersonKarte(p, trips, neu) {
 
   if (!neu) {
     const passBox = rvEl('div', 'rt-pass');
-    if (p.pass_kopie) {
-      const ansehen = rvEl('a', 'btn btn-secondary', rvIcon('id-card', 'ic-16'), rvEl('span', '', 'Passkopie ansehen'));
-      ansehen.href = `/dashboard/api/reiseteilnehmer/person/${encodeURIComponent(p.id)}/passkopie?token=${encodeURIComponent(TOKEN)}`;
-      ansehen.target = '_blank'; ansehen.rel = 'noopener';
-      passBox.append(ansehen);
+    for (const [art, wort] of [['pass', 'Passkopie'], ['ausweis', 'Ausweiskopie']]) {
+      const vorhanden = p[art + '_kopie'];
+      if (vorhanden) {
+        const ansehen = rvEl('a', 'btn btn-secondary', rvIcon('id-card', 'ic-16'), rvEl('span', '', wort + ' ansehen'));
+        ansehen.href = `/dashboard/api/reiseteilnehmer/person/${encodeURIComponent(p.id)}/${art}kopie?token=${encodeURIComponent(TOKEN)}`;
+        ansehen.target = '_blank'; ansehen.rel = 'noopener';
+        passBox.append(ansehen);
+      }
+      const datei = document.createElement('input');
+      datei.type = 'file'; datei.accept = 'application/pdf,image/jpeg,image/png'; datei.hidden = true;
+      const hochladen = rvEl('button', 'btn btn-secondary', vorhanden ? wort + ' ersetzen' : wort + ' hochladen');
+      hochladen.type = 'button';
+      hochladen.addEventListener('click', () => datei.click());
+      datei.addEventListener('change', async () => {
+        const f = datei.files && datei.files[0];
+        if (!f) return;
+        if (f.size > 8 * 1024 * 1024) { meldung.textContent = 'Datei größer als 8 MB.'; return; }
+        meldung.textContent = 'Lade hoch …';
+        try {
+          await rtSchreiben('POST', `/api/reiseteilnehmer/person/${encodeURIComponent(p.id)}/${art}kopie`, f, 'application/octet-stream');
+          await rtLaden();
+          rtSeiteZeigen(document.getElementById('content'), trips, p.id);
+        } catch (e) { meldung.textContent = 'Nicht hochgeladen: ' + e.message; }
+      });
+      passBox.append(hochladen, datei);
     }
-    const datei = document.createElement('input');
-    datei.type = 'file'; datei.accept = 'application/pdf,image/jpeg,image/png'; datei.hidden = true;
-    const hochladen = rvEl('button', 'btn btn-secondary', p.pass_kopie ? 'Passkopie ersetzen' : 'Passkopie hochladen');
-    hochladen.type = 'button';
-    hochladen.addEventListener('click', () => datei.click());
-    datei.addEventListener('change', async () => {
-      const f = datei.files && datei.files[0];
-      if (!f) return;
-      if (f.size > 8 * 1024 * 1024) { meldung.textContent = 'Datei größer als 8 MB.'; return; }
-      meldung.textContent = 'Lade hoch …';
-      try {
-        await rtSchreiben('POST', `/api/reiseteilnehmer/person/${encodeURIComponent(p.id)}/passkopie`, f, 'application/octet-stream');
-        await rtLaden();
-        rtSeiteZeigen(document.getElementById('content'), trips, p.id);
-      } catch (e) { meldung.textContent = 'Nicht hochgeladen: ' + e.message; }
-    });
-    passBox.append(hochladen, datei);
     knoepfe.append(passBox);
 
     const aktivKnopf = rvEl('button', 'btn btn-secondary', p.aktiv === false ? 'Wieder aktivieren' : 'Deaktivieren');

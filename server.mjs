@@ -3169,12 +3169,12 @@ app.get('/api/sekretariat/elemente/:id/datei', requireSession, async (req, res) 
 // (Content-Type application/octet-stream, vom JSON-Parser unberührt) und geht
 // als Base64 an den Core; Ausliefern dekodiert die Core-Antwort wieder.
 const REISETEILNEHMER_ID = /^[a-z][a-z0-9-]{1,30}$/;
-app.post('/api/reiseteilnehmer/person/:id/passkopie', requireSession, requireCsrf,
+app.post('/api/reiseteilnehmer/person/:id/:art(passkopie|ausweiskopie)', requireSession, requireCsrf,
   express.raw({ type: () => true, limit: '9mb' }), async (req, res) => {
     if (!REISETEILNEHMER_ID.test(req.params.id)) return res.status(400).json({ error: 'Kürzel ungültig' });
     if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Datei fehlt' });
     try {
-      const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/passkopie`, {
+      const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/${req.params.art}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${CORE_SERVICE_TOKEN}`, 'Content-Type': 'application/json', 'X-Actor': req.dashboardSession.actor },
         body: JSON.stringify({ base64: req.body.toString('base64') }),
@@ -3185,10 +3185,10 @@ app.post('/api/reiseteilnehmer/person/:id/passkopie', requireSession, requireCsr
       res.status(502).json({ error: 'Core nicht erreichbar' });
     }
   });
-app.get('/api/reiseteilnehmer/person/:id/passkopie', requireSession, async (req, res) => {
+app.get('/api/reiseteilnehmer/person/:id/:art(passkopie|ausweiskopie)', requireSession, async (req, res) => {
   if (!REISETEILNEHMER_ID.test(req.params.id)) return res.status(400).json({ error: 'Kürzel ungültig' });
   try {
-    const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/passkopie`, {
+    const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/${req.params.art}`, {
       headers: { Authorization: `Bearer ${CORE_SERVICE_TOKEN}`, 'X-Actor': req.dashboardSession.actor },
       signal: AbortSignal.timeout(60_000),
     });
@@ -3202,7 +3202,7 @@ app.get('/api/reiseteilnehmer/person/:id/passkopie', requireSession, async (req,
     res.setHeader('Content-Security-Policy', 'sandbox');   // wie Sekretariat-Originale
     res.send(Buffer.from(String(d.base64 || ''), 'base64'));
   } catch (e) {
-    res.status(502).json({ error: 'Passkopie nicht abrufbar' });
+    res.status(502).json({ error: 'Kopie nicht abrufbar' });
   }
 });
 app.get('/api/reiseteilnehmer', requireSession, proxyToCore);
