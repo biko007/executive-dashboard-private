@@ -296,3 +296,27 @@
 /* Alte Reisekarten ohne Reiseblock: Details aufklappbar */
 .trip-details { margin-top: 12px; }
 .trip-details-summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+
+/* ── Teilnehmer (Owner 05.12.2026) ─────────────────────────────────────── */
+.rv-teilnehmer-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-teilnehmer-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rv-teilnehmer-liste a.chip { text-decoration: none; }
+.rv-teilnehmer-wahl { display: grid; gap: 6px; margin: 8px 0; }
+.rv-teilnehmer-option { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.rv-teilnehmer-knoepfe, .rt-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rt-seite { display: grid; gap: 12px; }
+.rt-leiste { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rt-titel { margin: 0; font-size: 22px; font-weight: 800; flex: 1; }
+.rt-zurueck-ic { transform: rotate(180deg); }
+.rt-hinweis { margin: 0; font-size: 13px; }
+.rt-liste { display: grid; gap: 16px; }
+.rt-liste .rt-person { padding: 16px 20px; }
+.rt-inaktiv { opacity: .65; }
+.rt-form { display: grid; grid-template-columns: 1fr; gap: 0 16px; margin-top: 8px; }
+@media (min-width: 720px) { .rt-form { grid-template-columns: 1fr 1fr; } .rt-knoepfe, .rt-meldung { grid-column: 1 / -1; } }
+.rt-feld { margin-bottom: 12px; }
+.rt-geheim { display: flex; gap: 6px; }
+.rt-geheim .input { flex: 1; min-width: 0; }
+.rt-pass { display: flex; gap: 8px; flex-wrap: wrap; }
+.rt-warnung { margin: 4px 0; padding: 6px 10px; border-radius: 8px; background: var(--gold-weak); color: var(--on-gold-weak); font-size: 13px; font-weight: 600; }
+.rt-reisen { margin: 4px 0 0; font-size: 13px; }

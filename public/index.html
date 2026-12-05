@@ -843,6 +843,7 @@ pre, code { overflow-wrap: anywhere; }
 <script defer src="/dashboard/js/sekretariat.js"></script>
 <script defer src="/dashboard/js/reise-ableitung.js"></script>
 <script defer src="/dashboard/js/reise-ansicht.js"></script>
+<script defer src="/dashboard/js/reiseteilnehmer.js"></script>
 <script defer src="/dashboard/vendor/alpine.csp.min.js"></script>
 </head>
 <body>
@@ -1045,7 +1046,7 @@ function istBekannterTab(tab) {
    Sprung aus „Heute“ nur den Unterbereich; Objekt und Jahr blieben auf den
    Vorgabewerten des Nebenkosten-Speichers stehen (d4/2024) — deshalb oeffnete
    „Nebenkosten 2025 – I83“ die Ansicht D4/2024. */
-const BEREICHSPARAMETER = ['fleet_code','fleet_subtab','assets_subtab','assets_entity_id','assets_action','assets_prop','assets_year','page','gebiet','briefing','snow_ansicht','vorgang'];
+const BEREICHSPARAMETER = ['fleet_code','fleet_subtab','assets_subtab','assets_entity_id','assets_action','assets_prop','assets_year','page','gebiet','briefing','snow_ansicht','vorgang','reise','ansicht'];
 
 function setzeTabAdresse(tab, ersetzen) {
   const url = new URL(window.location.href);
@@ -1067,7 +1068,8 @@ window.addEventListener('popstate', (e) => {
   const tab = istBekannterTab(ausZustand) ? ausZustand
             : istBekannterTab(ausAdresse) ? ausAdresse
             : 'heute';
-  if (tab === currentTab) return;
+  /* Reisen ↔ Seite „Reiseteilnehmer“ bleiben im selben Reiter */
+  if (tab === currentTab) { if (tab === 'trips') loadTrips(); return; }
   showTab(tab, { verlauf: false });
 });
 
@@ -1917,8 +1919,10 @@ async function loadTrips() {
     /* CP2-0: das jüngste Briefing liefert utcOffsetMin — „heute" der Reise
        in Ortszeit wie im Tagesbogen. Fehlt es, gilt der Berliner Tag. */
     const [trips, docs, allLinks, briefingAntwort] = await Promise.all([apiFetch('/api/trips'), apiFetch('/api/documents'),
-      apiFetch('/api/links').catch(() => []), apiFetch('/api/briefing?tage=2').catch(() => null)]);
+      apiFetch('/api/links').catch(() => []), apiFetch('/api/briefing?tage=2').catch(() => null), rtLaden()]);
     _tripsCache = trips;
+    /* Seite „Reiseteilnehmer“ (?tab=trips&ansicht=teilnehmer, js/reiseteilnehmer.js) */
+    if (rtSeiteAktiv()) { rtSeiteZeigen(c, trips); return; }
     _docsCache = docs;
     /* Deep-Link ?tab=trips&reise=<id> öffnet genau diese Reise (reise-ansicht.js) */
     REISE_DEEPLINK = new URLSearchParams(location.search).get('reise') || '';
@@ -2070,7 +2074,7 @@ async function loadTrips() {
     const current = trips.filter(t => !t.end_date || t.end_date >= today);
     const past    = trips.filter(t => t.end_date && t.end_date < today).reverse();
 
-    let html = '<div style="margin-bottom:16px"><button class="btn btn-primary" onclick="newTrip()">+ Neue Reise</button></div>';
+    let html = '<div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="newTrip()">+ Neue Reise</button><button class="btn btn-secondary" onclick="rtSeiteOeffnen()">Reiseteilnehmer</button></div>';
     html += current.map(renderTripCard).join('');
     if (past.length) {
       html += `<details class="traveled-section">

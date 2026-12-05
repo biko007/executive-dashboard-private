@@ -3162,6 +3162,53 @@ app.get('/api/sekretariat/elemente/:id/datei', requireSession, async (req, res) 
     res.status(502).json({ error: 'Original nicht abrufbar' });
   }
 });
+// ── Reiseteilnehmer-Register (Owner 05.12.2026) ───────────────────────────
+// Pass- und Vielfliegerdaten: nur hinter Sitzung, Änderungen hinter CSRF.
+// Die Passkopie hat eigene Routen, weil proxyToCore nur JSON/Text überträgt
+// und express.json() global bei 100 kB endet: Hochladen kommt als Rohdaten
+// (Content-Type application/octet-stream, vom JSON-Parser unberührt) und geht
+// als Base64 an den Core; Ausliefern dekodiert die Core-Antwort wieder.
+const REISETEILNEHMER_ID = /^[a-z][a-z0-9-]{1,30}$/;
+app.post('/api/reiseteilnehmer/person/:id/passkopie', requireSession, requireCsrf,
+  express.raw({ type: () => true, limit: '9mb' }), async (req, res) => {
+    if (!REISETEILNEHMER_ID.test(req.params.id)) return res.status(400).json({ error: 'Kürzel ungültig' });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Datei fehlt' });
+    try {
+      const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/passkopie`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${CORE_SERVICE_TOKEN}`, 'Content-Type': 'application/json', 'X-Actor': req.dashboardSession.actor },
+        body: JSON.stringify({ base64: req.body.toString('base64') }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      res.status(coreRes.status).json(await coreRes.json().catch(() => ({ error: `HTTP ${coreRes.status}` })));
+    } catch (e) {
+      res.status(502).json({ error: 'Core nicht erreichbar' });
+    }
+  });
+app.get('/api/reiseteilnehmer/person/:id/passkopie', requireSession, async (req, res) => {
+  if (!REISETEILNEHMER_ID.test(req.params.id)) return res.status(400).json({ error: 'Kürzel ungültig' });
+  try {
+    const coreRes = await fetch(`${CORE_BASE}/api/reiseteilnehmer/person/${req.params.id}/passkopie`, {
+      headers: { Authorization: `Bearer ${CORE_SERVICE_TOKEN}`, 'X-Actor': req.dashboardSession.actor },
+      signal: AbortSignal.timeout(60_000),
+    });
+    const d = await coreRes.json().catch(() => ({}));
+    if (!coreRes.ok) return res.status(coreRes.status).json(d);
+    const erlaubt = ['application/pdf', 'image/jpeg', 'image/png'];
+    res.setHeader('Content-Type', erlaubt.includes(d.typ) ? d.typ : 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${String(d.name).replace(/[^a-z0-9.-]/gi, '')}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', 'sandbox');   // wie Sekretariat-Originale
+    res.send(Buffer.from(String(d.base64 || ''), 'base64'));
+  } catch (e) {
+    res.status(502).json({ error: 'Passkopie nicht abrufbar' });
+  }
+});
+app.get('/api/reiseteilnehmer', requireSession, proxyToCore);
+app.put('/api/reiseteilnehmer/*', requireSession, requireCsrf, proxyToCore);
+app.delete('/api/reiseteilnehmer/*', requireSession, requireCsrf, proxyToCore);
+
 app.get('/api/sekretariat/*', requireSession, proxyToCore);
 app.post('/api/sekretariat/*', requireSession, requireCsrf, proxyToCore);
 /* Global Snow Monitor (Owner-Auftrag 30.11.2026): Daten und Logik im Core (modules/snow).
