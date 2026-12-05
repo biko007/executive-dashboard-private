@@ -174,8 +174,10 @@ function snowRegionName(g) {
 }
 
 async function snowUebersicht() {
-  const [d] = await Promise.all([apiFetch('/api/snow/uebersicht'), snowRegionenLaden()]);
+  /* Saison für den Kopf (Alpen über/unter dem Mittel); fehlt sie, bleibt der Kopf wie bisher. */
+  const [d, saison] = await Promise.all([apiFetch('/api/snow/uebersicht'), apiFetch('/api/snow/saison').catch(() => null), snowRegionenLaden()]);
   SNOW.daten = d;
+  if (saison) SNOW.saisonDaten = saison;
   const ziel = document.getElementById('snowInhalt');
   if (!d.gebiete.length) {
     ziel.innerHTML = '<div class="empty">Noch keine Bewertungen. Der erste planmäßige Lauf füllt den Snow Monitor (05:15 und 17:15).</div>';
@@ -246,7 +248,7 @@ async function snowUebersicht() {
 /** Kopf „Schneelage": Navy-Verlauf mit Bergsilhouette, Text aus snowHeroText(). */
 function snowHero(d) {
   const regionen = snowRegionenBilden(d.gebiete, SNOW.regionKonfig, SNOW.leitWahl, 'n72');
-  const t = snowHeroText(d.gebiete, regionen, d.schwellen);
+  const t = snowHeroText(d.gebiete, regionen, d.schwellen, SNOW.saisonDaten);
   const lauf = d.stand.letzterLauf;
   const datum = lauf ? new Date(lauf.beendet) : new Date();
   const datumText = datum.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })

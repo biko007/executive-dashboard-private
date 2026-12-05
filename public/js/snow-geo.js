@@ -315,11 +315,38 @@ function snowAbweichung(gebiete, modus, region) {
 const snowZahl = (x) => String(Math.round(x));
 
 /**
- * Schlagzeile, zwei Sätze und vier Kennzahlen aus den Daten.
+ * Saison bisher je Alpenregion gegenüber dem Mittel (Owner 05.12.2026: „die Alpen warten“
+ * stimmt nur teilweise – die Westalpen haben mehr Schnee als üblich). Je Region der Median
+ * der Gebietsanteile (100 = Mittel), damit ein einzelnes Gebiet die Region nicht kippt.
+ * saison: Antwort von /api/snow/saison ({ gebiete: [{ gebiet, summe, mittel, bis }] }).
+ * Ergebnis absteigend nach Anteil; über = ≥ 115 %, unter = ≤ 85 %.
+ */
+function snowSaisonAlpen(regionen, saison) {
+  const werte = new Map(((saison && saison.gebiete) || [])
+    .filter((g) => typeof g.summe === 'number' && typeof g.mittel === 'number' && g.mittel > 0)
+    .map((g) => [g.gebiet, { anteil: (g.summe / g.mittel) * 100, bis: g.bis || null }]));
+  let bis = null;
+  const liste = [];
+  for (const r of (regionen || []).filter((x) => x.alpen)) {
+    const xs = r.mitglieder.map((g) => werte.get(g.id)).filter(Boolean);
+    if (!xs.length) continue;
+    const sortiert = xs.map((x) => x.anteil).sort((a, b) => a - b);
+    const mitte = Math.floor(sortiert.length / 2);
+    const median = sortiert.length % 2 ? sortiert[mitte] : (sortiert[mitte - 1] + sortiert[mitte]) / 2;
+    liste.push({ name: r.name, anteil: Math.round(median), gebiete: xs.length });
+    for (const x of xs) if (x.bis && (!bis || x.bis > bis)) bis = x.bis;
+  }
+  liste.sort((a, b) => b.anteil - a.anteil || String(a.name).localeCompare(String(b.name)));
+  return { liste, ueber: liste.filter((x) => x.anteil >= 115), unter: liste.filter((x) => x.anteil <= 85).reverse(), bis };
+}
+
+/**
+ * Schlagzeile, Sätze und vier Kennzahlen aus den Daten.
  * gebiete: Zeilen aus /api/snow/uebersicht (nur frische, ≤ 18 h, zählen)
  * regionen: Ergebnis von snowRegionenBilden(…, 'n72')
+ * saison: optional /api/snow/saison – ergänzt die Saisonlage der Alpen
  */
-function snowHeroText(gebiete, regionen, schwellen) {
+function snowHeroText(gebiete, regionen, schwellen, saison) {
   const frisch = (gebiete || []).filter((g) => g.alterStunden <= 18);
   const s = schwellen || {};
   const schwelle = (g) => (g.fern ? (s.travelMinFern ?? 78) : (s.travelMin ?? 72));
@@ -339,11 +366,18 @@ function snowHeroText(gebiete, regionen, schwellen) {
 
   let schlagzeile;
   const fremd = stark.filter((x) => !x.r.alpen).slice(0, 2).map((x) => x.r.name);
+  const fremdText = fremd.length === 2 ? `${fremd[0]} und ${fremd[1]}` : fremd[0];
+  /* Ohne Neuschnee in den Alpen entscheidet die Saison bisher, ob „die Alpen warten“ stimmt:
+     Liegt eine Alpenregion deutlich über dem Mittel, wird sie genannt statt „warten“. */
+  const sa = snowSaisonAlpen(regionen, saison);
+  // Für die Schlagzeile zählt eine Region mit mindestens zwei Gebieten; ein Einzelgebiet ist zu dünn belegt
+  const vorn = sa.ueber.find((x) => x.gebiete >= 2) || null;
   if (chance) schlagzeile = `Reisegelegenheit: ${snowLabelName(chance.name)} mit Travel Score ${chance.travel}.`;
   else if (alpenSchnee && fremd.length) schlagzeile = `Neuschnee in den Alpen und in ${fremd[0]}.`;
   else if (alpenSchnee) schlagzeile = 'Die Alpen bekommen Neuschnee.';
-  else if (fremd.length === 2) schlagzeile = `${fremd[0]} und ${fremd[1]} legen vor, die Alpen warten.`;
-  else if (fremd.length === 1) schlagzeile = `${fremd[0]} legt vor, die Alpen warten.`;
+  else if (fremd.length && vorn) schlagzeile = `${fremdText} ${fremd.length === 2 ? 'legen' : 'legt'} nach; ${vorn.name} bei ${vorn.anteil} % des üblichen Schnees.`;
+  else if (fremd.length) schlagzeile = `${fremdText} ${fremd.length === 2 ? 'legen' : 'legt'} vor, die Alpen warten.`;
+  else if (vorn) schlagzeile = `Ruhige Schneelage; ${vorn.name} bei ${vorn.anteil} % des üblichen Schnees.`;
   else schlagzeile = 'Ruhige Schneelage weltweit.';
 
   const saetze = [];
@@ -366,6 +400,15 @@ function snowHeroText(gebiete, regionen, schwellen) {
       : `${snowLabelName(fern.name)} bleibt mit Travel Score ${fern.travel} das beste Fernziel, erreicht die Schwelle ${schwelle(fern)} aber noch nicht`;
   }
   saetze.push(fernSatz ? `${alpenSatz}; ${fernSatz}.` : `${alpenSatz}.`);
+  // Saisonsatz: die zwei stärksten und die zwei schwächsten Alpenregionen, nur wenn deutlich abweichend
+  if (sa.ueber.length || sa.unter.length) {
+    const nenn = (xs) => xs.slice(0, 2).map((x) => `${x.name} ${x.anteil} %`).join(', ');
+    const teile = [];
+    if (sa.ueber.length) teile.push(`über dem Mittel ${nenn(sa.ueber)}`);
+    if (sa.unter.length) teile.push(`darunter ${nenn(sa.unter)}`);
+    const stand = sa.bis ? ` (bis ${sa.bis.slice(8, 10)}.${sa.bis.slice(5, 7)}.)` : '';
+    saetze.push(`Saison bisher in den Alpen${stand}: ${teile.join('; ')}.`);
+  }
 
   const regionVon = (g) => ((regionen || []).find((r) => r.mitglieder.includes(g)) || {}).name || '';
   const n72 = max(frisch, 'n72');

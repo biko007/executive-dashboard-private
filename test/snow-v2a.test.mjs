@@ -149,6 +149,33 @@ test('Kopf, Lage 1: Fernziele legen vor, Alpen trocken, keine Gelegenheit, Lawin
   assert.deepEqual({ ...t.kpis.lawine, namen: [...t.kpis.lawine.namen] }, { anzahl: 1, hoechste: 3, namen: ['Whistler Blackcomb'] });
 });
 
+test('Kopf, Saison: Westalpen über dem Mittel ersetzen „die Alpen warten“ (Owner 05.12.2026)', () => {
+  const konf = { regionen: [...KONF.regionen,
+    { id: 'westalpen', name: 'Westalpen Frankreich', leit: 'chamonix', alpen: true, mitglieder: ['chamonix', 'alpe'] },
+    { id: 'salzburg', name: 'Salzburg / Ski amadé', leit: 'flachau', alpen: true, mitglieder: ['flachau'] }] };
+  const d = [
+    gebiet('asahidake', 43.6, 142.8, { name: 'Asahidake', fern: true, n72: 27, f7: 30, travel: 55 }),
+    gebiet('zermatt', 45.9, 7.7, { name: 'Zermatt / Matterhorn', fern: false, n72: 0, f7: 8, travel: 60 }),
+    gebiet('chamonix', 45.9, 6.9, { name: 'Chamonix', fern: false, n72: 0, f7: 5, travel: 60 }),
+    gebiet('alpe', 45.1, 6.1, { name: "Alpe d'Huez", fern: false, n72: 0, f7: 5, travel: 60 }),
+    gebiet('flachau', 47.3, 13.4, { name: 'Flachau', fern: false, n72: 0, f7: 5, travel: 40 }),
+  ];
+  const saison = { gebiete: [
+    { gebiet: 'chamonix', summe: 159, mittel: 100, bis: '2026-11-29' }, { gebiet: 'alpe', summe: 206, mittel: 100, bis: '2026-11-29' },
+    { gebiet: 'zermatt', summe: 87, mittel: 100, bis: '2026-11-29' }, { gebiet: 'flachau', summe: 40, mittel: 100, bis: '2026-11-29' },
+    { gebiet: 'asahidake', summe: 50, mittel: 0 },
+  ] };
+  const t = G.snowHeroText(d, G.snowRegionenBilden(d, konf, {}, 'n72'), SCHWELLEN, saison);
+  assert.equal(t.schlagzeile, 'Hokkaido legt nach; Westalpen Frankreich bei 183 % des üblichen Schnees.');
+  // Wallis (87 %) liegt im Normalbereich 86–114 % und wird nicht genannt
+  assert.equal(t.saetze[2], 'Saison bisher in den Alpen (bis 29.11.): über dem Mittel Westalpen Frankreich 183 %; darunter Salzburg / Ski amadé 40 %.');
+  // ohne Saisondaten bleibt der bisherige Kopf
+  assert.equal(G.snowHeroText(d, G.snowRegionenBilden(d, konf, {}, 'n72'), SCHWELLEN).schlagzeile, 'Hokkaido legt vor, die Alpen warten.');
+  // Alpen insgesamt unter dem Mittel: „warten“ bleibt richtig
+  const schwach = { gebiete: saison.gebiete.map((g) => ({ ...g, summe: Math.min(g.summe, 80) })) };
+  assert.equal(G.snowHeroText(d, G.snowRegionenBilden(d, konf, {}, 'n72'), SCHWELLEN, schwach).schlagzeile, 'Hokkaido legt vor, die Alpen warten.');
+});
+
 test('Kopf, Lage 2: Neuschnee in den Alpen, Reisegelegenheit, keine Lawine ≥ 3 → ruhig', () => {
   const d = [
     gebiet('zermatt', 45.9, 7.7, { name: 'Zermatt / Matterhorn', fern: false, n72: 45, f7: 30, travel: 81, lawine: 2 }),
