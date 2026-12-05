@@ -108,7 +108,9 @@ test('Kachel-Dienst: holt einmal, dann aus dem Cache; Fehler → transparente Ka
   const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'snow-kachel-'));
   const aufrufe = [];
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
-  let jetzt = Date.parse('2026-12-02T08:00:00Z');
+  /* Echte Uhr als Start: das Cachealter misst der Dienst an der Dateizeit (mtime), ein fester
+     Starttag lief deshalb ab dem 05.12.2026 nicht mehr unter 14 Tage (Befund 05.12.2026). */
+  let jetzt = Date.now();
   const dienst = kachelDienst({ ordner, holen: async (url, headers) => { aufrufe.push([url, headers]); return { ok: true, status: 200, buffer: png }; }, jetzt: () => jetzt });
   const a = await dienst('osm', 13, 1352, 3157);
   const b = await dienst('osm', 13, 1352, 3157);
