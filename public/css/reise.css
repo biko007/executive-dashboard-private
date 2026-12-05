@@ -284,3 +284,15 @@
   .reise-kopf-zeile .entity-img-wrap.reise-thumb, .reise-kopf-zeile .entity-img-wrap.reise-thumb.bild-leer { width: 48px; height: 48px; min-height: 48px; flex-basis: 48px; }
   .reise-kopf-zeile .reise-thumb .thumb { width: 48px; height: 48px; }
 }
+
+/* ── Ganze Reise auf-/zuklappen (Owner 05.12.2026) ─────────────────────── */
+.rv-kopfkarte .rv-kopf { cursor: pointer; }
+.rv-karte-klapp { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.rv-karte-klapp .ic { transition: transform .15s; transform: rotate(-90deg); }
+.rv-karte-klapp.offen .ic { transform: none; }
+.rv-karte-klapp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rv-koerper[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .rv-karte-klapp .ic { transition: none; } }
+/* Alte Reisekarten ohne Reiseblock: Details aufklappbar */
+.trip-details { margin-top: 12px; }
+.trip-details-summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; min-height: 32px; display: flex; align-items: center; }

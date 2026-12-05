@@ -336,6 +336,8 @@ test('v3: Stationen aus dem Verlauf — 8 Stationen, Victoria aktuell; Titel, An
   assert.deepEqual(st.map(s => s.zustand), ['vorbei', 'vorbei', 'jetzt', 'kommend', 'kommend', 'kommend', 'kommend', 'kommend']);
   assert.equal(V3.reiseTitelAusStationen(st, voll.name), 'Winnipeg → Los Angeles');
   assert.equal(V3.reiseTitelAusStationen([{ ort: 'Zürich' }, { ort: 'Tuttlingen' }], 'Ersatz'), 'Ersatz');
+  assert.equal(V3.reiseTitelAusStationen([{ ort: 'Zürich' }, { ort: 'RAK' }, { ort: 'Marrakesch' }, { ort: 'RAK' }, { ort: 'Zürich' }], 'Ersatz'), 'Marrakesch', 'gleiche Enden nach innen gekürzt');
+  assert.equal(V3.reiseTitelAusStationen([{ ort: 'Zürich' }, { ort: 'RAK' }, { ort: 'RAK' }, { ort: 'Zürich' }], 'Ersatz'), 'Ersatz');
   assert.deepEqual(V3.reiseAnlaesse(voll.name).map(a => a.anlass), ['TobaGrown', 'QCon', 'AGI Summit']);
   assert.equal(V3.reiseZeitraumKurz(voll.start_date, voll.end_date), '07.–25.11.2026');
   // Reisetag: das Ziel ist die aktuelle Station; vor/nach der Reise keine

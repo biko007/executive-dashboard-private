@@ -1920,6 +1920,8 @@ async function loadTrips() {
       apiFetch('/api/links').catch(() => []), apiFetch('/api/briefing?tage=2').catch(() => null)]);
     _tripsCache = trips;
     _docsCache = docs;
+    /* Deep-Link ?tab=trips&reise=<id> öffnet genau diese Reise (reise-ansicht.js) */
+    REISE_DEEPLINK = new URLSearchParams(location.search).get('reise') || '';
     if (!trips.length) { c.innerHTML = '<div class="empty">Keine Reisen vorhanden.<br><button class="btn btn-primary" style="margin-top:12px" onclick="newTrip()">+ Neue Reise</button></div>'; return; }
     /* Heute als Kalendertag in Europe/Berlin (zeit.js) — toISOString() waere
        UTC und haette zwischen 0 und 2 Uhr noch den Vortag. */
@@ -2053,10 +2055,14 @@ async function loadTrips() {
           <div style="display:flex;gap:6px;flex-wrap:wrap">${knoepfe}
           </div>
         </div>
+        <!-- Owner 05.12.2026: Kopf bleibt stehen, der Rest klappt auf (offen nur bei laufender Reise oder Deep-Link) -->
+        <details class="trip-details"${(active || REISE_DEEPLINK === String(t.id)) ? ' open' : ''}>
+        <summary class="trip-details-summary">Details</summary>
         <div class="trip-grid">${meta}</div>
         ${segs}
         ${docsSection}
         ${linksSection}
+        </details>
         </div>
       </div>`;
     }
@@ -2074,6 +2080,10 @@ async function loadTrips() {
     }
     c.innerHTML = html;
     reiseKartenEinsetzen(c);   // CP2-0b: Reisen mit Reiseblock per DOM (js/reise-ansicht.js)
+    if (REISE_DEEPLINK) {
+      const ziel = document.getElementById('tc-' + REISE_DEEPLINK);
+      if (ziel) { const zu = ziel.closest('details.traveled-section'); if (zu) zu.open = true; ziel.scrollIntoView({ block: 'start' }); }
+    }
     stamp();
   } catch(e) { c.innerHTML = `<div class="empty">Fehler: ${esc(netzFehlerText(e))}</div>`; }
 }

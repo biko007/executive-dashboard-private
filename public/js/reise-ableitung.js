@@ -593,6 +593,9 @@ function reiseTitelAusStationen(stationen, ersatz) {
   let a = 0, b = liste.length - 1;
   while (a <= b && REISE_HEIMAT.includes(liste[a])) a++;
   while (b >= a && REISE_HEIMAT.includes(liste[b])) b--;
+  /* Rundreise über denselben Flughafen (Zürich → RAK → Marrakesch → RAK → Zürich):
+     gleiche Enden nach innen kürzen, sonst hieße die Reise „RAK → RAK“ (05.12.2026). */
+  while (a < b && liste[a] === liste[b]) { a++; b--; }
   if (a > b) return String(ersatz || '');
   return a === b ? liste[a] : `${liste[a]} → ${liste[b]}`;
 }

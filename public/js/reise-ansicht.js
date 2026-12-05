@@ -172,6 +172,7 @@ function rvMenue(t) {
   return rvEl('details', 'nav-mehr reise-mehr', summary,
     rvEl('div', 'nav-mehr-liste card reise-mehr-liste',
       eintrag('pencil', 'Bearbeiten', () => editTrip(t.id)),
+      eintrag('link', 'Link kopieren', () => reiseLinkKopieren(t.id)),
       eintrag('refresh-cw', 'Mit Kalender abgleichen', () => syncAllSegCal(t.id)),
       eintrag('paperclip', 'Verknüpfen', () => linkDocModal('trip', t.id, 'loadTripsRefresh')),
       eintrag('trash-2', 'Löschen', () => deleteTrip(t.id), true)));
@@ -194,7 +195,7 @@ function rvKopf(t, k) {
   const kopf = rvEl('div', 'rv-kopf',
     rvAltblock('rv-thumb', k.teile.bild || ''),
     rvEl('div', 'rv-kopf-text', titel, rvEl('div', 'rv-sub', sub)),
-    rvEl('div', 'rv-kopf-aktionen', rvEl('span', `chip ${status[1]}`, rvEl('span', '', status[0])), offenChip, rvMenue(t)));
+    rvEl('div', 'rv-kopf-aktionen', rvEl('span', `chip ${status[1]}`, rvEl('span', '', status[0])), offenChip, k.teilnehmerChip || null, rvMenue(t), k.klappKnopf || null));
 
   const karte = rvEl('section', 'rv-karte rv-kopfkarte', kopf);
   if (stationen.length > 1) {
@@ -603,6 +604,49 @@ function rvErledigt(t, reise) {
   return d;
 }
 
+/* ── Auf-/Zuklappen der ganzen Reise (Owner 05.12.2026) ────────────────── */
+/* „Der obere Balken mit Titel und Dauer bleibt stehen, der Rest darunter zum
+   Aufklappen.“ Gemerkt wird je Reise ('auf'/'zu'); ohne Merkwert ist die
+   laufende Reise offen, alle anderen zu. Ein Deep-Link ?reise=<id> öffnet
+   genau diese Reise (loadTrips liest den Parameter). */
+let REISE_DEEPLINK = '';
+
+function reiseKarteOffen(t, heute) {
+  if (REISE_DEEPLINK && REISE_DEEPLINK === String(t.id)) return true;
+  const gemerkt = reiseWertGemerkt('karte:' + t.id);
+  if (gemerkt === 'auf') return true;
+  if (gemerkt === 'zu') return false;
+  return t.start_date <= heute && heute <= t.end_date;
+}
+
+function reiseLinkKopieren(id) {
+  const url = `${location.origin}/dashboard/?tab=trips&reise=${encodeURIComponent(id)}`;
+  const fertig = () => { if (typeof toast === 'function') toast('Link kopiert'); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(fertig, () => prompt('Link zur Reise:', url)); return; }
+  } catch { /* Rückfall unten */ }
+  prompt('Link zur Reise:', url);
+}
+
+/* Knopf und Umschalter; der Kopfbalken selbst schaltet beim Klick ebenfalls,
+   außer auf Menü, Chips mit Aktion und Knöpfe. */
+function rvKlappen(t, koerper, offen) {
+  const knopf = rvEl('button', 'btn btn-icon btn-secondary rv-karte-klapp' + (offen ? ' offen' : ''), rvIcon('chevron-down', 'ic-18'));
+  knopf.type = 'button';
+  knopf.setAttribute('aria-controls', koerper.id);
+  const setze = (auf, merken) => {
+    koerper.hidden = !auf;
+    knopf.classList.toggle('offen', auf);
+    knopf.setAttribute('aria-expanded', String(auf));
+    knopf.setAttribute('aria-label', auf ? 'Reise zuklappen' : 'Reise aufklappen');
+    knopf.title = auf ? 'Zuklappen' : 'Aufklappen';
+    if (merken) reiseWertMerken('karte:' + t.id, auf ? 'auf' : 'zu');
+  };
+  setze(offen, false);
+  knopf.addEventListener('click', (e) => { e.stopPropagation(); setze(koerper.hidden, true); });
+  return { knopf, umschalten: () => setze(koerper.hidden, true) };
+}
+
 /* ── Gesamte Seite einer Reise ─────────────────────────────────────────── */
 /* `teile` bringt mit, was renderTripCard in index.html ohnehin baut:
    Vorschaubild, alte Segmentliste, verknüpfte Dokumente, Angaben der
@@ -621,13 +665,25 @@ function reiseKarteBauen(t, reise, teile) {
   };
   const vorbei = t.end_date < heute;
   const wurzel = rvEl('div', 'rv-seite');
-  wurzel.append(rvKopf(t, k));
+  const koerper = rvEl('div', 'rv-koerper');
+  koerper.id = 'rv-koerper-' + String(t.id).replace(/[^a-zA-Z0-9_-]/g, '');
+  const klapp = rvKlappen(t, koerper, reiseKarteOffen(t, heute));
+  k.klappKnopf = klapp.knopf;
+  if (typeof reiseTeilnehmerChip === 'function') k.teilnehmerChip = reiseTeilnehmerChip(t);
+  const kopf = rvKopf(t, k);
+  kopf.querySelector('.rv-kopf').addEventListener('click', (e) => {
+    if (e.target.closest('button, a, details, summary, input, select')) return;
+    klapp.umschalten();
+  });
+  wurzel.append(kopf);
   const oben = rvEl('div', 'rv-g rv-g2', vorbei ? null : rvJetzt(t, reise, k), rvZuErledigen(t, reise, k));
   const rechts = rvEl('div', 'rv-g rv-spalte', rvBuchungen(t, reise), rvUnterlagen(t, reise, k));
   const unten = rvEl('div', 'rv-g rv-g2', rvReiseplan(t, reise, k), rechts);
-  wurzel.append(oben, unten);
+  if (typeof reiseTeilnehmerAbschnitt === 'function') koerper.append(reiseTeilnehmerAbschnitt(t));
+  koerper.append(oben, unten);
   const fuss = rvErledigt(t, reise);
-  if (fuss) wurzel.append(fuss);
+  if (fuss) koerper.append(fuss);
+  wurzel.append(koerper);
   return wurzel;
 }
 
