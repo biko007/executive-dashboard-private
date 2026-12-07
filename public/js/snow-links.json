@@ -1,5 +1,5 @@
 {
- "_hinweis": "Aktions-Links der Snow-Detailseiten (Owner-Auftrag design-snow-links, 02.12.2026). Je Gebiet höchstens vier direkte Links, nie eine Suchmaschine; fehlt ein Feld, entfällt der Chip. Quelle: offiziell = Betreiber, regional = Lawinendienst bzw. Region, portal = bergfex/onthesnow/skiresort/skimap/OpenSnowMap. Prüfung: node scripts/snow-links-pruefen.mjs (monatlich, siehe docs/DESIGN.md). stichworte = Namen, an denen das Prüfskript die Seite dem Gebiet zuordnet.",
+ "_hinweis": "Aktions-Links der Snow-Detailseiten (Owner-Auftrag design-snow-links, 02.12.2026). Je Gebiet direkte Links (Aktions-Chips; ab 07.12.2026 zusätzlich betreiber = Titel-Link mit Tickets, tourismus, skiresort = Testbericht skiresort.de, bergfex), nie eine Suchmaschine; fehlt ein Feld, entfällt der Chip. Quelle: offiziell = Betreiber, regional = Lawinendienst bzw. Region, portal = bergfex/onthesnow/skiresort/skimap/OpenSnowMap. Prüfung: node scripts/snow-links-pruefen.mjs (monatlich, siehe docs/DESIGN.md). stichworte = Namen, an denen das Prüfskript die Seite dem Gebiet zuordnet.",
  "stand": "2026-12-02",
  "gebiete": {
   "grandvalira": {
@@ -25,6 +25,26 @@
     "url": "https://www.meteo.ad/estatneu",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.grandvalira.com/en",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitandorra.com/en/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/grandvalira-pas-de-la-casa-grau-roig-soldeu-el-tarter-canillo-encamp/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.com/grandvalira/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "tsaghkadzor": {
@@ -36,6 +56,21 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=40.53&lon=44.7",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://ropeway.am/index-en.html",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://armenia.travel/destination/tsaghkadzor/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/zaghkadsor-tsaghkadzor/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "arlberg": {
@@ -64,6 +99,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skiarlberg.at/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.arlberg.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/st-anton-st-christoph-stuben-lech-zuers-warth-schroecken-ski-arlberg/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/stanton-stchristoph/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "ischgl": {
@@ -91,6 +146,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://tickets.ischgl.com/de/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.ischgl.com/de/winter",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/ischgl-samnaun-silvretta-arena/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/silvretta-arena-ischgl-samnaun/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "kitzbuehel": {
@@ -118,6 +193,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.kitzski.at/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.kitzbuehel.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kitzski-kitzbuehel-kirchberg/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/kitzbuehel-kirchberg/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "obergurgl": {
@@ -144,6 +239,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.gurgl.com/de/suchen-buchen/ski-bergbahntickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.gurgl.com/de",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/gurgl-obergurgl-hochgurgl/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/obergurgl-hochgurgl/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "obertauern": {
@@ -169,6 +284,26 @@
     "url": "https://lawine.salzburg.at/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://obertauern.skiperformance.com/de/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.obertauern.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/obertauern/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/obertauern/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "saalbach": {
@@ -196,6 +331,26 @@
     "url": "https://lawine.salzburg.at/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://tickets.saalbach.com/de/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.saalbach.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/saalbach-hinterglemm-leogang-fieberbrunn-skicircus/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/saalbach-hinterglemm-leogang/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "ski-amade": {
@@ -227,6 +382,26 @@
     "url": "https://lawine.salzburg.at/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skiamade.com/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.salzburgersportwelt.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/snow-space-salzburg-flachau-wagrain-st-johann-alpendorf/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/flachau/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "soelden": {
@@ -253,6 +428,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.soelden.com/de/suchen-buchen/ski-bergbahntickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.oetztal.com/de",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/soelden/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.at/soelden/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "bansko": {
@@ -278,6 +473,21 @@
     "url": "https://www.pss-bg.bg/avalanche/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.banskoski.com/en",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visit-bansko.bg/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/bansko/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "banff-sunshine": {
@@ -304,11 +514,27 @@
     "url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skibanff.com/tickets-passes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.banfflakelouise.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/banff-sunshine/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "big-white": {
    "stichworte": [
-    "big white"
+    "big white",
+    "kelowna"
    ],
    "schneebericht": {
     "url": "https://www.bigwhite.com/daily-snow-report",
@@ -329,6 +555,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.bigwhite.com/tickets-passes/lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.tourismkelowna.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/big-white/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "fernie": {
@@ -355,6 +596,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://skifernie.com/purchase/lift-tickets/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://tourismfernie.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/fernie/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "kicking-horse": {
@@ -380,6 +636,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://kickinghorseresort.com/purchase/lift-tickets/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.tourismgolden.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kicking-horse-golden/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "lake-louise": {
@@ -405,6 +676,21 @@
     "url": "https://parks.canada.ca/pn-np/mtn/securiteenmontagne-mountainsafety/avalanche",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skilouise.com/tickets-passes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.banfflakelouise.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/lake-louise/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "red-mountain": {
@@ -431,6 +717,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.redresort.com/day-tickets/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.tourismrossland.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/red-mountain-resort-rossland/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "revelstoke": {
@@ -457,6 +758,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.revelstokemountainresort.com/tickets-passes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://seerevelstoke.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/revelstoke-mountain-resort/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "sun-peaks": {
@@ -482,6 +798,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.sunpeaksresort.com/ski-ride/tickets-passes/day-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.sunpeaksresort.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/sun-peaks/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "whistler": {
@@ -508,6 +839,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.whistlerblackcomb.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.whistler.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/whistler-blackcomb/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "whitewater": {
@@ -533,6 +879,21 @@
     "url": "https://avalanche.ca/map",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://whitewatermountainresort.com/tickets-passes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.nelsonkootenaylake.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/whitewater-nelson/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "andermatt": {
@@ -559,6 +920,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.andermatt-sedrun-disentis.ch/de/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.andermatt-sedrun-disentis.ch/andermatt/de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/andermatt-oberalp-sedrun/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/andermatt-oberalp-sedrun/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "davos-klosters": {
@@ -586,6 +967,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.davosklostersmountains.ch/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.davos.ch/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/parsenn-davos-klosters/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/davos-parsenn/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "engelberg": {
@@ -612,6 +1013,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://shop.titlis.ch/home",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.engelberg.ch/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/titlis-engelberg/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/engelberg/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "laax": {
@@ -638,6 +1059,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.laax.com/tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.flimslaax.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/laax-flims-falera/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/laax/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "st-moritz": {
@@ -666,6 +1107,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.mountains.ch/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.engadin.ch/de",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/st-moritz-corviglia/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/st-moritz-corviglia/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "verbier": {
@@ -693,6 +1154,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://verbier4vallees.ch/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.verbier.ch/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/4-vallees-verbier-la-tzoumaz-nendaz-veysonnaz-thyon/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/verbier/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "zermatt": {
@@ -719,6 +1200,26 @@
     "url": "https://whiterisk.ch/de/conditions",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.matterhornparadise.ch/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://zermatt.swiss/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/zermatt-breuil-cervinia-valtournenche-matterhorn/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.ch/zermatt/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "altay-jiangjunshan": {
@@ -731,6 +1232,11 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=47.8300&lon=88.1400",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "tourismus": {
+    "url": "https://www.travelchina.org.cn/en/article/bAIxAoAh0iUu",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
    }
   },
   "chongli-thaiwoo": {
@@ -743,6 +1249,16 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=40.9600&lon=115.4500",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.thaiwoo.com",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/thaiwoo/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "spindleruv-mlyn": {
@@ -771,6 +1287,26 @@
     "url": "https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skiareal.cz/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.mestospindleruvmlyn.cz/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/spindlermuehle-spindleruv-mlyn/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.cz/spindleruv-mlyn/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "feldberg": {
@@ -791,6 +1327,26 @@
     "url": "https://www.skiresort.com/en/ski-resort/feldberg-seebuck-grafenmatt-fahl/webcams/",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.feldberg-erlebnis.de/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.hochschwarzwald.de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/feldberg-seebuck-grafenmatt-fahl/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.de/liftverbund-feldberg/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "garmisch-zugspitze": {
@@ -817,6 +1373,26 @@
     "url": "https://www.lawinenwarndienst.bayern.de/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://zugspitze.de/de",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.gapa-tourismus.de/de",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/garmisch-classic-garmisch-partenkirchen/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.de/garmisch-partenkirchen/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "oberstdorf": {
@@ -845,6 +1421,26 @@
     "url": "https://www.lawinenwarndienst.bayern.de/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.ok-bergbahnen.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.oberstdorf.de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/fellhorn-kanzelwand-oberstdorf-riezlern/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.de/fellhorn/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "baqueira": {
@@ -870,6 +1466,26 @@
     "url": "https://lauegi.report/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://reservas.baqueira.es/en/forfaits",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitvaldaran.com/en/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/baqueira-beret/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.com/baqueira-beret/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "levi": {
@@ -890,6 +1506,21 @@
     "url": "https://www.onthesnow.co.uk/northern-finland/levi/webcams",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.levi.fi/en/ski/levi-ski-resort-services/skipasses/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.levi.fi/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/levi/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "alpe-dhuez": {
@@ -919,6 +1550,26 @@
     "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://skipass.alpedhuez.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.alpedhuez.com/fr/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/alpe-dhuez/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/alpe-dhuez-grand-domaine/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "chamonix": {
@@ -945,6 +1596,26 @@
     "url": "https://en.chamonix.com/bulletin-avalanche",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.montblancnaturalresort.com/fr",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.chamonix.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/brevent-flegere-chamonix/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/chamonix-mont-blanc/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "paradiski": {
@@ -972,6 +1643,26 @@
     "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://paradiski.com/forfaits/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.lesarcs.com/fr",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/les-arcs-peisey-vallandry-paradiski/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/les-arcs-bourg-saint-maurice/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "serre-chevalier": {
@@ -998,6 +1689,26 @@
     "url": "https://meteofrance.com/meteo-montagne/alpes-du-sud",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.serrechevalier-pass.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.serre-chevalier.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/serre-chevalier-briancon-chantemerle-villeneuve-la-salle-le-monetier-les-bains/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/serre-chevalier/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "trois-vallees": {
@@ -1028,6 +1739,26 @@
     "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.les3vallees.com/fr/forfaits",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.les3vallees.com/fr",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/les-3-vallees-val-thorens-les-menuires-meribel-courchevel/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/meribel/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "val-isere-tignes": {
@@ -1057,6 +1788,26 @@
     "url": "https://meteofrance.com/meteo-montagne/alpes-du-nord",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.valdisere.com/en/prepare-for-your-stay/buy-my-skipass/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.valdisere.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/tignes-val-disere/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.fr/val-disere/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "bakuriani": {
@@ -1078,6 +1829,21 @@
     "url": "https://www.onthesnow.co.uk/mtskheta-mtianeti-region/bakuriani/webcams",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://mta.ski/en/resorts/bakuriani",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://georgia.travel/resorts/bakuriani",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/bakuriani/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "goderdzi": {
@@ -1093,6 +1859,21 @@
     "url": "https://mta.ski/en/resorts/goderdzi/maps",
     "quelle": "offiziell",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://mta.ski/en/resorts/goderdzi",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://georgia.travel/resorts/goderdzi",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/goderdzi/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "gudauri": {
@@ -1113,6 +1894,21 @@
     "url": "https://www.skiresort.com/en/ski-resort/gudauri/webcams/",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://mta.ski/en/resorts/gudauri-kobi",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://georgia.travel/resorts/gudauri",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/gudauri/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "tetnuldi": {
@@ -1130,6 +1926,21 @@
     "url": "https://mta.ski/en/resorts/mestia/maps",
     "quelle": "offiziell",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://mta.ski/en/resorts/mestia",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://georgia.travel/cities-towns/mestia",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/tetnuldi-mestia/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "gulmarg": {
@@ -1140,6 +1951,21 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=34.0500&lon=74.3850",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://jammukashmircablecar.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.incredibleindia.gov.in/en/jammu-and-kashmir/gulmarg",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/gulmarg-kongdoori-apharwat/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "akureyri": {
@@ -1162,6 +1988,21 @@
     "url": "https://www.vedur.is/snjoflod/en/svaedi/TN/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.hlidarfjall.is/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitakureyri.is/en",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/hlidarfjall-akureyri/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "alta-badia": {
@@ -1187,12 +2028,33 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.dolomitisuperski.com/en/plan-and-book/skipassandprices",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.altabadia.org/it/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/alta-badia/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/alta-badia/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "cervinia": {
    "stichworte": [
     "cervinia",
-    "breuil"
+    "breuil",
+    "aosta"
    ],
    "schneebericht": {
     "url": "https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/snow-report/",
@@ -1213,6 +2075,26 @@
     "url": "https://bollettinovalanghe.regione.vda.it/home",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.cervinia.it/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.lovevda.it/it",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/zermatt-breuil-cervinia-valtournenche-matterhorn/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/breuil-cervinia/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "cortina": {
@@ -1238,6 +2120,26 @@
     "url": "https://bollettini.aineva.it/albina_files/latest/IT-34_it.pdf",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://skipasscortina.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://cortina.dolomiti.org/it/inverno/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/cortina-dampezzo/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/cortina-ampezzo/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "courmayeur": {
@@ -1263,6 +2165,26 @@
     "url": "https://bollettinovalanghe.regione.vda.it/home",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.courmayeur-montblanc.com/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.courmayeurmontblanc.it/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/courmayeur-checrouit-val-veny/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/courmayeur/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "dolomiti-superski": {
@@ -1290,6 +2212,26 @@
     "url": "https://bollettini.aineva.it/albina_files/latest/IT-34_it.pdf",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.dolomitisuperski.com/en/Experience/Ski-areas/Arabba/Ski-pass",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.arabba.it/de/arabba-fodom-turismo/1-0.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/arabba-marmolada/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/arabba/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "groeden": {
@@ -1318,6 +2260,26 @@
     "url": "https://lawinen.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.dolomitisuperski.com/en/plan-and-book/skipassandprices",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.valgardena.it/de/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/groeden-val-gardena/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/groeden-wolkenstein/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "livigno": {
@@ -1343,6 +2305,26 @@
     "url": "https://bollettini.aineva.it/albina_files/latest/IT-25_it.pdf",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skipasslivigno.com/it/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.livigno.eu/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/livigno/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/livigno/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "madonna-campiglio": {
@@ -1368,6 +2350,26 @@
     "url": "https://avalanche.report/bulletin/latest",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.ski.it/it",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.campigliodolomiti.it/it",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/madonna-di-campiglio-pinzolo-folgarida-marilleva/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/madonna-di-campiglio/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "monterosa": {
@@ -1394,6 +2396,26 @@
     "url": "https://bollettinovalanghe.regione.vda.it/home",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://monterosaski.eu/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitmonterosa.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/alagna-valsesia-gressoney-la-trinite-champoluc-frachey-monterosa-ski/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.it/monterosa-aostatal/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "appi": {
@@ -1410,6 +2432,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.appi.co.jp/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.hachimantai.or.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/appi-kogen/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "asahidake": {
@@ -1432,6 +2469,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://asahidake.hokkaido.jp/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visit-hokkaido.jp/en/spot/detail_10355.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/asahidake/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "furano": {
@@ -1458,6 +2510,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.princehotels.com/en/ski/furano/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.furanotourism.com/en/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/furano/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "hakuba": {
@@ -1484,6 +2551,21 @@
     "url": "https://www.hakubavalley.com/en/safetytips_en/backcountry/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.hakubavalley.com/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://hakuba-tourism.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/happo-one-hakuba/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "kiroro": {
@@ -1510,6 +2592,21 @@
     "url": "https://niseko.nadare.info/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.kiroro.co.jp/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visit-hokkaido.jp/en/spot/detail_10349.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kiroro/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "myoko": {
@@ -1526,6 +2623,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://akakura-ski.com/english/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://myokotourism.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/myoko-akakura/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "niseko": {
@@ -1552,6 +2664,21 @@
     "url": "https://niseko.nadare.info/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.niseko.ne.jp/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.nisekotourism.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/niseko-united-annupuri-grand-hirafu-hanazono-niseko-village/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "nozawa": {
@@ -1578,6 +2705,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://en.nozawaski.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.nozawakanko.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/nozawa-onsen/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "rusutsu": {
@@ -1604,6 +2746,21 @@
     "url": "https://niseko.nadare.info/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://rusutsu.com/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visit-hokkaido.jp/en/spot/detail_10331.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/rusutsu/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "shiga-kogen": {
@@ -1630,6 +2787,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.shigakogen-ski.or.jp/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.shigakogen.gr.jp/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/shigakogen-mountain-resort/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "tomamu": {
@@ -1651,6 +2823,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.snowtomamu.jp/winter/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visit-hokkaido.jp/en/spot/detail_10376.html",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/hoshino-resorts-tomamu/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "zao": {
@@ -1677,6 +2864,21 @@
     "url": "https://nadare.jp/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://zaomountainresort.com/ski/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://zaomountainresort.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/zao-onsen/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "karakol": {
@@ -1688,6 +2890,16 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=42.465&lon=78.44",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://karakol-ski.kg/en",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/karakol/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "yongpyong": {
@@ -1704,6 +2916,21 @@
     "url": "https://www.yongpyong.co.kr/eng/skiNboard/webcam.do",
     "quelle": "offiziell",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.yongpyong.co.kr/eng/skiNboard/overview.do",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=111329",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/yongpyong/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "shymbulak": {
@@ -1716,6 +2943,21 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=43.125&lon=77.08",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://shymbulak.com/en/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitalmaty.kz/activity/shymbulak/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/shymbulak-chimbulak/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "hemsedal": {
@@ -1741,6 +2983,21 @@
     "url": "https://www.varsom.no/en/snow/forecast/warning/Hallingdal//",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skistar.com/en/ski-destinations/hemsedal/winter-in-hemsedal/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://hemsedal.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/hemsedal/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "zakopane": {
@@ -1767,6 +3024,26 @@
     "url": "https://lawiny.topr.pl/en/home-english/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.pkl.pl/kasprowy-wierch/skipass-price-list.html",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.zakopane.pl/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kasprowy-wierch-zakopane/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.pl/kasprowy-wierch/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "poiana-brasov": {
@@ -1793,6 +3070,16 @@
     "url": "https://www.meteoromania.ro/despre-noi/meteorologie-operationala/activitati-de-baza/nivometeoroogie/buletinul-nivometeorologic/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.discoverpoiana.ro/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/poiana-brasov/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "are": {
@@ -1818,6 +3105,21 @@
     "url": "https://www.lavinprognoser.se/oversikt-alla-omraden/sodra_jamtlandsfjallen/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skistar.com/en/ski-destinations/are/winter-in-are/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://aresweden.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/aare/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "kanin": {
@@ -1840,6 +3142,26 @@
     "url": "https://www.onthesnow.co.uk/slovenia/kanin-bovec/webcams",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.turismofvg.it/en/261487/skipass",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.soca-valley.com/en/in-search-of-adventure/activities/mount-kanin/2021011414092009/kanin-sella-nevea-ski-resort",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kanin-sella-nevea-bovec/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.si/bovec-kanin/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "jasna": {
@@ -1867,6 +3189,26 @@
     "url": "https://www.laviny.sk/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.jasna.sk/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitliptov.sk/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/jasna-nizke-tatry-chopok/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
+   },
+   "bergfex": {
+    "url": "https://www.bergfex.sk/chopok-jasna/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "erciyes": {
@@ -1877,6 +3219,21 @@
     "url": "https://www.kayserierciyes.com.tr/kayak-haritasi",
     "quelle": "offiziell",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.kayserierciyes.com.tr/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://goturkiye.com/skiing/erciyes",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/erciyes-kayseri/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "palandoken": {
@@ -1888,6 +3245,21 @@
     "url": "https://www.opensnowmap.org/?zoom=13&lat=39.85&lon=41.27",
     "quelle": "portal",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.ejder3200.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://goturkiye.com/skiing/palandoken",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/palandoeken-ejder-3200-world-ski-center/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "alta": {
@@ -1913,6 +3285,21 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.alta.com/tickets-and-passes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitsaltlake.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/alta/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "alyeska": {
@@ -1938,6 +3325,21 @@
     "url": "https://www.cnfaic.org/forecast/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.alyeskaresort.com/lift-tickets/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.anchorage.net/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/alyeska-resort-girdwood/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "aspen-snowmass": {
@@ -1964,6 +3366,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.aspensnowmass.com/visit/tickets-and-passes/lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://aspenchamber.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/snowmass/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "beaver-creek": {
@@ -1989,6 +3406,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.beavercreek.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitvailvalley.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/beaver-creek/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "big-sky": {
@@ -2014,6 +3446,21 @@
     "url": "https://mtavalanche.com/forecast/southern-madison",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.bigskyresort.com/winter-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitbigsky.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/big-sky-resort/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "breckenridge": {
@@ -2039,6 +3486,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.breckenridge.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://gobreck.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/breckenridge/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "brighton": {
@@ -2064,6 +3526,21 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.brightonresort.com/lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitsaltlake.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/brighton/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "crested-butte": {
@@ -2089,6 +3566,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skicb.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://gunnisoncrestedbutte.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/crested-butte/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "crystal-mountain": {
@@ -2115,6 +3607,21 @@
     "url": "https://nwac.us/forecasts/avalanche/west-slopes-south",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.crystalmountainresort.com/plan-your-trip/tickets-and-passes/day-tickets/winter-lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitpiercecounty.com/regions/small-communities/crystal-mountain/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/crystal-mountain-wa/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "deer-valley": {
@@ -2140,11 +3647,27 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.deervalley.com/plan-your-trip/tickets-and-passes/lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitparkcity.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/deer-valley/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "grand-targhee": {
    "stichworte": [
-    "targhee"
+    "targhee",
+    "teton"
    ],
    "schneebericht": {
     "url": "https://www.grandtarghee.com/mountain/reports-hours/mountain-report",
@@ -2165,6 +3688,21 @@
     "url": "https://bridgertetonavalanchecenter.org/forecasts/#/teton",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.grandtarghee.com/winter/tickets-passes/winter-lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://tetonvalleychamber.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/grand-targhee/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "heavenly": {
@@ -2190,6 +3728,21 @@
     "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skiheavenly.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitlaketahoe.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/heavenly/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "jackson-hole": {
@@ -2215,11 +3768,27 @@
     "url": "https://bridgertetonavalanchecenter.org/forecasts/#/teton",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.jacksonhole.com/lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.jacksonholechamber.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/jackson-hole/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "kirkwood": {
    "stichworte": [
-    "kirkwood"
+    "kirkwood",
+    "tahoe"
    ],
    "schneebericht": {
     "url": "https://www.kirkwood.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
@@ -2240,6 +3809,21 @@
     "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.kirkwood.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitlaketahoe.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/kirkwood/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "mammoth": {
@@ -2266,6 +3850,21 @@
     "url": "https://www.esavalanche.org/forecasts/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.mammothmountain.com/plan-your-trip/tickets/winter-lift-tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitmammoth.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/mammoth-mountain/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "mount-baker": {
@@ -2293,11 +3892,27 @@
     "url": "https://nwac.us/forecasts/avalanche/west-slopes-north",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.mtbaker.us/tickets-and-passes/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.bellingham.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/mt-baker/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "northstar": {
    "stichworte": [
-    "northstar"
+    "northstar",
+    "tahoe"
    ],
    "schneebericht": {
     "url": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
@@ -2318,11 +3933,27 @@
     "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.northstarcalifornia.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://laketahoetravel.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/northstar-california-resort/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "palisades-tahoe": {
    "stichworte": [
-    "palisades"
+    "palisades",
+    "tahoe"
    ],
    "schneebericht": {
     "url": "https://www.palisadestahoe.com/mountain-information/mountain-report",
@@ -2343,6 +3974,21 @@
     "url": "https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.palisadestahoe.com/plan-your-visit/lift-tickets-season-pass",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://laketahoetravel.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/palisades-tahoe/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "park-city": {
@@ -2368,6 +4014,21 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.parkcitymountain.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitparkcity.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/park-city/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "silverton": {
@@ -2394,6 +4055,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://silvertonmountain.com/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.silvertoncolorado.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/silverton-mountain/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "snowbird": {
@@ -2419,6 +4095,21 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.snowbird.com/tickets-passes/tickets/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitsaltlake.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/snowbird/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "solitude": {
@@ -2444,6 +4135,21 @@
     "url": "https://avalanche.org/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.solitudemountain.com/plan-your-trip/snowboarding-ski-lift-tickets-passes",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.visitsaltlake.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/solitude/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "steamboat": {
@@ -2469,6 +4175,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.steamboat.com/plan-your-trip/lift-tickets-ski-pass",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.steamboatchamber.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/steamboat/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "taos": {
@@ -2495,6 +4216,21 @@
     "url": "https://taosavalanchecenter.org/forecasts/",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.skitaos.com/tickets",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://taos.org/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/taos/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "telluride": {
@@ -2520,6 +4256,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://tellurideskiresort.com/ski/",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://www.telluride.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/telluride/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "vail": {
@@ -2545,6 +4296,21 @@
     "url": "https://avalanche.state.co.us/forecasts",
     "quelle": "regional",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.vail.com/plan-your-trip/lift-access/tickets.aspx",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://visitvailvalley.com/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/vail/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   },
   "amirsoy": {
@@ -2565,6 +4331,21 @@
     "url": "https://www.amirsoy.com/en/webcams",
     "quelle": "offiziell",
     "geprueft": "2026-12-02"
+   },
+   "betreiber": {
+    "url": "https://www.amirsoy.com/en/skipass",
+    "quelle": "offiziell",
+    "geprueft": "2026-12-07"
+   },
+   "tourismus": {
+    "url": "https://uzbekistan.travel/en/o/ski-resort-amirsoy/",
+    "quelle": "regional",
+    "geprueft": "2026-12-07"
+   },
+   "skiresort": {
+    "url": "https://www.skiresort.de/skigebiet/amirsoy-mountain-resort/testbericht/",
+    "quelle": "portal",
+    "geprueft": "2026-12-07"
    }
   }
  }

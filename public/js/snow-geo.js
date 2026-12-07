@@ -163,8 +163,8 @@ function snowNummern(mitglieder, leit, feld) {
     .map((g, i) => ({ nr: i + 1, gebiet: g }));
 }
 
-/* Leitgebiete, die im Weltzoom immer beschriftet werden (Owner 02.12.2026). */
-const SNOW_LABEL_PFLICHT = ['whistler', 'heavenly', 'lake-louise', 'zermatt', 'arlberg', 'niseko', 'chamonix'];
+/* Leitgebiete, die im Weltzoom immer beschriftet werden (Owner 02.12.2026; Andermatt ab 07.12.2026). */
+const SNOW_LABEL_PFLICHT = ['whistler', 'heavenly', 'lake-louise', 'zermatt', 'andermatt', 'arlberg', 'niseko', 'chamonix'];
 
 /** Kurzname für Kartenlabels: Feld „kurz" der Regionsdatei, sonst Name ohne Zusätze. */
 function snowKurzName(g, kurz) {
@@ -479,8 +479,16 @@ function snowLinkZulaessig(url) {
  * Ohne geprüfte URL entfällt der Chip still – es gibt bewusst keinen Ausweichlink auf eine Suche.
  */
 function snowAktionsLinks(eintrag) {
-  const typen = [['schneebericht', 'Schneebericht'], ['pistenplan', 'Pistenplan'], ['webcams', 'Webcams'], ['lawinen', 'Lawinen']];
+  /* Ab 07.12.2026 zusätzlich Tourismus und die Bewertungsportale; der Liftbetreiber hängt am Titel (snowBetreiberLink). */
+  const typen = [['schneebericht', 'Schneebericht'], ['pistenplan', 'Pistenplan'], ['webcams', 'Webcams'], ['lawinen', 'Lawinen'],
+    ['tourismus', 'Tourismus'], ['skiresort', 'skiresort.info'], ['bergfex', 'bergfex']];
   return typen
     .filter(([feld]) => eintrag && eintrag[feld] && snowLinkZulaessig(eintrag[feld].url))
     .map(([feld, text]) => ({ feld, text, url: eintrag[feld].url, quelle: eintrag[feld].quelle }));
+}
+
+/** Liftbetreiber mit Ticketverkauf (Owner 07.12.2026): Ziel des Titels der Detailseite, sonst null. */
+function snowBetreiberLink(eintrag) {
+  const b = eintrag && eintrag.betreiber;
+  return b && snowLinkZulaessig(b.url) ? b.url : null;
 }

@@ -170,7 +170,7 @@ test('Kurznamen: Feld „kurz" der Regionsdatei, sonst Name ohne Zusätze', () =
 });
 
 test('Label-Pflichtliste: im Weltzoom immer beschriftet, auch bei niedrigem Wert und Überlappung', () => {
-  assert.deepEqual([...G.SNOW_LABEL_PFLICHT], ['whistler', 'heavenly', 'lake-louise', 'zermatt', 'arlberg', 'niseko', 'chamonix']);
+  assert.deepEqual([...G.SNOW_LABEL_PFLICHT], ['whistler', 'heavenly', 'lake-louise', 'zermatt', 'andermatt', 'arlberg', 'niseko', 'chamonix']);
   const k = (id, x, y, wert) => ({ id: 'r-' + id, gebiet: id, x, y, breite: 90, hoehe: 20, wert });
   const kandidaten = Array.from({ length: 20 }, (_, i) => k('stark' + i, 50 + i * 60, 60 + (i % 3) * 30, 100 - i))
     .concat(G.SNOW_LABEL_PFLICHT.map((id, i) => k(id, 60 + i * 120, 70, 0)));

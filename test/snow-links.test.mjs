@@ -113,3 +113,39 @@ test('Prüfskript: Weiterleitung auf die Gebietsübersicht oder ohne Teilregion 
   const sac = 'https://www.sierraavalanchecenter.org/forecasts#/central-sierra-nevada';
   assert.equal(bewerten('lawinen', sac, { ...l, endUrl: 'https://www.sierraavalanchecenter.org/forecasts/avalanche/central-sierra-nevada' }, g).ergebnis, 'weiterleitung');
 });
+
+/* ── Betreiber, Tourismus, Bewertungsportale (Owner 07.12.2026) ── */
+test('Betreiber-Link am Titel, neue Chips in fester Reihenfolge, ohne URL nichts', () => {
+  const ctx2 = { URL };
+  vm.runInNewContext(lies('public/js/snow-geo.js') + '\nthis.geo = { snowAktionsLinks, snowBetreiberLink };', ctx2);
+  const H = ctx2.geo;
+  assert.equal(H.snowBetreiberLink(undefined), null);
+  assert.equal(H.snowBetreiberLink({ betreiber: { url: 'https://www.google.com/search?q=zermatt+ticket' } }), null, 'Suche nie als Titel-Link');
+  assert.equal(H.snowBetreiberLink({ betreiber: { url: 'https://www.matterhornparadise.ch/' } }), 'https://www.matterhornparadise.ch/');
+  const e = {
+    bergfex: { url: 'https://www.bergfex.ch/zermatt/', quelle: 'portal' },
+    schneebericht: { url: 'https://www.bergfex.ch/zermatt/schneebericht/', quelle: 'portal' },
+    skiresort: { url: 'https://www.skiresort.de/skigebiet/zermatt/testbericht/', quelle: 'portal' },
+    tourismus: { url: 'https://www.zermatt.ch/', quelle: 'regional' },
+    betreiber: { url: 'https://www.matterhornparadise.ch/', quelle: 'offiziell' },
+  };
+  assert.deepEqual(Array.from(H.snowAktionsLinks(e), (c) => c.text), ['Schneebericht', 'Tourismus', 'skiresort.info', 'bergfex']);
+  const js = lies('public/js/snow.js');
+  assert.match(js, /snowBetreiberLink\(linkEintrag\)/);
+  assert.match(js, /<h2>\$\{titel\}<\/h2>/);
+});
+
+test('Prüfskript: Betreiber, Tourismus und Portale brauchen den Gebietsnamen, bergfex-403 ist ungeprüft statt Fehler', () => {
+  const g = { stichworte: ['zermatt', 'matterhorn'], lat: 45.975, lon: 7.715 };
+  const html = (t, u) => ({ status: 200, typ: 'text/html', text: `<title>${t}</title>`, endUrl: u });
+  const b = 'https://www.matterhornparadise.ch/';
+  assert.equal(bewerten('betreiber', b, html('Matterhorn Glacier Paradise Tickets', b), g).ergebnis, 'ok');
+  assert.equal(bewerten('betreiber', b, html('Glacier Paradise Hotel', b), g).ergebnis, 'fehler', 'Name fehlt');
+  const s = 'https://www.skiresort.de/skigebiet/zermatt/testbericht/';
+  assert.equal(bewerten('skiresort', s, html('Testbericht Zermatt', s), g).ergebnis, 'ok');
+  const t = 'https://www.zermatt.ch/';
+  assert.equal(bewerten('tourismus', t, html('Startseite Ferienort', t), g).ergebnis, 'fehler', 'Name fehlt');
+  const bf = 'https://www.bergfex.at/soelden/';
+  assert.equal(bewerten('bergfex', bf, { status: 403, typ: 'text/html', text: '', endUrl: bf }, g).ergebnis, 'ungeprueft');
+  assert.equal(bewerten('skiresort', s, { status: 403, typ: 'text/html', text: '', endUrl: s }, g).ergebnis, 'fehler', '403 nur bei bergfex toleriert');
+});

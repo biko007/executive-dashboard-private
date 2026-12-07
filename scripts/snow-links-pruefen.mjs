@@ -20,7 +20,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KACHEL_USER_AGENT } from '../snow-darstellung.mjs';
 
-export const LINK_TYPEN = ['schneebericht', 'pistenplan', 'webcams', 'lawinen'];
+export const LINK_TYPEN = ['schneebericht', 'pistenplan', 'webcams', 'lawinen', 'betreiber', 'tourismus', 'skiresort', 'bergfex'];
+/* Ab 07.12.2026: Liftbetreiber (Titel-Link), Tourismus, Bewertungsportale. Für sie genügt der Gebietsname:
+   Die Startseite eines Betreibers nennt Tickets oft nur im Menü, das per Skript nachgeladen wird. */
+const NUR_NAME = ['betreiber', 'tourismus', 'skiresort', 'bergfex'];
+/** bergfex weist automatische Abrufe mit 403 ab; das wird nicht umgangen, der Link gilt dann als ungeprüft. */
+const SPERRT_ABRUFE = /(^|\.)bergfex\.[a-z]+$/;
 export const QUELLEN = ['offiziell', 'regional', 'portal'];
 // Gleicher Absender wie der Kachel-Proxy (snow-darstellung.mjs), damit Betreiber uns erkennen
 export const USER_AGENT = KACHEL_USER_AGENT;
@@ -97,6 +102,7 @@ export function bewerten(art, eintragUrl, antwort, gebiet) {
   try { endHost = new URL(end).hostname.toLowerCase(); } catch { /* bleibt leer */ }
   if (istSuchmaschine(end)) return { ergebnis: 'fehler', grund: `Weiterleitung auf Suchmaschine ${endHost}` };
   if (APP_STORES.some((h) => endHost === h)) return { ergebnis: 'fehler', grund: 'Weiterleitung auf App-Store' };
+  if (antwort.status === 403 && SPERRT_ABRUFE.test(endHost)) return { ergebnis: 'ungeprueft', grund: 'Portal sperrt automatische Abrufe (403)' };
   if (antwort.status !== 200) return { ergebnis: 'fehler', grund: `Status ${antwort.status}` };
   const typ = String(antwort.typ || '').toLowerCase();
   const istPdf = typ.includes('application/pdf');
@@ -117,7 +123,7 @@ export function bewerten(art, eintragUrl, antwort, gebiet) {
     const text = istPdf ? normal(`${decodeURIComponent(end)} ${antwort.text}`) : seitenText(antwort.text);
     const woerter = art === 'lawinen' ? LAWINEN_BEGRIFFE : gebiet.stichworte || [];
     const treffer = woerter.find((w) => enthaelt(text, w, istPdf ? null : antwort.text));
-    const typWort = art === 'lawinen' || istPdf ? true : TYP_BEGRIFFE[art].find((w) => text.includes(normal(w)));
+    const typWort = art === 'lawinen' || istPdf || NUR_NAME.includes(art) ? true : TYP_BEGRIFFE[art].find((w) => text.includes(normal(w)));
     passt = !!treffer && !!typWort;
     wie = !treffer ? `keines von ${woerter.slice(0, 4).join('/')}` : !typWort ? `kein ${art}-Begriff` : `„${treffer}“`;
   }
@@ -190,7 +196,7 @@ async function main() {
   }
   const ergebnisse = await begrenzt(pruefungen.map((p) => async () => ({ ...p, ...bewerten(p.art, p.url, await abrufen(p.url), p.g) })), 4);
 
-  const zeichen = { ok: 'ok', weiterleitung: 'weiterl.', fehler: 'FEHLER' };
+  const zeichen = { ok: 'ok', weiterleitung: 'weiterl.', fehler: 'FEHLER', ungeprueft: 'ungeprüft' };
   const zeilen = new Map();
   for (const e of ergebnisse) (zeilen.get(e.id) || zeilen.set(e.id, {}).get(e.id))[e.art] = zeichen[e.ergebnis];
   const breite = Math.max(8, ...[...zeilen.keys()].map((k) => k.length));
@@ -199,7 +205,7 @@ async function main() {
   const probleme = ergebnisse.filter((e) => e.ergebnis !== 'ok');
   if (probleme.length) { console.log('\nAuffällig:'); for (const e of probleme) console.log(`  ${e.id} ${e.art}: ${e.ergebnis} – ${e.grund} (${e.url})`); }
   const zahl = (x) => ergebnisse.filter((e) => e.ergebnis === x).length;
-  console.log(`\nGeprüft ${ergebnisse.length} Links: ok ${zahl('ok')}, Weiterleitung ${zahl('weiterleitung')}, Fehler ${zahl('fehler')}`);
+  console.log(`\nGeprüft ${ergebnisse.length} Links: ok ${zahl('ok')}, Weiterleitung ${zahl('weiterleitung')}, ungeprüft ${zahl('ungeprueft')}, Fehler ${zahl('fehler')}`);
   if (arg.bericht) fs.writeFileSync(arg.bericht, JSON.stringify(ergebnisse.map(({ g, ...e }) => e), null, 1));
   process.exit(zahl('fehler') ? 1 : 0);
 }

@@ -298,6 +298,9 @@
 @media (max-width: 760px) { .snow-d-kopf { grid-template-columns: 1fr; } }
 .snow-d-kopf h2 { font-size: var(--fs-26); font-weight: 800; letter-spacing: -.01em; margin: 0; }
 .snow-d-kopf .snow-meta { margin-top: 2px; }
+.snow-d-titel { color: inherit; text-decoration: none; }
+.snow-d-titel:hover, .snow-d-titel:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.snow-d-titel::after { content: "↗"; font-size: .55em; font-weight: 700; margin-left: 6px; vertical-align: super; opacity: .6; }
 .snow-d-chips, .snow-d-aktionen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .snow-d-aktionen { margin-top: 0; justify-content: flex-end; }
 @media (max-width: 760px) { .snow-d-aktionen { justify-content: flex-start; } }

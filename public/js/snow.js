@@ -897,6 +897,9 @@ async function snowDetail(id) {
   const aktionsLinks = snowAktionsLinks(linkEintrag);
   const planLink = aktionsLinks.find((x) => x.feld === 'pistenplan');
   const aktionen = [...aktionsLinks.map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation')].join('');
+  // Titel führt zum Liftbetreiber (Tickets), Owner 07.12.2026; ohne geprüften Link bleibt er reiner Text
+  const betreiber = snowBetreiberLink(linkEintrag);
+  const titel = betreiber ? `<a class="snow-d-titel" href="${esc(betreiber)}" target="_blank" rel="noopener" title="Liftbetreiber: Tickets und Skipass">${esc(g.name)}</a>` : esc(g.name);
   const chips = b ? [
     `<span class="chip ${snowAmpel(b.datenqualitaet)}">Datenqualität ${esc(b.datenqualitaet)}</span>`,
     `<span class="chip ${snowAmpel(b.sicherheit, 70, 50)}">Prognosesicherheit ${esc(b.sicherheit ?? '–')}</span>`,
@@ -950,7 +953,7 @@ async function snowDetail(id) {
     <div class="card">
       <button type="button" class="btn btn-ghost" id="snowZurueck">← Übersicht</button>
       <div class="snow-d-kopf">
-        <div><h2>${esc(g.name)}</h2><div class="snow-meta">${meta}</div><div class="snow-d-chips">${chips}</div></div>
+        <div><h2>${titel}</h2><div class="snow-meta">${meta}</div><div class="snow-d-chips">${chips}</div></div>
         <div class="snow-d-aktionen">${aktionen}</div>
       </div>
       ${b ? '' : '<div class="snow-warn">Noch keine Bewertung.</div>'}
