@@ -14,6 +14,7 @@
  */
 
 const SEK = { ansicht: 'fuer-sie', filter: {}, csrf: '', daten: null };
+/* Ruhende Vorgänge lassen sich direkt als erledigt markieren (Owner 07.12.2026); der Core nimmt „erledigt“ aus jedem Status an. */
 
 const SEK_ANSICHTEN = [
   ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
@@ -140,7 +141,7 @@ function sekZeile(z) {
       <div style="margin-top:6px;font-size:13px;white-space:pre-wrap">${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
-        ${['offen', 'wartet'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
+        ${['offen', 'wartet', 'ruhend'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
     </div>`;
 }
@@ -316,8 +317,8 @@ async function sekDetail(schluessel) {
         <button class="btn" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Wiedervorlage</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        ${offen ? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>
-                   <button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+        ${offen || v.status === 'ruhend' ? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
+        ${offen ? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status" style="margin-top:6px"></div>
