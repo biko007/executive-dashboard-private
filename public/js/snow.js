@@ -44,9 +44,11 @@ const SNOW_ANSICHTEN = {
   anomalie: { label: 'Außergewöhnlichkeit (Anomaly)', kurz: 'Anomalie', feld: 'anomalie', art: 'score', prog: false },
 };
 const SNOW_GRENZEN = SNOW_SKALA;
-const SNOW_REGIONEN = { europa: 'Europa', nordamerika: 'Nordamerika', japan: 'Japan', international: 'Weitere Regionen' };
+const SNOW_REGIONEN = { heimat: 'Heimat (DE, AT, CH, FR, IT)', europa: 'Europa', nordamerika: 'Nordamerika', japan: 'Japan', international: 'Weitere Regionen' };
+/* „Heimat" (Owner 07.12.2026): mit dem Auto erreichbar – Filter über das Land, nicht über g.region. */
+const SNOW_HEIMAT_LAENDER = ['DE', 'AT', 'CH', 'FR', 'IT'];
 const SNOW_AUSSCHNITTE = {
-  Welt: [[-50, -170], [72, 180]], Alpen: [[43.8, 4.5], [48.2, 16.5]], Europa: [[36, -20], [70, 32]],
+  Welt: [[-50, -170], [72, 180]], Heimat: [[44.5, 5.6], [48.2, 14.0]], Alpen: [[43.8, 4.5], [48.2, 16.5]], Europa: [[36, -20], [70, 32]],
   Nordamerika: [[34, -155], [62, -100]], Japan: [[34.5, 134], [45.8, 146]], 'Kaukasus & Zentralasien': [[33, 33], [50, 90]],
 };
 /* Kontinent-/Regionszoom: sichtbare Längenspanne höchstens so viele Grad. Dann erscheinen
@@ -119,7 +121,7 @@ async function snowZeige(reiter) {
 
 function snowGefiltert() {
   const f = SNOW.filter;
-  return (SNOW.daten?.gebiete || []).filter((g) => (!f.region || g.region === f.region) && (!f.land || g.land === f.land)
+  return (SNOW.daten?.gebiete || []).filter((g) => (!f.region || (f.region === 'heimat' ? SNOW_HEIMAT_LAENDER.includes(g.land) : g.region === f.region)) && (!f.land || g.land === f.land)
     && (!f.kategorie || g.kategorie === f.kategorie) && (g.ski ?? 0) >= f.minSki);
 }
 
@@ -306,7 +308,12 @@ function snowFilterBinden() {
     document.querySelectorAll('[data-snow-ansicht]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     snowKarteZeichnen();
   }));
-  document.getElementById('snowFRegion').addEventListener('change', (e) => { SNOW.filter.region = e.target.value; neu(); });
+  document.getElementById('snowFRegion').addEventListener('change', (e) => {
+    SNOW.filter.region = e.target.value;
+    neu();
+    /* Heimat: Karte gleich auf den Ausschnitt Heimat stellen */
+    if (e.target.value === 'heimat') document.querySelector('[data-snow-ausschnitt="Heimat"]')?.click();
+  });
   document.getElementById('snowFLand').addEventListener('change', (e) => { SNOW.filter.land = e.target.value; neu(); });
   document.getElementById('snowFKat').addEventListener('change', (e) => { SNOW.filter.kategorie = e.target.value; neu(); });
   document.getElementById('snowFSki').addEventListener('change', (e) => { SNOW.filter.minSki = Number(e.target.value) || 0; neu(); });

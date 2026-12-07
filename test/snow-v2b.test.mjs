@@ -200,3 +200,26 @@ test('Zoompuffer: Welt 350 km, Kontinent 160 km, Region 60 km', () => {
   const kreis = G.snowRegionFlaeche([[50, 10]], 350);
   assert.ok(Math.abs(km([50, 10], kreis[0][0]) - 350) < 5, 'Einzelgebiet: Kreis wächst mit');
 });
+
+/* ── Heimat und Andermatt (Owner 07.12.2026) ── */
+test('Heimat: Filter über Land DE/AT/CH/FR/IT, Ausschnitt vorhanden, Island/Norwegen nicht enthalten', () => {
+  const js = fs.readFileSync(path.join(hier, '..', 'public/js/snow.js'), 'utf-8');
+  const c = {};
+  const kopf = js.slice(js.indexOf('const SNOW_REGIONEN'), js.indexOf('/* Kontinent-/Regionszoom'));
+  vm.runInNewContext(kopf + '\nthis.r = { SNOW_REGIONEN, SNOW_HEIMAT_LAENDER, SNOW_AUSSCHNITTE };', c);
+  assert.ok(c.r.SNOW_REGIONEN.heimat.startsWith('Heimat'));
+  assert.deepEqual([...c.r.SNOW_HEIMAT_LAENDER].sort(), ['AT', 'CH', 'DE', 'FR', 'IT']);
+  const stamm = JSON.parse(fs.readFileSync(path.join(hier, '..', '..', 'executive-agent/src/modules/snow/stammdaten.json'), 'utf-8')).gebiete;
+  const heimat = stamm.filter((g) => c.r.SNOW_HEIMAT_LAENDER.includes(g.land));
+  for (const id of ['zermatt', 'andermatt', 'feldberg', 'chamonix', 'cervinia', 'arlberg']) assert.ok(heimat.some((g) => g.id === id), id);
+  for (const land of ['IS', 'NO', 'SE', 'ES', 'AD']) assert.ok(!heimat.some((g) => g.land === land), land);
+  const [[s, w], [n, o]] = c.r.SNOW_AUSSCHNITTE.Heimat;
+  for (const g of heimat) assert.ok(g.lat >= s && g.lat <= n + 0.4 && g.lon >= w && g.lon <= o, `${g.id} außerhalb Ausschnitt Heimat`);
+  assert.match(js, /f\.region === 'heimat' \? SNOW_HEIMAT_LAENDER\.includes\(g\.land\)/);
+});
+test('Andermatt: eigenes Leitgebiet (Gotthard), Zermatt bleibt Leitgebiet Wallis und Pflichtlabel', () => {
+  assert.equal(konfig.regionen.find((r) => r.id === 'gotthard')?.leit, 'andermatt');
+  assert.equal(konfig.regionen.find((r) => r.id === 'wallis')?.leit, 'zermatt');
+  assert.ok(G.SNOW_LABEL_PFLICHT.includes('zermatt'));
+  assert.ok(!konfig.regionen.find((r) => r.id === 'zentralschweiz').mitglieder.includes('andermatt'));
+});
