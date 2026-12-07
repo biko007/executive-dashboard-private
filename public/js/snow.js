@@ -896,7 +896,11 @@ async function snowDetail(id) {
   const linkEintrag = SNOW.linkKonfig?.gebiete?.[g.id];
   const aktionsLinks = snowAktionsLinks(linkEintrag);
   const planLink = aktionsLinks.find((x) => x.feld === 'pistenplan');
-  const aktionen = [...aktionsLinks.map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation')].join('');
+  /* Zwei Zeilen (Owner 07.12.2026): oben die Lage am Berg, unten Reiseinfo und Bewertungsportale – hält den Kopf niedrig. */
+  const INFO_FELDER = ['tourismus', 'skiresort', 'bergfex'];
+  const zeileLage = [...aktionsLinks.filter((x) => !INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation')].join('');
+  const zeileInfo = aktionsLinks.filter((x) => INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text)).join('');
+  const aktionen = [zeileLage, zeileInfo].filter(Boolean).map((z) => `<div class="snow-d-zeile">${z}</div>`).join('');
   // Titel führt zum Liftbetreiber (Tickets), Owner 07.12.2026; ohne geprüften Link bleibt er reiner Text
   const betreiber = snowBetreiberLink(linkEintrag);
   const titel = betreiber ? `<a class="snow-d-titel" href="${esc(betreiber)}" target="_blank" rel="noopener" title="Liftbetreiber: Tickets und Skipass">${esc(g.name)}</a>` : esc(g.name);

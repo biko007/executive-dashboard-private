@@ -302,9 +302,10 @@
 .snow-d-titel:hover, .snow-d-titel:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .snow-d-titel::after { content: "↗"; font-size: .55em; font-weight: 700; margin-left: 6px; vertical-align: super; opacity: .6; }
 .snow-d-chips, .snow-d-aktionen { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.snow-d-aktionen { margin-top: 0; justify-content: flex-end; }
-@media (max-width: 760px) { .snow-d-aktionen { justify-content: flex-start; } }
-.snow-d-aktionen .chip-act { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; font-weight: 700; }
+.snow-d-aktionen { margin-top: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
+.snow-d-zeile { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 760px) { .snow-d-aktionen { align-items: flex-start; } .snow-d-zeile { justify-content: flex-start; } }
+.snow-d-aktionen .chip-act { text-decoration: none; min-height: 28px; display: inline-flex; align-items: center; font-weight: 700; }
 .snow-d-aktionen .chip-act::after { content: "↗"; font-size: 11px; margin-left: 4px; }
 .snow-d-chips .chip { white-space: nowrap; }
 .snow-d-h { margin: 18px 0 0; font-size: var(--fs-16); font-weight: 700; display: flex; align-items: center; gap: 6px; }
