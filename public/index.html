@@ -864,7 +864,7 @@ pre, code { overflow-wrap: anywhere; }
 <div id="app">
   <!-- CP1 (Spec-Dashboard-Design-v2 §2): Kopfzeile 64 px, weiß, klebend.
        Marke + „Schaltzentrale JB & Agent Hans Dampf" (Owner 07.12.2026; schmal „Schaltzentrale“), rechts
-       „Stand HH:MM" (schmal ausgeblendet) und Abmelden als Symbol mit
+       „Stand HH:MM" = letzte neue Information (js/auffrischen.js; schmal ausgeblendet) und Abmelden als Symbol mit
        zugänglichem Namen. Kein Alpine. -->
   <header class="kopf">
     <div class="kopf-marke">
@@ -872,7 +872,7 @@ pre, code { overflow-wrap: anywhere; }
       <h1 class="kopf-titel"><span class="kopf-lang">Schaltzentrale JB &amp; Agent Hans Dampf</span><span class="kopf-kurz">Schaltzentrale</span></h1>
     </div>
     <div class="kopf-rechts">
-      <span id="lastUpdate" class="kopf-stand"></span>
+      <span id="kopfStand" class="kopf-stand"></span>
       <button type="button" class="btn btn-ghost btn-icon kopf-abmelden" onclick="logout()" aria-label="Abmelden" title="Abmelden">
         <svg class="ic" aria-hidden="true"><use href="/dashboard/vendor/icons.svg#log-out"></use></svg>
       </button>
@@ -1089,7 +1089,6 @@ function showTab(tab, opt) {
   /* Schmal scrollt die Leiste: den aktiven Bereich in den sichtbaren Teil
      holen, sonst steht er außerhalb (Spec §6 "aktiver Bereich erkennbar"). */
   zeigeAktivenTab(tab);
-  document.getElementById('lastUpdate').textContent = '';
   leereDatenstand();
   /* Diagramme des verlassenen Bereichs abmelden (P2-3). */
   diagrammeLeeren();
@@ -1480,11 +1479,10 @@ function fmtSize(bytes) {
    auch in denen ohne Datenstand-Leiste. In der Leiste ist der Satz dafür
    entfallen; zweimal dasselbe auf einer Seite ist Rauschen (vgl. P2-3). */
 function stamp() {
-  /* CP1 §2.1: Kopfzeile zeigt „Stand HH:MM" (schmal ausgeblendet). Der
-     vollständige Satz mit Datum und Zeitzone steht als Tooltip daran. */
-  const el = document.getElementById('lastUpdate');
-  el.textContent = 'Stand ' + zeitUhr(new Date());
-  el.title = seitenabrufText() + ' · alle Zeiten in Europe/Berlin';
+  /* Owner 07.12.2026: Der Kopf zeigt nicht mehr den Seitenabruf, sondern wann zuletzt wirklich etwas
+     Neues ankam (Bank, Mail/Dokument, Chat) — das schreibt allein js/auffrischen.js aus /api/stand.
+     stamp() meldet nur noch „Bereich fertig geladen“ für die Selbstaktualisierung. */
+  if (typeof bereichGeladen === 'function') bereichGeladen();
 }
 
 /* ── Modal helpers ── */

@@ -176,8 +176,7 @@ async function sekListe() {
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status" style="margin:4px 2px"></div>
     <div id="sekListe">${d.vorgaenge.length ? d.vorgaenge.map(sekZeile).join('') : '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'}</div>`;
-  const lu = document.getElementById('lastUpdate');
-  if (lu) lu.textContent = 'Stand: ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  stamp();
   sekLaufStandZeigen();
 }
 

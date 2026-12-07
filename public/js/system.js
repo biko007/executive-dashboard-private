@@ -77,7 +77,6 @@ async function loadSystem() {
     const ziel = document.getElementById(a.getAttribute('data-system-anker'));
     if (ziel) ziel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
-  const lu = document.getElementById('lastUpdate');
-  if (lu) lu.textContent = 'Stand ' + stand;
+  stamp();
   systemDiagrammeZeichnen(document.getElementById('systemBody'));
 }

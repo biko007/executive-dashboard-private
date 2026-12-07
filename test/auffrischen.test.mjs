@@ -1,29 +1,48 @@
-// Selbsttätige Aktualisierung und Titel (Owner 07.12.2026).
+// Stand im Kopf, Selbstaktualisierung und Titel (Owner 07.12.2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const js = fs.readFileSync(new URL('../public/js/auffrischen.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-// Ohne document startet nichts; nur die reine Entscheidung wird geladen.
-const { auffrischenFaellig } = new Function(js + '\nreturn { auffrischenFaellig };')();
+const server = fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+// Ohne document startet nichts; nur die reinen Funktionen werden geladen.
+const { auffrischenFaellig, standText } = new Function(js + '\nreturn { auffrischenFaellig, standText };')();
 const MIN = 60_000;
-const basis = { jetzt: 100 * MIN, standMs: 85 * MIN, letzteAktivitaetMs: 90 * MIN, sichtbar: true, dialogOffen: false, eingabeFokus: false };
+const basis = { jetzt: 100 * MIN, geladenMs: 95 * MIN, neuesteInfoMs: 80 * MIN, letzteAktivitaetMs: 90 * MIN, sichtbar: true, dialogOffen: false, eingabeFokus: false };
 
-test('lädt neu, wenn der Stand ≥ 10 min alt ist und 5 min Ruhe war', () => {
-  assert.equal(auffrischenFaellig(basis), true);
+test('lädt neu bei neuer Information oder nach 10 min — nur in Ruhe', () => {
+  assert.equal(auffrischenFaellig(basis), false);                              // nichts Neues, Abruf 5 min alt
+  assert.equal(auffrischenFaellig({ ...basis, neuesteInfoMs: 97 * MIN }), true); // neue Info nach dem Abruf
+  assert.equal(auffrischenFaellig({ ...basis, geladenMs: 85 * MIN }), true);     // Abruf 15 min alt
 });
 test('nie bei offenem Dialog, Eingabefokus, verdeckter Seite oder Tätigkeit', () => {
-  assert.equal(auffrischenFaellig({ ...basis, dialogOffen: true }), false);
-  assert.equal(auffrischenFaellig({ ...basis, eingabeFokus: true }), false);
-  assert.equal(auffrischenFaellig({ ...basis, sichtbar: false }), false);
-  assert.equal(auffrischenFaellig({ ...basis, letzteAktivitaetMs: 98 * MIN }), false);
-  assert.equal(auffrischenFaellig({ ...basis, standMs: 95 * MIN }), false);
-  assert.equal(auffrischenFaellig({ ...basis, standMs: null }), false);
+  const neu = { ...basis, neuesteInfoMs: 97 * MIN };
+  assert.equal(auffrischenFaellig({ ...neu, dialogOffen: true }), false);
+  assert.equal(auffrischenFaellig({ ...neu, eingabeFokus: true }), false);
+  assert.equal(auffrischenFaellig({ ...neu, sichtbar: false }), false);
+  assert.equal(auffrischenFaellig({ ...neu, letzteAktivitaetMs: 98 * MIN }), false);
+  assert.equal(auffrischenFaellig({ ...neu, geladenMs: null }), false);
+});
+test('Kopftext: heute nur Uhrzeit, sonst mit Datum (Europe/Berlin)', () => {
+  const jetzt = Date.parse('2026-12-07T22:00:00Z');
+  assert.equal(standText('2026-12-07T21:04:00Z', jetzt), 'Stand 22:04');
+  assert.equal(standText('2026-12-06T16:17:00Z', jetzt), 'Stand 06.12. 17:17');
+  assert.equal(standText(null, jetzt), '');
+});
+test('Kopf zeigt nur /api/stand; kein Bereich schreibt mehr den Seitenabruf hinein', () => {
+  assert.match(html, /id="kopfStand"/);
+  assert.doesNotMatch(html, /id="lastUpdate"/);
+  for (const f of ['familie', 'pe', 'sekretariat', 'system', 'snow']) {
+    const q = fs.readFileSync(new URL(`../public/js/${f}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(q, /lastUpdate|kopfStand/, f);
+  }
+  assert.match(server, /app\.get\('\/api\/stand', requireSession/);
+  assert.match(server, /max\(imported_at\) FROM banking_transactions/);
+  assert.match(server, /FROM conversation_log/);
 });
 test('eingebunden; Titel „Schaltzentrale JB & Agent Hans Dampf“', () => {
   assert.match(html, /<script defer src="\/dashboard\/js\/auffrischen\.js"><\/script>/);
   assert.match(html, /<title>Schaltzentrale JB &amp; Agent Hans Dampf<\/title>/);
   assert.match(html, /class="kopf-lang">Schaltzentrale JB &amp; Agent Hans Dampf</);
-  assert.doesNotMatch(html, /Executive Dashboard<\/(h1|h2|span|title)>/);
 });

@@ -91,8 +91,7 @@ async function loadPrivateEquity() {
       <h3 style="font-size:15px;margin:0 0 8px">Offene Punkte</h3>
       <ul style="margin:0;padding-left:20px">${offen}</ul>
     </div>` : ''}`;
-  const lu = document.getElementById('lastUpdate');
-  if (lu) lu.textContent = 'Stand: ' + stand;
+  stamp();
   /* Zeichnen wie im Reiter System; scheitert Mermaid, bleibt der Text sichtbar. */
   if (typeof systemDiagrammeZeichnen === 'function') await systemDiagrammeZeichnen(document.getElementById('peSchaubild'));
 }

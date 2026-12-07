@@ -3134,6 +3134,28 @@ app.get('/api/system/handbuch', requireSession, (req, res) => {
 app.get('/api/wiki/pages', requireSession, proxyToCore);
 
 // Morgen- und Abendbriefing (26.10.2026): nur lesend, Daten aus dem Core.
+/* Stand im Seitenkopf (Owner 07.12.2026): wann kam zuletzt wirklich etwas Neues an — neuer Bankumsatz
+   (Import), neue Mail/neues Dokument (vom Sekretariat erfasst), neue Chatnachricht. Nur lesend. */
+app.get('/api/stand', requireSession, async (_req, res) => {
+  if (!dbPool) return res.status(503).json({ error: 'Datenbank nicht verbunden' });
+  try {
+    const { rows } = await dbPool.query(`
+      SELECT (SELECT max(imported_at) FROM banking_transactions) AS bank,
+             (SELECT max((daten->'kette'->>'erfasst')::timestamptz) FROM sek_elemente
+               WHERE daten->'kette'->>'erfasst' ~ '^\\d{4}-\\d{2}-\\d{2}T') AS post,
+             (SELECT max(created_at) FROM conversation_log) AS chat`);
+    const r = rows[0] || {};
+    const quellen = [
+      { name: 'Bank', zeit: r.bank }, { name: 'Mail/Dokument', zeit: r.post }, { name: 'Chat', zeit: r.chat },
+    ].map((q) => ({ name: q.name, zeit: q.zeit ? new Date(q.zeit).toISOString() : null }));
+    const zeiten = quellen.map((q) => q.zeit).filter(Boolean).sort();
+    res.json({ stand: zeiten.length ? zeiten[zeiten.length - 1] : null, quellen });
+  } catch (e) {
+    console.error(`[dashboard] /api/stand: ${e.message}`);
+    res.status(500).json({ error: 'Stand nicht lesbar' });
+  }
+});
+
 app.get('/api/briefing', requireSession, proxyToCore);
 /* Bereich Familie (Owner-Auftrag 29.11.2026): nur lesen, Daten und Logik im Core (modules/familie). */
 app.get('/api/familie', requireSession, proxyToCore);

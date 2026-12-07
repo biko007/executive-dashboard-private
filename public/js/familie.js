@@ -78,6 +78,5 @@ async function loadFamilie(monat) {
     ${(d.uebersicht || []).map(famPersonKarte).join('')}`;
   const sel = document.getElementById('famMonat');
   if (sel) sel.addEventListener('change', () => loadFamilie(sel.value));
-  const lu = document.getElementById('lastUpdate');
-  if (lu) lu.textContent = 'Stand: ' + new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  stamp();
 }

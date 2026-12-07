@@ -113,8 +113,7 @@ async function snowZeige(reiter) {
   } catch (e) {
     document.getElementById('snowInhalt').innerHTML = '<div class="empty">Snow Monitor nicht erreichbar: ' + esc(netzFehlerText(e)) + '</div>';
   }
-  const lu = document.getElementById('lastUpdate');
-  if (lu && SNOW.daten?.stand?.letzterLauf) lu.textContent = 'Daten: ' + fmtDT(SNOW.daten.stand.letzterLauf.beendet);
+  stamp();
 }
 
 /* ── Übersicht ───────────────────────────────────────────────────────── */
