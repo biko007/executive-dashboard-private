@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Executive Dashboard</title>
+<title>Schaltzentrale JB &amp; Agent Hans Dampf</title>
 <link rel="apple-touch-icon" href="/dashboard/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -812,6 +812,7 @@ pre, code { overflow-wrap: anywhere; }
 <script defer src="/dashboard/js/nav.js"></script>
 <script defer src="/dashboard/js/zeit.js"></script>
 <script defer src="/dashboard/js/datenstand.js"></script>
+<script defer src="/dashboard/js/auffrischen.js"></script>
 <script defer src="/dashboard/js/begriffe.js"></script>
 <script defer src="/dashboard/js/responsiv.js"></script>
 <script defer src="/dashboard/js/tagesuebersicht.js"></script>
@@ -851,7 +852,7 @@ pre, code { overflow-wrap: anywhere; }
 <!-- ── Login ─────────────────────────────────────────────────────────────── -->
 <div id="login">
   <div class="login-box">
-    <h2>⚙️ Executive Dashboard</h2>
+    <h2>⚙️ Schaltzentrale JB &amp; Agent Hans Dampf</h2>
     <p>Zugangstoken eingeben</p>
     <input type="password" id="tokenInput" placeholder="DASHBOARD_TOKEN" autocomplete="off">
     <button class="btn btn-primary" style="width:100%;padding:10px" onclick="submitToken()">Anmelden</button>
@@ -862,13 +863,13 @@ pre, code { overflow-wrap: anywhere; }
 <!-- ── App ───────────────────────────────────────────────────────────────── -->
 <div id="app">
   <!-- CP1 (Spec-Dashboard-Design-v2 §2): Kopfzeile 64 px, weiß, klebend.
-       Marke + „Executive Dashboard" (unter 360 px „Dashboard"), rechts
+       Marke + „Schaltzentrale JB & Agent Hans Dampf" (Owner 07.12.2026; schmal „Schaltzentrale“), rechts
        „Stand HH:MM" (schmal ausgeblendet) und Abmelden als Symbol mit
        zugänglichem Namen. Kein Alpine. -->
   <header class="kopf">
     <div class="kopf-marke">
       <span class="kopf-logo"><svg class="ic ic-18" aria-hidden="true"><use href="/dashboard/vendor/icons.svg#home"></use></svg></span>
-      <h1 class="kopf-titel"><span class="kopf-lang">Executive Dashboard</span><span class="kopf-kurz">Dashboard</span></h1>
+      <h1 class="kopf-titel"><span class="kopf-lang">Schaltzentrale JB &amp; Agent Hans Dampf</span><span class="kopf-kurz">Schaltzentrale</span></h1>
     </div>
     <div class="kopf-rechts">
       <span id="lastUpdate" class="kopf-stand"></span>
