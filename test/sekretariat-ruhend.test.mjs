@@ -15,3 +15,10 @@ test('Detail: „Erledigt“ auch bei ruhend, „Ruhen lassen“ nur bei offen/w
 test('Liste: Knopf „Erledigt“ auch für ruhende Vorgänge, nicht für erledigte', () => {
   assert.match(js, /\['offen', 'wartet', 'ruhend'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
 });
+
+test('Akte zeigt Belege mit Öffnen-Knopf; wieder geöffneter Vorgang zeigt den Vermerk nur als früheren', () => {
+  assert.match(js, /function sekAkteBelege\(belege\)/);
+  assert.match(js, /\$\{sekAkteBelege\(e\.belege\)\}/);
+  assert.match(js, /if \(v\.status !== 'erledigt'\) \{\n\s+const w = v\.wiedereroeffnet;/);
+  assert.match(js, /Früherer Abschlussvermerk/);
+});

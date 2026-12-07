@@ -468,6 +468,18 @@ async function sekBezugEntfernen(kurz, bezug) {
 function sekVermerkKarte(kurz, v) {
   if (v.status !== 'erledigt' && !v.abschluss) return '';
   const a = v.abschluss;
+  /* Wieder offen (neue Post oder „Wieder öffnen“): Der alte Vermerk gilt nicht mehr und wird nur als
+     früherer Stand gezeigt, nicht als aktueller (Owner 07.12.2026, Vodafone). Beim nächsten Erledigen
+     schreibt die KI einen neuen; ein Text von Ihnen bleibt stehen und ist dann hier zu ändern. */
+  if (v.status !== 'erledigt') {
+    const w = v.wiedereroeffnet;
+    return `
+    <div class="card" style="padding:14px 16px">
+      <b>Früherer Abschlussvermerk</b> <span class="wiki-meta">${a.quelle === 'owner' ? 'von Ihnen' : 'von der KI'}, ${esc(fmtDT(a.zeit))} · gilt nicht mehr: Vorgang ${w ? 'am ' + esc(fmtDT(w.zeit)) + ' durch neue Post ' : ''}wieder geöffnet</span>
+      <div class="wiki-meta" style="white-space:pre-wrap;margin-top:6px">${esc(a.text)}</div>
+      <div class="wiki-meta" style="margin-top:6px">${a.quelle === 'owner' ? 'Ihr Text bleibt; nach dem Erledigen hier anpassen.' : 'Ein neuer Vermerk entsteht im Stundenlauf, sobald der Vorgang wieder erledigt ist.'}</div>
+    </div>`;
+  }
   return `
     <div class="card" style="padding:14px 16px">
       <b>Abschlussvermerk</b> <span class="wiki-meta">${a ? (a.quelle === 'owner' ? 'von Ihnen' : 'von der KI aus der Akte') + ', ' + esc(fmtDT(a.zeit)) : 'wird im nächsten Stundenlauf erzeugt'}</span>
@@ -510,6 +522,15 @@ async function sekAkten(suche) {
     ${gruppen || '<div class="empty">Noch keine Akten.</div>'}`;
 }
 
+/* Belege direkt in der Akte öffnen (Owner 07.12.2026): gleiche Schaltfläche wie in der Zeitleiste des Vorgangs. */
+function sekAkteBelege(belege) {
+  if (!belege || !belege.length) return '';
+  return `<ul style="margin:4px 0 0;padding-left:16px;font-size:13px">${belege.map((x) => `<li>
+      <span class="wiki-meta">${esc(x.datum ? sekDatum(x.datum) : '–')}</span> ${esc(x.titel)}
+      <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="original" data-element="${esc(x.kennung)}" data-typ="${esc(x.typ)}">${x.typ === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
+      <div id="sekOriginal-${esc(x.kennung)}"></div></li>`).join('')}</ul>`;
+}
+
 async function sekAkte(id) {
   sekAdresse(null, id);
   const c = document.getElementById('content');
@@ -523,7 +544,8 @@ async function sekAkte(id) {
   const vorgaenge = d.vorgaenge.map((e) => `
     <li><span class="wiki-meta">${esc(sekDatum(e.von))}${e.bis !== e.von ? ' – ' + esc(sekDatum(e.bis)) : ''} · ${esc(SEK_STATUS[e.status] || e.status)}${e.betrag ? ' · ' + esc(sekEuro(e.betrag)) : ''}${e.ueber.length ? ' · über ' + esc(e.ueber.join(', ')) : ''}</span><br>
       <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(e.kurz || e.kennung)}" style="font-weight:600">${esc(e.kurz || e.kennung)}</a> ${esc(e.titel)}
-      <div style="font-size:13px;white-space:pre-wrap">${e.textArt === 'abschluss' ? '<b>Ergebnis:</b> ' : '<span class="wiki-meta">Stand:</span> '}${esc(e.text)}</div></li>`).join('');
+      <div style="font-size:13px;white-space:pre-wrap">${e.textArt === 'abschluss' ? '<b>Ergebnis:</b> ' : '<span class="wiki-meta">Stand:</span> '}${esc(e.text)}</div>
+      ${sekAkteBelege(e.belege)}</li>`).join('');
   c.innerHTML = `
     <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sek-aktion="akten">← Akten</button>
       <button class="btn" data-sek-aktion="akte-mappe" data-bezug="${esc(b.id)}" title="Alles als Textdatei, z. B. für Verkauf, Anwalt, Handwerker">Textmappe herunterladen</button></div>
