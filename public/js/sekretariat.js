@@ -168,7 +168,8 @@ async function sekListe() {
         <span id="sekAktualisierenStand" class="wiki-meta" role="status"></span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${pillen}
-        <button class="nav-pill" data-sek-aktion="akten" title="Geschichte je Objekt, Fahrzeug, Vertrag, Thema …">📁 Akten</button></div>
+        <button class="nav-pill" data-sek-aktion="akten" title="Geschichte je Objekt, Fahrzeug, Vertrag, Thema …">📁 Akten</button>
+        <button class="nav-pill" data-sek-aktion="auto-buchungen" title="Rechnungen und Kontobewegungen, die die Belegautomatik selbst gebucht hat">🧾 Automatisch gebucht</button></div>
       ${sekFilterleiste(d)}
       <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
         Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.</div>
@@ -304,6 +305,7 @@ async function sekDetail(schluessel) {
       ${sekBezugZeile(kurz, d.bezuege || [])}
       ${sekDelegationZeile(kurz, v.delegiert, d.personen || [])}
     </div>
+    ${sekBuchungKarte(v)}
     ${sekVermerkKarte(kurz, v)}
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
     <div class="card" style="padding:14px 16px">
@@ -488,6 +490,61 @@ function sekVermerkKarte(kurz, v) {
         <button class="btn" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
         <span id="sekVermerkMeldung" class="wiki-meta" role="status">Ein von Ihnen gespeicherter Vermerk wird nie automatisch überschrieben.</span>
       </div>
+    </div>`;
+}
+
+/* Belegautomatik (Owner-Plan 07.12.2026): Stand der automatischen Buchung einer Objektrechnung.
+   „gebucht“ mit Knopf „Rückgängig“ (archiviert, löscht nicht); „offen“ nennt, was zur Eindeutigkeit fehlt. */
+function sekBuchungKarte(v) {
+  const b = v.buchung;
+  if (!b) return '';
+  const farbe = b.status === 'gebucht' ? '' : ' style="color:var(--text-muted)"';
+  return `
+    <div class="card" style="padding:14px 16px">
+      <b>🧾 Beleg</b> <span class="wiki-meta">Belegautomatik, ${esc(fmtDT(b.zeit))}</span>
+      <div${farbe} style="margin-top:6px">${esc(b.text)}</div>
+      ${b.ablage ? `<div class="wiki-meta" style="margin-top:4px">SharePoint: ${esc(b.ablage)}</div>` : ''}
+      ${b.status === 'gebucht' && b.buchungId && b.betrag != null ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+        <button class="btn" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.buchungId)}">Buchung rückgängig</button>
+        <span class="sek-buchung-meldung wiki-meta" role="status">Buchung #${Number(b.buchungId)} · erscheint in der Nebenkostenabrechnung</span></div>` : ''}
+    </div>`;
+}
+
+async function sekBuchungRueckgaengig(knopf) {
+  const id = Number(knopf.dataset.buchung);
+  if (!confirm(`Automatische Buchung #${id} zurücknehmen? Sie wird archiviert (nicht gelöscht) und nicht erneut automatisch gebucht.`)) return;
+  knopf.disabled = true;
+  const m = knopf.parentElement.querySelector('.sek-buchung-meldung');
+  try {
+    await sekSchreiben(`/api/sekretariat/buchungen/${id}/rueckgaengig`, {});
+    if (m) m.textContent = `Buchung #${id} zurückgenommen.`;
+  } catch (e) {
+    knopf.disabled = false;
+    if (m) m.textContent = 'Nicht zurückgenommen: ' + e.message;
+  }
+}
+
+async function sekAutoBuchungen() {
+  const c = document.getElementById('content');
+  let d;
+  try { d = await apiFetch('/api/sekretariat/buchungen-auto'); }
+  catch (e) { c.innerHTML = '<div class="empty">Liste nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="zurueck">Zur Liste</button>'; return; }
+  const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const zeilen = d.buchungen.map((b) => `
+    <tr${b.zurueckgenommen ? ' style="opacity:.5"' : ''}>
+      <td>${esc(sekDatum(b.datum || b.erstellt))}</td><td>${esc(b.objekt)}</td>
+      <td>${esc(b.lieferant || '')}${b.nr ? ' · ' + esc(b.nr) : ''}${b.vorgang ? ` · <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(b.vorgang)}">Vorgang</a>` : ''}</td>
+      <td>${esc(b.kostenart)}</td>
+      <td style="text-align:right">${euro(b.betrag)}${b.zurueckgenommen ? ' <span class="wiki-meta">zurückgenommen</span>'
+        : ` <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.id)}">Rückgängig</button><span class="sek-buchung-meldung wiki-meta" role="status"></span>`}</td>
+    </tr>`).join('');
+  c.innerHTML = `
+    <div style="margin-bottom:8px"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button></div>
+    <div class="card" style="padding:14px 16px">
+      <b>🧾 Automatisch gebucht</b> <span class="wiki-meta">letzte 60 Tage · nur eindeutige Objektrechnungen und Kontobewegungen</span>
+      ${d.buchungen.length ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Objekt</th><th>Lieferant · Rechnung</th><th>Kostenart</th><th style="text-align:right">Betrag</th></tr>${zeilen}</table>`
+        : '<div class="empty">Noch nichts automatisch gebucht.</div>'}
+      <div class="system-hinweis" style="margin-top:8px">Den Abschluss der Nebenkostenabrechnung machen weiterhin Sie; dort sind diese Posten sichtbar.</div>
     </div>`;
 }
 
@@ -712,6 +769,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bezug-zuordnen') sekBezugZuordnen(el.dataset.vorgang);
   else if (a === 'bezug-entfernen') sekBezugEntfernen(el.dataset.vorgang, el.dataset.bezug);
   else if (a === 'vermerk') sekVermerk(el.dataset.vorgang);
+  else if (a === 'buchung-rueckgaengig') sekBuchungRueckgaengig(el);
+  else if (a === 'auto-buchungen') { window.scrollTo(0, 0); sekAutoBuchungen(); }
   else if (a === 'original') sekOriginal(el);
   else if (a === 'anhang') sekDateiOeffnen(el.dataset.element, Number(el.dataset.nr));
   else if (a === 'delegieren') sekDelegieren(el);

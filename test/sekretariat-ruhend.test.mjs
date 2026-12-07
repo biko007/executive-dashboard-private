@@ -22,3 +22,12 @@ test('Akte zeigt Belege mit Öffnen-Knopf; wieder geöffneter Vorgang zeigt den 
   assert.match(js, /if \(v\.status !== 'erledigt'\) \{\n\s+const w = v\.wiedereroeffnet;/);
   assert.match(js, /Früherer Abschlussvermerk/);
 });
+
+test('Belegautomatik: Beleg-Karte im Detail, Rückgängig-Knopf und Liste „Automatisch gebucht“', () => {
+  assert.match(js, /\$\{sekBuchungKarte\(v\)\}/);
+  assert.match(js, /data-sek-aktion="buchung-rueckgaengig"/);
+  assert.match(js, /\/api\/sekretariat\/buchungen\/\$\{id\}\/rueckgaengig/);
+  assert.match(js, /data-sek-aktion="auto-buchungen"/);
+  assert.match(js, /\/api\/sekretariat\/buchungen-auto/);
+  assert.match(js, /confirm\(`Automatische Buchung/);   // Zurücknehmen nur nach Rückfrage
+});
