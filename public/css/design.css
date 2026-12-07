@@ -278,6 +278,32 @@ body {
 .textarea { padding: var(--sp-3); min-height: 120px; resize: vertical; }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--focus-ring); }
 
+/* Auswahlmenüs überall gleich (Owner 07.12.2026: „andere Schriftart, klein und unschön“): Viele
+   <select> hatten keine Klasse und zeigten Schrift und Größe des Browsers. :where() hält die Regel
+   ohne Spezifität — eigene Klassen (.select, .form-select, .filter-select …) gelten weiter. Eigener
+   Pfeil, weil das Systemsymbol je Browser anders aussieht. */
+:where(select) {
+  -webkit-appearance: none; appearance: none;
+  /* Höhe aus dem Innenabstand: ab 640 px setzt index.html min-height für select auf 0. */
+  min-height: 44px; max-width: 100%; padding: 9px 36px 9px var(--sp-3);
+  border: 1px solid var(--border-strong); border-radius: var(--r-input);
+  background-color: var(--surface); color: var(--text); font: 500 var(--fs-15)/1.4 var(--font);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2357606a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
+  cursor: pointer;
+}
+:where(select):hover { border-color: var(--text-muted, var(--muted)); }
+:where(select):disabled { opacity: .6; cursor: not-allowed; }
+:where(select[multiple]) { background-image: none; padding: var(--sp-2) var(--sp-3); }
+:where(select) option { font: 500 var(--fs-15)/1.4 var(--font); color: var(--text); }
+/* Klassen mit eigener Kurzschrift „background:“ (assets.css) löschten den Pfeil, und ihre 13 px wirkten
+   klein: Pfeil, Abstand und Schrift für alle Auswahlmenüs angleichen. */
+select.select, select.form-select, select.form-input, select.filter-select, .modal select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2357606a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
+  padding-right: 36px; font: 500 var(--fs-15)/1.4 var(--font);
+}
+
 /* ── Dialog ──────────────────────────────────────────────────────────────── */
 /* Die Fokusfalle bleibt in openModal (index.html). Der Inline-Style definiert
    .modal noch als Altbestand und gewinnt dort, wo er dieselben Eigenschaften

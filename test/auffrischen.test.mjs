@@ -46,3 +46,10 @@ test('eingebunden; Titel „Schaltzentrale JB & Agent Hans Dampf“', () => {
   assert.match(html, /<title>Schaltzentrale JB &amp; Agent Hans Dampf<\/title>/);
   assert.match(html, /class="kopf-lang">Schaltzentrale JB &amp; Agent Hans Dampf</);
 });
+
+test('Auswahlmenüs: einheitliche Schrift, Größe und Pfeil (Owner 07.12.2026)', () => {
+  const css = fs.readFileSync(new URL('../public/css/design.css', import.meta.url), 'utf8');
+  assert.match(css, /:where\(select\) \{[\s\S]*?font: 500 var\(--fs-15\)\/1\.4 var\(--font\)/);
+  assert.match(css, /select\.select, select\.form-select, select\.form-input, select\.filter-select, \.modal select \{[\s\S]*?font: 500 var\(--fs-15\)/);
+  assert.doesNotMatch(html, /\.doc-toolbar select \{[^}]*font-size: 13px/);
+});
