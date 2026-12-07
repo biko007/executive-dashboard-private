@@ -534,7 +534,7 @@ async function sekAutoBuchungen() {
     <tr${b.zurueckgenommen ? ' style="opacity:.5"' : ''}>
       <td>${esc(sekDatum(b.datum || b.erstellt))}</td><td>${esc(b.objekt)}</td>
       <td>${esc(b.lieferant || '')}${b.nr ? ' · ' + esc(b.nr) : ''}${b.vorgang ? ` · <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(b.vorgang)}">Vorgang</a>` : ''}</td>
-      <td>${esc(b.kostenart)}</td>
+      <td>${esc(b.kostenart)}${b.umlagefaehig ? '' : ' <span class="wiki-meta">nicht umlagefähig</span>'}${b.herkunft === 'pruefen' ? ' <span style="color:#9a6700" title="KI unsicher">⚠️ Kostenart prüfen</span>' : b.herkunft === 'ki' ? ' <span class="wiki-meta">(Kostenart KI)</span>' : ''}</td>
       <td style="text-align:right">${euro(b.betrag)}${b.zurueckgenommen ? ' <span class="wiki-meta">zurückgenommen</span>'
         : ` <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.id)}">Rückgängig</button><span class="sek-buchung-meldung wiki-meta" role="status"></span>`}</td>
     </tr>`).join('');
@@ -544,7 +544,7 @@ async function sekAutoBuchungen() {
       <b>🧾 Automatisch gebucht</b> <span class="wiki-meta">letzte 60 Tage · nur eindeutige Objektrechnungen und Kontobewegungen</span>
       ${d.buchungen.length ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Objekt</th><th>Lieferant · Rechnung</th><th>Kostenart</th><th style="text-align:right">Betrag</th></tr>${zeilen}</table>`
         : '<div class="empty">Noch nichts automatisch gebucht.</div>'}
-      <div class="system-hinweis" style="margin-top:8px">Den Abschluss der Nebenkostenabrechnung machen weiterhin Sie; dort sind diese Posten sichtbar.</div>
+      <div class="system-hinweis" style="margin-top:8px">Den Abschluss der Nebenkostenabrechnung machen weiterhin Sie. Umlagefähige Posten sehen Sie dort mit Kennzeichnung; nicht umlagefähige (Reparaturen, „Kostenart prüfen“) erscheinen nur hier.</div>
     </div>`;
 }
 

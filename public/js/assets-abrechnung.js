@@ -322,11 +322,15 @@ document.addEventListener('alpine:init', () => {
         /* Buchungen ohne Rechnungsnummer UND ohne hinterlegtes PDF ergeben nur
            einen Gedankenstrich — eine Reihe davon sagt nichts und verdeckt die
            Belege, die es wirklich gibt. */
+        /* Kostenart von der KI (Belegautomatik) sichtbar machen — hier fällt eine falsche Zuordnung auf. */
+        const kiMarke = b => b.herkunft === 'pruefen'
+          ? ' <span style="color:#9a6700" title="KI unsicher, nicht umlagefähig gebucht">⚠️ Kostenart prüfen</span>'
+          : b.herkunft === 'ki' ? ' <span style="color:#57606a" title="Kostenart von der KI bestimmt">(Kostenart KI)</span>' : '';
         const belege = (k.belege || [])
           .filter(b => b.link_code || b.rechnungsnummer)
-          .map(b => b.link_code
+          .map(b => (b.link_code
             ? `<a href="/dashboard/api/belege/${esc(b.link_code)}" target="_blank" rel="noopener">${esc(b.rechnungsnummer || 'PDF')}</a>`
-            : esc(b.rechnungsnummer)).join(', ');
+            : esc(b.rechnungsnummer)) + kiMarke(b)).join(', ');
         const ohneBeleg = (k.belege || []).length - (k.belege || []).filter(b => b.link_code || b.rechnungsnummer).length;
         html += '<tr>'
           + `<td>${esc(k.kostenart_name)}`

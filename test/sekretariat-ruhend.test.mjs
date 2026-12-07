@@ -31,3 +31,11 @@ test('Belegautomatik: Beleg-Karte im Detail, Rückgängig-Knopf und Liste „Aut
   assert.match(js, /\/api\/sekretariat\/buchungen-auto/);
   assert.match(js, /confirm\(`Automatische Buchung/);   // Zurücknehmen nur nach Rückfrage
 });
+
+test('KI-Kostenart sichtbar: Liste „Automatisch gebucht“ und NK-Vorschau', () => {
+  assert.match(js, /b\.herkunft === 'pruefen'/);
+  assert.match(js, /Kostenart prüfen/);
+  const nk = fs.readFileSync(new URL('../public/js/assets-abrechnung.js', import.meta.url), 'utf8');
+  assert.match(nk, /b\.herkunft === 'pruefen'/);
+  assert.match(nk, /\(Kostenart KI\)/);
+});
