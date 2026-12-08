@@ -34,3 +34,7 @@ test('Übersicht: „Ruhen lassen“ für offene/wartende Vorgänge (Owner 08.12
   assert.match(js, /a === 'liste-ruhend'\) sekListeErledigt\(el, 'ruhend'\)/);
   assert.match(js, /art === 'ruhend' \? 'in der Übersicht ruhen gelassen'/);
 });
+test('„Ruhen lassen“/„Erledigt“ auch bei freigegeben (Kenntnis mit „Ergebnis prüfen“)', () => {
+  assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-ruhend"/);
+  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
+});

@@ -173,8 +173,8 @@ function sekZeile(z) {
       ${freigabe ? `<div class="wiki-meta" style="margin-top:4px">Bei „Freigeben“: ${esc(sekFreigabeFolge(z.vorschlag, z.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
-        ${['offen', 'wartet'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
-        ${['offen', 'wartet', 'ruhend'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
+        ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
+        ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
     </div>`;
 }
@@ -356,8 +356,8 @@ async function sekDetail(schluessel) {
         <button class="btn" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Wiedervorlage</button>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        ${offen || v.status === 'ruhend' ? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
-        ${offen ? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+        ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
+        ${offen || v.status === 'freigegeben' ? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status" style="margin-top:6px"></div>

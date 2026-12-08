@@ -7,13 +7,15 @@ import { fileURLToPath } from 'node:url';
 
 const js = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public/js/sekretariat.js'), 'utf-8');
 
-test('Detail: „Erledigt“ auch bei ruhend, „Ruhen lassen“ nur bei offen/wartet', () => {
-  assert.match(js, /\$\{offen \|\| v\.status === 'ruhend' \? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt"/);
-  assert.match(js, /\$\{offen \? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend"/);
+// Owner 08.12.2026: zusätzlich bei „freigegeben“ (Kenntnis-Vorgang mit „Ergebnis prüfen“ blieb sonst oben in „Für Sie“).
+test('Detail: „Erledigt“ auch bei ruhend/freigegeben, „Ruhen lassen“ bei offen/wartet/freigegeben', () => {
+  assert.match(js, /\$\{offen \|\| \['ruhend', 'freigegeben'\]\.includes\(v\.status\) \? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt"/);
+  assert.match(js, /\$\{offen \|\| v\.status === 'freigegeben' \? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend"/);
 });
 
 test('Liste: Knopf „Erledigt“ auch für ruhende Vorgänge, nicht für erledigte', () => {
-  assert.match(js, /\['offen', 'wartet', 'ruhend'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
+  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
+  assert.doesNotMatch(js, /'erledigt'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
 });
 
 test('Akte zeigt Belege mit Öffnen-Knopf; wieder geöffneter Vorgang zeigt den Vermerk nur als früheren', () => {
