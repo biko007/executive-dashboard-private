@@ -55,9 +55,9 @@ function sekAbsenderText(a) {
 const SEK_FREIGABE_FOLGE = {
   a: 'Beleg wird abgelegt und gebucht (cc)',
   b: 'Fakten werden in bikosoc eingetragen (cc)',
-  c: 'Mailentwurf wird angelegt – senden tun Sie (cc)',
+  c: 'Mailentwurf wird angelegt – senden Sie selbst',
   d: 'Frist bzw. Termin wird angelegt (cc)',
-  e: 'Entwurf für Reklamation/Widerspruch wird angelegt – senden tun Sie (cc)',
+  e: 'Entwurf für Reklamation/Widerspruch wird angelegt – senden Sie selbst',
   f: 'wird zur Kenntnis abgelegt (cc)',
 };
 function sekFreigabeFolge(vorschlag, absender) {
@@ -180,7 +180,6 @@ function sekZeile(z) {
         ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
         ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
-      ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<div class="wiki-meta" style="margin-top:6px">${SEK_KNOPF_HINWEIS}</div>` : ''}
     </div>`;
 }
 
@@ -196,7 +195,8 @@ async function sekListe() {
     return;
   }
   SEK.daten = d;
-  const pillen = SEK_ANSICHTEN.map(([id, text]) =>
+  /* Claude-Design-Hinweis 08.12.2026: Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar. */
+  const pillen = SEK_ANSICHTEN.filter(([id]) => id === SEK.ansicht || (d.zaehler[id] ?? 0) > 0).map(([id, text]) =>
     `<button class="nav-pill${id === SEK.ansicht ? ' active' : ''}" data-sek-aktion="ansicht" data-ansicht="${id}">${text} <b>${d.zaehler[id] ?? 0}</b></button>`).join('');
   c.innerHTML = `
     <div class="card" style="padding:14px 16px">
@@ -210,7 +210,8 @@ async function sekListe() {
         <button class="nav-pill" data-sek-aktion="auto-buchungen" title="Rechnungen und Kontobewegungen, die die Belegautomatik selbst gebucht hat">🧾 Automatisch gebucht</button></div>
       ${sekFilterleiste(d)}
       <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
-        Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.</div>
+        Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.
+        <br>${SEK_KNOPF_HINWEIS}</div>
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status" style="margin:4px 2px"></div>
     <div id="sekListe">${d.vorgaenge.length ? d.vorgaenge.map(sekZeile).join('') : '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'}</div>`;
@@ -442,7 +443,7 @@ function sekDelegationZeile(kurz, del, personen) {
       <button class="btn" style="margin-left:6px" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="">Aufheben</button>
       <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div></div>`;
   }
-  return `<div style="margin-top:10px"><b>Delegieren</b> <span class="wiki-meta">— nur Vermerk für Sie oder zusätzlich Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC; senden tun Sie)</span>
+  return `<div style="margin-top:10px"><b>Delegieren</b> <span class="wiki-meta">— nur Vermerk für Sie oder zusätzlich Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC; senden Sie selbst)</span>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${personen.map((p) =>
       `<span style="display:inline-flex;gap:4px"><button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" title="Nur vermerken, keine Nachricht">${esc(p.text)}</button>
        <button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" data-benachrichtigen="1" title="Vermerken und Mailentwurf mit dem Schreiben anlegen">✉</button></span>`).join('')}</div>

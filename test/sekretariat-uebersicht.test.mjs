@@ -15,7 +15,7 @@ test('Absender ausgeschrieben', () => {
   assert.doesNotMatch(js, /' · Absender ' \+ esc/);
 });
 test('Freigabe sagt, was passiert; cc kurz in Klammern', () => {
-  assert.equal(sekFreigabeFolge('c', 'A'), 'Mailentwurf wird angelegt als Jürgen Bickel – senden tun Sie (cc)');
+  assert.equal(sekFreigabeFolge('c', 'A'), 'Mailentwurf wird angelegt als Jürgen Bickel – senden Sie selbst');
   assert.equal(sekFreigabeFolge('a'), 'Beleg wird abgelegt und gebucht (cc)');
   assert.doesNotMatch(js, /Auftrag an cc freigeben \(Mailentwurf\)/);
 });
@@ -42,4 +42,10 @@ test('Hinweis unter den Knöpfen; Notizfeld und Eingaben in Seitenschrift (Owner
   assert.match(js, /const SEK_KNOPF_HINWEIS = '<b>Ruhen lassen:<\/b>/);
   assert.match(js, /<textarea id="sekText" class="textarea"/);
   assert.match(css, /textarea, input:where\(\[type=text\], \[type=date\][^{]*\{[\s\S]*?font: 500 var\(--fs-15\)\/1\.4 var\(--font\)/);
+});
+
+test('Erklärung einmal im Kopf, nicht je Karte; Ansichten mit 0 ausgeblendet (08.12.2026)', () => {
+  assert.equal((js.match(/\$\{SEK_KNOPF_HINWEIS\}/g) || []).length, 2); // Kopf der Liste + Detailansicht
+  assert.match(js, /SEK_ANSICHTEN\.filter\(\(\[id\]\) => id === SEK\.ansicht \|\| \(d\.zaehler\[id\] \?\? 0\) > 0\)/);
+  assert.doesNotMatch(js, /senden tun Sie/);
 });
