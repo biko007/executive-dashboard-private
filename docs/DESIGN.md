@@ -603,3 +603,46 @@ Owner-Vorgabe: Die Chips Schneebericht, Pistenplan, Webcams und Lawinen führen 
 - „fehler" (Exit-Code 1): einen Ersatz nach der Rangfolge oben suchen, sonst das Feld löschen.
 - `--nur=id,id` prüft einzelne Gebiete, `--bericht=datei.json` schreibt das Ergebnis maschinenlesbar.
 
+
+## Sekretariat v1 (08.12.2026, Auftrag design-sekretariat-v1)
+
+Vorlage: `sekretariat-prototyp.html` (vom Owner am 08.12.2026 freigegeben). Nur Darstellung und
+Gruppierung im Browser — Core-API, Datenmodell, Aktionen und Freigabe-Semantik unverändert.
+Stilvorlage `public/css/sekretariat.css`, nur Tokens aus `design.css`.
+
+**Kopf.** Unterreiter Vorgänge | Akten | Automatisch gebucht (Deeplinks `&ansicht=akten`,
+`&ansicht=automatik`; `&akten=`, `&akte=`, `&vorgang=` gelten weiter). Statusfilter als
+Segmentzeile; Einträge mit 0 entfallen (die gewählte bleibt). Suche immer sichtbar, die übrigen
+Filter eingeklappt unter „Filter“, aktive als Chips mit ×. „Konten abrufen“ steht unter
+„Automatisch gebucht“. Kopfzeile global „Neues zuletzt HH:MM“ (= letzte wirklich neue
+Information), im Sekretariat „Letzter Suchlauf HH:MM“ (= letzter Lauf) — zwei verschiedene Zeiten.
+
+**Gruppenregel „Für Sie“** (`sekGruppe`): Art „nur zur Kenntnis“ (f) → *Zur Kenntnis*, gleich
+welcher Status; sonst offener Freigabeschritt → *Freigabe nötig*; alles Übrige → *Ergebnis prüfen*.
+Reihenfolge Freigabe, Ergebnis prüfen, Kenntnis; leere Gruppen entfallen; innerhalb der Gruppe die
+Sortierung des Core (Dringlichkeit). Alle anderen Statusfilter zeigen die flache Liste mit derselben
+Karte. Farben: Freigabe `--gold`/`--gold-weak`/`--on-gold-weak`, Ergebnis `--accent`/`--accent-weak`/
+`--accent-dark`, Kenntnis `--sand` (Kante) mit `--surface-2`/`--text-soft` (Badge), überfällig `--red`.
+
+**Kartenaufbau.** Zeile 1 Badge · Frist relativ („in 23 Tagen“, „seit gestern überfällig“, ab 60 Tagen
+nur Datum, sonst „Keine Frist“) · „seit n Tagen unverändert“ · Betrag rechts. Zeile 2 Titel = `titel`
+des Vorgangs ohne führendes Objekt-/„privat“-Präfix (Link zur Detailseite). Zeile 3 Kontext in
+Sentence Case mit „·“: Objekt/Mandant, Bezüge ohne Typ-Präfix und ohne Klammerzusatz, Art mit
+Absender, Kennung (Slug) klein. „Nächster Schritt (cc):“ auf 2 Zeilen begrenzt, „mehr“ klappt in der
+Karte auf (nur angezeigt, wenn gemessen nötig). Beim Buchungsvorschlag (Art a) steht der Teil ab
+„Buchungsvorschlag:“ als eigene Zeile. „Freigeben“ ist der einzige Primärknopf (Navy) mit der Folge
+daneben; „Ruhen lassen“/„Erledigt“ als Umriss-Knöpfe rechts. Kenntnis-Gruppe als Einzeiler.
+
+**Erklärung einmal.** Die Knopf-Erklärung (`SEK_KNOPF_HINWEIS`) steht genau einmal je Ansicht: am
+Listenende bzw. unter der Notiz der Detailseite — nie je Karte (Test `sekretariat-v1.test.mjs`).
+Tooltips später.
+
+**Detailseite.** Kopfkarte wie die Listenkarte (Kennung rechts klein) mit Kasten „Nächster Schritt (cc)“
+bzw. „Ergebnis (cc) · Datum“; dort Freigeben/Ablehnen, Vorschau und „Mail vom … öffnen“ — die frühere
+eigene Schrittkarte entfällt. Bezüge als Chips mit ×, Zuordnung in einer Zeile. Delegieren: ein Chip je
+Person, Häkchen „zusätzlich Mailentwurf“ statt eigener ✉-Knöpfe. Notiz mit Umschalter Kommentar |
+Anweisung an cc und einem „Speichern“. Verlauf als Zeitleiste, Punktfarbe nach Quelle (cc accent,
+Sie navy, System grau, Mail gold).
+
+**Akten.** Abschnitte einklappbar mit Zähler (Firmen anfangs zu), Einheiten als Unterabschnitt der
+Objekte, Akten mit 0 Vorgängen ausgegraut statt entfernt, „Akte suchen“ filtert live im Browser.

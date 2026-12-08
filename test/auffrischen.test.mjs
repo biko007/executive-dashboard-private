@@ -26,8 +26,8 @@ test('nie bei offenem Dialog, Eingabefokus, verdeckter Seite oder Tätigkeit', (
 });
 test('Kopftext: heute nur Uhrzeit, sonst mit Datum (Europe/Berlin)', () => {
   const jetzt = Date.parse('2026-12-07T22:00:00Z');
-  assert.equal(standText('2026-12-07T21:04:00Z', jetzt), 'Stand 22:04');
-  assert.equal(standText('2026-12-06T16:17:00Z', jetzt), 'Stand 06.12. 17:17');
+  assert.equal(standText('2026-12-07T21:04:00Z', jetzt), 'Neues zuletzt 22:04');
+  assert.equal(standText('2026-12-06T16:17:00Z', jetzt), 'Neues zuletzt 06.12. 17:17');
   assert.equal(standText(null, jetzt), '');
 });
 test('Kopf zeigt nur /api/stand; kein Bereich schreibt mehr den Seitenabruf hinein', () => {

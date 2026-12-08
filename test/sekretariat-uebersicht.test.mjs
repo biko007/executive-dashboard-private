@@ -25,7 +25,7 @@ test('Kurzbezeichnung und fast gleicher Titel nur einmal', () => {
 });
 test('Übersicht zeigt Objekt und Bezüge; Filterleiste rund wie die Pillen', () => {
   assert.match(js, /z\.bezuege \|\| \[\]/);
-  assert.match(js, /class="filterleiste"/);
+  assert.match(js, /class="filterleiste sek-filterfeld"/);
   assert.match(css, /\.filterleiste select, \.filterleiste input, \.filterleiste-feld \{[\s\S]*?border-radius: var\(--r-chip\)/);
 });
 
@@ -35,8 +35,8 @@ test('Übersicht: „Ruhen lassen“ für offene/wartende Vorgänge (Owner 08.12
   assert.match(js, /art === 'ruhend' \? 'in der Übersicht ruhen gelassen'/);
 });
 test('„Ruhen lassen“/„Erledigt“ auch bei freigegeben (Kenntnis mit „Ergebnis prüfen“)', () => {
-  assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-ruhend"/);
-  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
+  assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend"/);
+  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt"/);
 });
 test('Hinweis unter den Knöpfen; Notizfeld und Eingaben in Seitenschrift (Owner 08.12.2026)', () => {
   assert.match(js, /const SEK_KNOPF_HINWEIS = '<b>Ruhen lassen:<\/b>/);
@@ -44,8 +44,8 @@ test('Hinweis unter den Knöpfen; Notizfeld und Eingaben in Seitenschrift (Owner
   assert.match(css, /textarea, input:where\(\[type=text\], \[type=date\][^{]*\{[\s\S]*?font: 500 var\(--fs-15\)\/1\.4 var\(--font\)/);
 });
 
-test('Erklärung einmal im Kopf, nicht je Karte; Ansichten mit 0 ausgeblendet (08.12.2026)', () => {
-  assert.equal((js.match(/\$\{SEK_KNOPF_HINWEIS\}/g) || []).length, 2); // Kopf der Liste + Detailansicht
-  assert.match(js, /SEK_ANSICHTEN\.filter\(\(\[id\]\) => id === SEK\.ansicht \|\| \(d\.zaehler\[id\] \?\? 0\) > 0\)/);
+test('Erklärung einmal je Seite, nicht je Karte; Ansichten mit 0 ausgeblendet (08.12.2026)', () => {
+  assert.equal((js.match(/\$\{SEK_KNOPF_HINWEIS\}/g) || []).length, 2); // Listenende + Detailansicht (Sekretariat v1)
+  assert.match(js, /SEK_ANSICHTEN\.filter\(\(\[id\]\) => id === aktuell \|\| \(zaehler\[id\] \?\? 0\) > 0\)/);
   assert.doesNotMatch(js, /senden tun Sie/);
 });

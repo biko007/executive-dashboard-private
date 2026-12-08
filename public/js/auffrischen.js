@@ -1,7 +1,7 @@
 'use strict';
 /* Stand im Kopf und selbsttätige Aktualisierung (Owner 07.12.2026).
 
-   „Stand HH:MM“ ist der Zeitpunkt, zu dem zuletzt wirklich etwas NEUES ankam — neuer Bankumsatz,
+   „Neues zuletzt HH:MM“ (bis 08.12.2026 „Stand“) ist der Zeitpunkt, zu dem zuletzt wirklich etwas NEUES ankam — neuer Bankumsatz,
    neue Mail oder neues Dokument im Sekretariat, neue Chatnachricht —, nicht der Seitenabruf
    (Owner: „sie sollte den tatsächlichen Stand wiedergeben … und nicht, wenn die Seite aktualisiert
    wurde“). Quelle: GET /api/stand, jede Minute bei sichtbarer Seite. Der Tooltip nennt jede Quelle.
@@ -22,13 +22,14 @@ function auffrischenFaellig(z) {
   return neueInfo || z.jetzt - z.geladenMs >= AUFFRISCHEN_STAND_MS;
 }
 
-/** Kopftext (getestet): heute „Stand 17:17“, sonst „Stand 06.12. 17:17“; Zeiten in Europe/Berlin. */
+/** Kopftext (getestet): heute „Neues zuletzt 17:17“, sonst „Neues zuletzt 06.12. 17:17“; Zeiten in Europe/Berlin.
+    Beschriftung „Neues zuletzt“ statt „Stand“ (Owner 08.12.2026, Sekretariat v1) — Quelle unverändert. */
 function standText(iso, jetzt) {
   if (!iso) return '';
   const d = new Date(iso);
   const tag = (x) => x.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit' });
   const uhr = d.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
-  return 'Stand ' + (tag(d) === tag(new Date(jetzt)) ? uhr : tag(d) + ' ' + uhr);
+  return 'Neues zuletzt ' + (tag(d) === tag(new Date(jetzt)) ? uhr : tag(d) + ' ' + uhr);
 }
 
 let _bereichGeladenMs = null;

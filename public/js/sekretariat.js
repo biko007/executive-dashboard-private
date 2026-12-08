@@ -13,13 +13,25 @@
  * Handler, keine Inline-Handler mit Werten. Ohne Alpine, im Stil der übrigen Reiter.
  */
 
-const SEK = { ansicht: 'fuer-sie', filter: {}, csrf: '', daten: null };
+const SEK = { ansicht: 'fuer-sie', filter: {}, csrf: '', daten: null, filterOffen: false, notizArt: 'kommentar' };
 /* Ruhende Vorgänge lassen sich direkt als erledigt markieren (Owner 07.12.2026); der Core nimmt „erledigt“ aus jedem Status an. */
 
+/* Statusfilter in der Reihenfolge der Segmentzeile (Sekretariat v1, 08.12.2026); Einträge mit 0 entfallen. */
 const SEK_ANSICHTEN = [
   ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
   ['ruhend', 'Ruhend'], ['erledigt', 'Erledigt'], ['alle', 'Alle'],
 ];
+/* Unterreiter (Sekretariat v1): Vorgänge | Akten | Automatisch gebucht. Deeplink &ansicht=akten / &ansicht=automatik;
+   die älteren Adressen &akten= und &akte=… gelten weiter. */
+const SEK_BEREICHE = [['vorgaenge', 'Vorgänge'], ['akten', 'Akten'], ['automatik', 'Automatisch gebucht']];
+/* Gruppen der Liste „Für Sie“ in fester Reihenfolge; leere entfallen. */
+const SEK_GRUPPEN = [
+  ['freigabe', 'Freigabe nötig', 'gold'],
+  ['pruefen', 'Ergebnis prüfen', 'blau'],
+  ['kenntnis', 'Zur Kenntnis', 'sand'],
+];
+/* Ein- und Ausfilter der Filterleiste (aufgeklappt unter „Filter“), mit Klartext für die aktiven Chips. */
+const SEK_FILTER_NAMEN = { objekt: 'Objekt', mandant: 'Mandant', vorschlag: 'Art', frist_bis: 'Frist bis', wartetage: 'Wartezeit', delegiert: 'Delegation' };
 const SEK_STATUS = { offen: 'offen', wartet: 'wartet', ruhend: 'ruhend', freigegeben: 'freigegeben – cc arbeitet', erledigt: 'erledigt', abgelegt: 'abgelegt' };
 const SEK_SCHRITT = { offen: 'wartet auf Ihre Freigabe', freigegeben: 'freigegeben', uebergeben: 'an cc übergeben', pruefen: 'Ergebnis prüfen', erledigt: 'erledigt', abgelehnt: 'abgelehnt', erloschen: 'erloschen' };
 const SEK_EREIGNIS = { kommentar: 'Kommentar', anweisung: 'Anweisung', entscheidung: 'Entscheidung', freigabe: 'Freigabe', ablehnung: 'Ablehnung',
@@ -79,7 +91,108 @@ function sekDatum(iso) {
 function sekEuro(n) {
   return n === null || n === undefined ? '' : Number(n).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' €';
 }
-function sekHeute() { return new Date().toISOString().slice(0, 10); }
+/** Heutiges Datum JJJJ-MM-TT in Europe/Berlin (nicht UTC — sonst kippt die Frist kurz nach Mitternacht). */
+function sekHeute(jetzt) {
+  return new Date(jetzt ?? Date.now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+}
+
+// ── Reine Darstellungshilfen der Liste (getestet in test/sekretariat-v1.test.mjs) ──
+
+/** Gruppe in „Für Sie“: die ART „nur zur Kenntnis“ (f) schlägt jeden Status, dann offene Freigabe, sonst Ergebnis prüfen. */
+function sekGruppe(z) {
+  if (z.vorschlag === 'f') return 'kenntnis';
+  if (z.schritt && z.schritt.art === 'freigabe' && z.schritt.status === 'offen') return 'freigabe';
+  return 'pruefen';
+}
+/** Farbton und Badge einer Karte — in allen Ansichten gleich, damit ein Vorgang überall gleich aussieht. */
+function sekTon(z) {
+  if (z.vorschlag === 'f') return { ton: 'sand', text: 'Zur Kenntnis' };
+  if (z.schritt && z.schritt.art === 'freigabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Wartet auf Ihre Freigabe' };
+  if (z.schritt && z.schritt.status === 'pruefen') return { ton: 'blau', text: 'Ergebnis prüfen' };
+  if (z.status === 'freigegeben' || (z.schritt && z.schritt.status === 'uebergeben')) return { ton: 'neutral', text: 'In Arbeit (cc)' };
+  const t = SEK_STATUS[z.status] || z.status || '';
+  return { ton: 'neutral', text: t.charAt(0).toUpperCase() + t.slice(1) };
+}
+/** Fristzeile: „Frist 31.12. · in 23 Tagen“, überfällig „… · seit 1 Tag überfällig“, ohne Frist „Keine Frist“.
+    Ab 60 Tagen Abstand nur das volle Datum. */
+function sekFristText(z, heute) {
+  const datum = z.frist || z.fristAbgelaufen;
+  if (!datum) return { text: 'Keine Frist', spaet: false };
+  const tage = Math.round((Date.parse(String(datum).slice(0, 10) + 'T00:00:00Z') - Date.parse(heute + 'T00:00:00Z')) / 86400000);
+  const [j, m, t] = String(datum).slice(0, 10).split('-');
+  if (tage > 60) return { text: `Frist ${t}.${m}.${j}`, spaet: false };
+  const kurz = `Frist ${t}.${m}.`;
+  if (tage < 0) return { text: `${kurz} · ${tage === -1 ? 'seit gestern' : 'seit ' + -tage + ' Tagen'} überfällig`, spaet: true };
+  return { text: `${kurz} · ${tage === 0 ? 'heute' : tage === 1 ? 'morgen' : 'in ' + tage + ' Tagen'}`, spaet: false };
+}
+function sekWarteText(tage) {
+  const n = Number(tage) || 0;
+  return n === 0 ? 'seit heute unverändert' : n === 1 ? 'seit 1 Tag unverändert' : `seit ${n} Tagen unverändert`;
+}
+/** Objekt bzw. Mandant für Kontextzeile und Titel; ohne beides zählt ein führendes „privat“ im Titel. */
+function sekObjektText(z) {
+  const o = z.objekt || z.mandant || (/^privat\s/i.test(String(z.titel || '')) ? 'privat' : '');
+  return o === 'privat' ? 'Privat' : o;
+}
+/** Titel = Klartext-Beschreibung aus dem Vorgang; ein führendes Objekt-/„privat“-Präfix entfällt, weil es in der Kontextzeile steht. */
+function sekTitel(z) {
+  const titel = String(z.titel || '').trim();
+  const o = sekObjektText(z);
+  if (!o) return titel || z.kurz || z.kennung;
+  const praefix = new RegExp('^' + o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s*[–:-]\\s*|\\s+)', 'i');
+  const rest = titel.replace(praefix, '').trim();
+  return rest || titel || z.kurz || z.kennung;
+}
+/** Bezug ohne Typ-Präfix und ohne Erläuterung in Klammern: „Klaus Bickel (mein verstorbener Vater)“ → „Klaus Bickel“. */
+function sekBezugKurz(titel) {
+  const t = String(titel || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return t || String(titel || '');
+}
+/** Kontextzeile (Sentence Case, durch „·“ getrennt): Objekt/Mandant, Bezüge, Art mit Absender, Kennung. */
+function sekKontext(z, mitBezuegen = true) {
+  const teile = [];
+  const o = sekObjektText(z);
+  if (o) teile.push({ text: o });
+  if (mitBezuegen) for (const b of z.bezuege || []) teile.push({ text: sekBezugKurz(b.titel), titel: SEK_BEZUG_ART[b.art] || b.art });
+  if (z.vorschlagText) teile.push({ text: z.vorschlagText + (['c', 'e'].includes(z.vorschlag) && z.absender ? ' ' + sekAbsenderText(z.absender) : '') });
+  if (z.delegiert) teile.push({ text: 'delegiert an ' + z.delegiert.name });
+  teile.push({ text: z.kurz || z.kennung, kennung: true });
+  return teile;
+}
+/** Beim Buchungsvorschlag (Art a) steht der Vorschlag als eigene Zeile unter dem Schritt — Inhalt unverändert, nur geteilt. */
+function sekBuchungTeilen(z) {
+  const text = String(z.naechsterSchritt || '');
+  const m = z.vorschlag === 'a' ? text.match(/Buchungsvorschlag:\s*/i) : null;
+  if (!m) return { schritt: text, buchung: '' };
+  return { schritt: text.slice(0, m.index).replace(/[\s.;,]+$/, ''), buchung: text.slice(m.index + m[0].length).trim() };
+}
+/** Statusfilter mit Zahl; 0 entfällt, die gewählte Ansicht bleibt sichtbar. */
+function sekSegmente(zaehler, aktuell) {
+  return SEK_ANSICHTEN.filter(([id]) => id === aktuell || (zaehler[id] ?? 0) > 0).map(([id, text]) => ({ id, text, anzahl: zaehler[id] ?? 0 }));
+}
+/** Zeit kurz: heute „08:07“, sonst „07.12. 08:07“ (Europe/Berlin). */
+function sekZeitKurz(iso, jetzt) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const tag = (x) => x.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit' });
+  const uhr = d.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+  return tag(d) === tag(new Date(jetzt ?? Date.now())) ? uhr : tag(d) + ' ' + uhr;
+}
+/** Bereich aus der Adresse: alte Deeplinks (&akten=, &akte=, &vorgang=) und neue (&ansicht=akten|automatik). */
+function sekBereichAusAdresse(p) {
+  if (p.get('vorgang')) return { bereich: 'detail', vorgang: p.get('vorgang') };
+  if (p.get('akte')) return { bereich: 'akte', akte: p.get('akte') };
+  if (p.get('akten') !== null || p.get('ansicht') === 'akten') return { bereich: 'akten' };
+  if (p.get('ansicht') === 'automatik') return { bereich: 'automatik' };
+  return { bereich: 'vorgaenge' };
+}
+/** Herkunft eines Verlaufseintrags für die Punktfarbe: cc, Sie, System oder Mail. */
+function sekVerlaufQuelle(z) {
+  if (z.typ === 'element') return 'mail';
+  if (z.akteur === 'cc' || z.kanal === 'agent') return 'cc';
+  if (z.kanal === 'system' || z.akteur === 'sekretariat' || z.akteur === 'system') return 'system';
+  return 'sie';
+}
 
 /** Schreibende Anfrage mit CSRF (Token erst nach dem ersten Datenabruf holen, wie snow.js). */
 async function sekSchreiben(url, body, extraHeader) {
@@ -106,26 +219,36 @@ async function sekSchreiben(url, body, extraHeader) {
   return daten;
 }
 
-function sekAdresse(vorgang, akte) {
+/** Adresse ohne Neuladen: Vorgang, Akte oder Unterreiter (&ansicht=akten|automatik). */
+function sekAdresse(vorgang, akte, bereich) {
   const url = new URL(window.location.href);
   url.searchParams.set('tab', 'sekretariat');
   url.searchParams.delete('token');
   if (vorgang) url.searchParams.set('vorgang', vorgang); else url.searchParams.delete('vorgang');
   if (akte) url.searchParams.set('akte', akte); else url.searchParams.delete('akte');
-  url.searchParams.delete('akten');
+  url.searchParams.delete('akten');   // ältere Form, wird beim Öffnen noch verstanden
+  if (bereich === 'akten' || bereich === 'automatik') url.searchParams.set('ansicht', bereich); else url.searchParams.delete('ansicht');
   history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
 }
 
 async function loadSekretariat() {
-  const p = new URLSearchParams(location.search);
-  if (p.get('vorgang')) return sekDetail(p.get('vorgang'));
-  if (p.get('akte')) return sekAkte(p.get('akte'));
-  if (p.get('akten') !== null) return sekAkten();
+  const z = sekBereichAusAdresse(new URLSearchParams(location.search));
+  if (z.bereich === 'detail') return sekDetail(z.vorgang);
+  if (z.bereich === 'akte') return sekAkte(z.akte);
+  if (z.bereich === 'akten') return sekAkten();
+  if (z.bereich === 'automatik') return sekAutoBuchungen();
   return sekListe();
+}
+
+/** Unterreiter-Zeile über Liste, Akten und „Automatisch gebucht“ (wie die Snow-Unterreiter). */
+function sekUnternav(aktiv) {
+  return `<nav class="sek-unternav" aria-label="Sekretariat">${SEK_BEREICHE.map(([id, text]) =>
+    `<button type="button" data-sek-aktion="bereich" data-bereich="${id}" aria-pressed="${id === aktiv}">${text}</button>`).join('')}</nav>`;
 }
 
 // ── Liste ────────────────────────────────────────────────────────────────
 
+/** Die bisherigen Auswahlfelder — eingeklappt unter „Filter“; aktive Filter stehen als Chips neben dem Knopf. */
 function sekFilterleiste(d) {
   const f = SEK.filter;
   const opt = (werte, aktuell, leer) => `<option value="">${leer}</option>` + werte.map((w) => {
@@ -134,7 +257,7 @@ function sekFilterleiste(d) {
     return `<option value="${esc(wert)}"${wert === aktuell ? ' selected' : ''}>${esc(text)}</option>`;
   }).join('');
   return `
-    <div class="filterleiste" style="margin-top:10px">
+    <div class="filterleiste sek-filterfeld" id="sekFilterFeld"${SEK.filterOffen ? '' : ' hidden'}>
       <select data-sek-filter="objekt" aria-label="Objekt">${opt(d.filterwerte.objekte, f.objekt, 'alle Objekte')}</select>
       <select data-sek-filter="mandant" aria-label="Mandant">${opt(d.filterwerte.mandanten, f.mandant, 'alle Mandanten')}</select>
       <select data-sek-filter="vorschlag" aria-label="Art">${opt(d.filterwerte.vorschlaege, f.vorschlag, 'alle Arten')}</select>
@@ -148,39 +271,90 @@ function sekFilterleiste(d) {
            ...(d.filterwerte.personen || []).map((p) => [p.wert, `an ${p.text} (${p.anzahl})`])]
           .map(([w, t]) => `<option value="${esc(w)}"${(f.delegiert || '') === w ? ' selected' : ''}>${esc(t)}</option>`).join('')}
       </select>
-      <input type="search" data-sek-filter="q" placeholder="Suche" aria-label="Suche" value="${esc(f.q || '')}">
+    </div>`;
+}
+/** Chips der aktiven Filter (ohne Suche, die steht sichtbar im Feld), je mit × zum Entfernen. */
+function sekFilterChips(d) {
+  const f = SEK.filter;
+  const klartext = (k, w) => {
+    if (k === 'vorschlag') return (d.filterwerte.vorschlaege.find((x) => x.wert === w) || {}).text || w;
+    if (k === 'frist_bis') return sekDatum(w);
+    if (k === 'wartetage') return '≥ ' + w + ' Tage';
+    if (k === 'delegiert') return w === 'alle' ? 'delegiert' : w === 'keine' ? 'nicht delegiert' : 'an ' + ((d.filterwerte.personen || []).find((p) => p.wert === w) || {}).text;
+    return w;
+  };
+  return Object.entries(f).filter(([k, w]) => w && k !== 'q').map(([k, w]) =>
+    `<span class="sek-filterchip">${esc(SEK_FILTER_NAMEN[k] || k)}: ${esc(klartext(k, w))}
+      <button type="button" data-sek-aktion="filter-weg" data-feld="${esc(k)}" aria-label="Filter ${esc(SEK_FILTER_NAMEN[k] || k)} entfernen">${sekIcon('x')}</button></span>`).join('');
+}
+
+const sekIcon = (name) => `<svg class="ic ic-16" aria-hidden="true"><use href="/dashboard/vendor/icons.svg#${name}"></use></svg>`;
+
+/** Fristzeile, Wartezeit und Betrag — Zeile 1 der Karte. */
+function sekKartenKopf(z, mitBadge = true, rechts = '') {
+  const ton = sekTon(z);
+  const frist = sekFristText(z, sekHeute());
+  return `<div class="sek-k-kopf">
+      ${mitBadge ? `<span class="sek-badge sek-${ton.ton}"><span class="sek-punkt"></span>${esc(ton.text)}</span>` : ''}
+      <span class="sek-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
+      <span>${esc(sekWarteText(z.wartetage))}</span>
+      ${z.betrag ? `<span class="sek-betrag">${esc(sekEuro(z.betrag))}</span>` : ''}${rechts}
+    </div>`;
+}
+function sekKontextZeile(z, mitBezuegen = true) {
+  return `<div class="sek-k-kontext">${sekKontext(z, mitBezuegen).map((t) =>
+    `<span${t.kennung ? ' class="sek-kennung"' : ''}${t.titel ? ` title="${esc(t.titel)}"` : ''}>${esc(t.text)}</span>`).join('')}</div>`;
+}
+/** Aktionen: „Freigeben“ einziger Primärknopf (nur wo die Aktion existiert), rechts „Ruhen lassen“/„Erledigt“ als Umriss-Knöpfe. */
+function sekAktionen(z) {
+  const kurz = esc(z.kurz || z.kennung);
+  const freigabe = z.schritt && z.schritt.status === 'offen' && z.schritt.art === 'freigabe';
+  return `<div class="sek-k-aktionen">
+      ${freigabe ? `<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${kurz}" data-schritt="${z.schritt.id}">Freigeben</button>
+        <span class="sek-folge">${esc(sekFreigabeFolge(z.vorschlag, z.absender))}</span>` : ''}
+      <span class="sek-rechts">
+        ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
+        ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
+      </span>
     </div>`;
 }
 
-function sekZeile(z) {
-  const frist = z.frist ? `<span>Frist ${esc(sekDatum(z.frist))}</span>`
-    : z.fristAbgelaufen ? `<span style="color:var(--danger,#b42318)">Frist abgelaufen ${esc(sekDatum(z.fristAbgelaufen))}</span>` : '';
-  const schritt = z.schritt ? `<span class="badge">${esc(SEK_SCHRITT[z.schritt.status] || z.schritt.status)}</span>` : '';
-  const freigabe = z.schritt && z.schritt.status === 'offen' && z.schritt.art === 'freigabe'
-    ? `<button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(z.kurz || z.kennung)}" data-schritt="${z.schritt.id}">Freigeben</button>` : '';
+/** Karte eines Vorgangs (Liste „Für Sie“ und alle flachen Ansichten). */
+function sekKarte(z) {
+  const ton = sekTon(z);
+  const { schritt, buchung } = sekBuchungTeilen(z);
   return `
-    <div class="card" style="padding:12px 14px">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}" style="font-weight:600">${esc(z.kurz || z.kennung)}</a>
-        <span class="wiki-meta">${esc(z.vorschlagText)}${['c', 'e'].includes(z.vorschlag) && z.absender ? ' · ' + esc(sekAbsenderText(z.absender)) : ''}</span>
-      </div>
-      ${sekFastGleich(z.kurz, z.titel) ? '' : `<div style="margin:2px 0 4px">${esc(z.titel)}</div>`}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">
-        ${z.objekt ? `<span class="badge" title="Objekt">${esc(z.objekt)}</span>` : z.mandant ? `<span class="badge" title="Mandant">${esc(z.mandant)}</span>` : ''}
-        ${(z.bezuege || []).map((b) => `<span class="badge" title="${esc(SEK_BEZUG_ART[b.art] || b.art)}">${esc(SEK_BEZUG_ART[b.art] || b.art)}: ${esc(b.titel)}</span>`).join('')}
-      </div>
-      <div class="wiki-meta" style="display:flex;gap:10px;flex-wrap:wrap">
-        ${frist}${z.betrag ? `<span>${esc(sekEuro(z.betrag))}</span>` : ''}<span>seit ${z.wartetage} Tagen unverändert</span>${schritt}
-        ${z.delegiert ? `<span class="badge" title="delegiert am ${esc(sekDatum(z.delegiert.seit))}${z.delegiert.benachrichtigt ? ', mit Benachrichtigung' : ', nur Vermerk'}">→ ${esc(z.delegiert.name)}</span>` : ''}
-      </div>
-      <div style="margin-top:6px;font-size:14px;white-space:pre-wrap"><b>Nächster Schritt:</b> ${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
-      ${freigabe ? `<div class="wiki-meta" style="margin-top:4px">Bei „Freigeben“: ${esc(sekFreigabeFolge(z.vorschlag, z.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        ${freigabe}
-        ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
-        ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
-      </div>
+    <article class="sek-karte sek-${ton.ton}">
+      ${sekKartenKopf(z)}
+      <h3 class="sek-k-titel"><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a></h3>
+      ${sekKontextZeile(z)}
+      ${schritt ? `<div class="sek-schritt"><div class="sek-clamp"><b>Nächster Schritt (cc):</b> ${esc(schritt)}</div>
+        <button type="button" class="sek-mehr" data-sek-aktion="mehr" hidden>mehr</button></div>` : ''}
+      ${buchung ? `<div class="sek-buchung"><b>Buchungsvorschlag:</b> ${esc(buchung)}</div>` : ''}
+      ${sekAktionen(z)}
+    </article>`;
+}
+
+/** Einzeiler der Gruppe „Zur Kenntnis“: Punkt, Titel, Betrag, Frist, Knopf. */
+function sekEinzeiler(z) {
+  const frist = sekFristText(z, sekHeute());
+  return `<div class="sek-zeile">
+      <span class="sek-punkt"></span>
+      <a href="#" class="sek-z-titel" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a>
+      ${z.betrag ? `<span class="sek-betrag">${esc(sekEuro(z.betrag))}</span>` : ''}
+      <span class="sek-z-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
+      ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}">Erledigt</button>` : ''}
     </div>`;
+}
+
+/** „Für Sie“ in drei Gruppen (Freigabe, Ergebnis prüfen, Kenntnis); leere Gruppen entfallen. */
+function sekGruppenHtml(vorgaenge) {
+  return SEK_GRUPPEN.map(([id, titel, ton]) => {
+    const liste = vorgaenge.filter((z) => sekGruppe(z) === id);
+    if (!liste.length) return '';
+    const inhalt = id === 'kenntnis' ? `<div class="sek-zeilen">${liste.map(sekEinzeiler).join('')}</div>` : `<div class="sek-stapel">${liste.map(sekKarte).join('')}</div>`;
+    return `<section class="sek-gruppe" data-gruppe="${id}"><h2 class="sek-g-titel sek-${ton}">${titel} <span class="sek-zahl">${liste.length}</span></h2>${inhalt}</section>`;
+  }).join('');
 }
 
 async function sekListe() {
@@ -191,32 +365,51 @@ async function sekListe() {
   let d;
   try { d = await apiFetch('/api/sekretariat/vorgaenge?' + q.toString()); }
   catch (e) {
-    c.innerHTML = '<div class="empty">Sekretariat nicht erreichbar: ' + esc(e.message === 'HTTP 503' ? SEK_FEHLER.AKTE_FEHLT : netzFehlerText(e)) + '</div>';
+    c.innerHTML = sekUnternav('vorgaenge') + '<div class="empty">Sekretariat nicht erreichbar: ' + esc(e.message === 'HTTP 503' ? SEK_FEHLER.AKTE_FEHLT : netzFehlerText(e)) + '</div>';
     return;
   }
   SEK.daten = d;
-  /* Claude-Design-Hinweis 08.12.2026: Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar. */
-  const pillen = SEK_ANSICHTEN.filter(([id]) => id === SEK.ansicht || (d.zaehler[id] ?? 0) > 0).map(([id, text]) =>
-    `<button class="nav-pill${id === SEK.ansicht ? ' active' : ''}" data-sek-aktion="ansicht" data-ansicht="${id}">${text} <b>${d.zaehler[id] ?? 0}</b></button>`).join('');
+  /* Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar (Claude-Design 08.12.2026). */
+  const segmente = sekSegmente(d.zaehler, SEK.ansicht).map((s) =>
+    `<button type="button" class="${s.id === SEK.ansicht ? 'an' : ''}" aria-pressed="${s.id === SEK.ansicht}" data-sek-aktion="ansicht" data-ansicht="${s.id}">${s.text}<b>${s.anzahl}</b></button>`).join('');
+  const anzahlFilter = Object.entries(SEK.filter).filter(([k, w]) => w && k !== 'q').length;
+  const inhalt = !d.vorgaenge.length ? '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'
+    : SEK.ansicht === 'fuer-sie' ? sekGruppenHtml(d.vorgaenge)
+    : `<div class="sek-stapel sek-flach">${d.vorgaenge.map(sekKarte).join('')}</div>`;
   c.innerHTML = `
-    <div class="card" style="padding:14px 16px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-        <button class="btn btn-primary" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen jetzt durchsuchen (sonst stündlich um :07)">↻ Aktualisieren</button>
-        <button class="btn" data-sek-aktion="konten" title="Zum Banking: „Abgleich jetzt…“ je Bank (mit pushTAN)">Konten abrufen →</button>
-        <span id="sekAktualisierenStand" class="wiki-meta" role="status"></span>
+    ${sekUnternav('vorgaenge')}
+    <div class="sek-kopf">
+      <div class="sek-seg" role="group" aria-label="Status">${segmente}</div>
+      <div class="sek-zeile2">
+        <label class="sek-suche">${sekIcon('search')}<input type="search" data-sek-filter="q" placeholder="Suche in Vorgängen, Absendern, Beträgen …" aria-label="Suche" value="${esc(SEK.filter.q || '')}"></label>
+        <button type="button" class="btn sek-btn-umriss" data-sek-aktion="filter" aria-expanded="${SEK.filterOffen}" aria-controls="sekFilterFeld">Filter${anzahlFilter ? ' (' + anzahlFilter + ')' : ''} ${sekIcon('chevron-down')}</button>
+        ${sekFilterChips(d)}
+        <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen jetzt durchsuchen (sonst stündlich um :07)">${sekIcon('refresh-cw')} Aktualisieren</button>
+        <div class="sek-meta"><span id="sekAktualisierenStand" role="status"></span><span>Sortiert nach Dringlichkeit</span><span>Freigaben gelten einmal, für den gezeigten Stand</span></div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${pillen}
-        <button class="nav-pill" data-sek-aktion="akten" title="Geschichte je Objekt, Fahrzeug, Vertrag, Thema …">📁 Akten</button>
-        <button class="nav-pill" data-sek-aktion="auto-buchungen" title="Rechnungen und Kontobewegungen, die die Belegautomatik selbst gebucht hat">🧾 Automatisch gebucht</button></div>
       ${sekFilterleiste(d)}
-      <div class="system-hinweis" style="margin-top:8px">Sortiert nach Dringlichkeit: abgelaufene Frist, nächste Frist, Betrag, Wartezeit.
-        Freigaben gelten einmal und nur für den gezeigten Stand; Mails werden nur als Entwurf angelegt.
-        <br>${SEK_KNOPF_HINWEIS}</div>
     </div>
-    <div id="sekListeMeldung" class="wiki-meta" role="status" style="margin:4px 2px"></div>
-    <div id="sekListe">${d.vorgaenge.length ? d.vorgaenge.map(sekZeile).join('') : '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'}</div>`;
+    <div id="sekListeMeldung" class="wiki-meta" role="status"></div>
+    <div id="sekListe">${inhalt}</div>
+    ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}`;
+  sekMehrPruefen();
   stamp();
   sekLaufStandZeigen();
+}
+
+/* „mehr“ nur zeigen, wo der Text wirklich über zwei Zeilen hinausgeht (gemessen, nicht geschätzt). */
+function sekMehrPruefen() {
+  document.querySelectorAll('#content .sek-schritt').forEach((s) => {
+    const text = s.querySelector('.sek-clamp');
+    const knopf = s.querySelector('.sek-mehr');
+    if (text && knopf) knopf.hidden = !(text.scrollHeight > text.clientHeight + 2);
+  });
+}
+function sekMehrUmschalten(knopf) {
+  const s = knopf.closest('.sek-schritt');
+  const offen = s.classList.toggle('offen');
+  knopf.textContent = offen ? 'weniger' : 'mehr';
+  knopf.setAttribute('aria-expanded', String(offen));
 }
 
 /* Owner 03.12.2026: „Erledigt“ direkt in der Übersicht — für Dinge, die nicht hier behandelt
@@ -246,7 +439,9 @@ async function sekListeErledigt(knopf, art = 'erledigt') {
    Ablagen, nur lesend) und lädt die Liste neu, sobald er fertig ist. Banken nicht: dafür
    „Konten abrufen →“ (Banking, Abgleich je Bank mit pushTAN). */
 function sekLaufStandText(s) {
-  return s && s.letztesEnde ? 'Zuletzt durchsucht: ' + fmtDT(s.letztesEnde) + (s.ergebnis && s.ergebnis !== 'success' ? ' (mit Fehler)' : '') : '';
+  /* Owner 08.12.2026: „Letzter Suchlauf“ (wann zuletzt gesucht wurde) ist etwas anderes als „Neues zuletzt“ im Kopf
+     (wann zuletzt wirklich etwas Neues ankam) — beide bleiben, klar beschriftet. */
+  return s && s.letztesEnde ? 'Letzter Suchlauf ' + sekZeitKurz(s.letztesEnde) + (s.ergebnis && s.ergebnis !== 'success' ? ' (mit Fehler)' : '') : '';
 }
 async function sekLaufStandZeigen() {
   const z = document.getElementById('sekAktualisierenStand');
@@ -276,7 +471,7 @@ async function sekAktualisieren(knopf) {
       SEK.aktualisiertLaeuft = false;
       await sekListe();
       const z2 = document.getElementById('sekAktualisierenStand');
-      if (z2) z2.textContent = (s.ergebnis === 'success' ? 'Aktualisiert: ' : 'Lauf mit Fehler beendet: ') + fmtDT(s.letztesEnde || new Date().toISOString())
+      if (z2) z2.textContent = (s.ergebnis === 'success' ? 'Letzter Suchlauf ' : 'Suchlauf mit Fehler beendet ') + sekZeitKurz(s.letztesEnde || new Date().toISOString())
         + ' (' + Math.round((Date.now() - start) / 1000) + ' s)';
       return;
     }
@@ -287,30 +482,60 @@ async function sekAktualisieren(knopf) {
 
 // ── Detail ───────────────────────────────────────────────────────────────
 
+const SEK_VERLAUF_WER = { cc: 'cc', sie: 'Sie', system: 'System' };
+/** Verlauf als Zeitleiste; Punktfarbe nach Quelle (cc = accent, Sie = navy, System = grau, Mail = gold). */
 function sekZeitleiste(z) {
+  const quelle = sekVerlaufQuelle(z);
   if (z.typ === 'element') {
-    return `<li><span class="wiki-meta">${esc(fmtDT(z.zeit))} · ${esc(z.quelle)} · ${esc(z.von || '')}${z.richtung === 'gesendet' ? ' · von Ihnen gesendet' : ''}</span><br>
-      <b>${esc(z.titel)}</b>${z.vorschlag ? ` <span class="wiki-meta">(${esc(z.vorschlag)})</span>` : ''}
-      <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="original" data-element="${esc(z.kennung)}" data-typ="${esc(z.elementTyp || '')}">${z.elementTyp === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
-      <div id="sekOriginal-${esc(z.kennung)}"></div>
-      ${z.erwartet ? `<div style="font-size:13px">Erwartet: ${esc(z.erwartet)}${z.bis ? ' bis ' + esc(sekDatum(z.bis)) : ''}</div>` : ''}</li>`;
+    const wer = (z.elementTyp === 'mail' ? (z.richtung === 'gesendet' ? 'Mail von Ihnen' : 'Mail von ' + (z.von || '–')) : 'Dokument' + (z.von ? ' von ' + z.von : ''));
+    return `<li class="sek-v-${quelle}"><div class="sek-v-wann">${esc(fmtDT(z.zeit))} · ${esc(wer)}</div>
+      <div><b>${esc(z.titel)}</b> · <button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(z.kennung)}" data-typ="${esc(z.elementTyp || '')}">${z.elementTyp === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button></div>
+      ${z.erwartet ? `<div class="sek-v-sub">Erwartet: ${esc(z.erwartet)}${z.bis ? ' bis ' + esc(sekDatum(z.bis)) : ''}</div>` : ''}
+      <div id="sekOriginal-${esc(z.kennung)}"></div></li>`;
   }
-  return `<li><span class="wiki-meta">${esc(fmtDT(z.zeit))} · ${esc(z.kanal)} · ${esc(z.akteur)}</span><br>
-    <b>${esc(SEK_EREIGNIS[z.art] || z.art)}</b>${z.text ? ': <span style="white-space:pre-wrap">' + esc(z.text) + '</span>' : ''}
-    ${z.auftragNr ? `<div class="wiki-meta">Auftrag ${esc(z.auftragNr)}</div>` : ''}</li>`;
+  const wer = SEK_VERLAUF_WER[quelle] + (quelle === 'sie' && z.kanal && z.kanal !== 'dashboard' ? ' (' + z.kanal + ')' : '');
+  return `<li class="sek-v-${quelle}"><div class="sek-v-wann">${esc(fmtDT(z.zeit))} · ${esc(wer)}</div>
+    <div><b>${esc(SEK_EREIGNIS[z.art] || z.art)}</b>${z.text ? ': <span class="sek-v-text">' + esc(z.text) + '</span>' : ''}</div>
+    ${z.auftragNr ? `<div class="sek-v-sub">Auftrag ${esc(z.auftragNr)}</div>` : ''}</li>`;
 }
 
-function sekSchrittKarte(kurz, s, anweisungen = [], v = {}) {
-  const offen = s.status === 'offen' && s.art === 'freigabe';
-  return `
-    <div class="card" style="padding:12px 14px;border-left:3px solid ${offen ? 'var(--accent,#2563eb)' : 'var(--border,#ddd)'}">
-      <div><b>${s.art === 'freigabe' ? esc(String(v.naechsterSchritt || 'Auftrag').split(/\n/)[0].slice(0, 140)) + ' (cc)' : esc(s.art)}</b>
-        <span class="badge">${esc(SEK_SCHRITT[s.status] || s.status)}</span></div>
-      ${offen ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben</button>
-        <button class="btn" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button></div>
-        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Absender und genauen Auftrag zeigt „Freigeben“.</div>` : ''}
-        <div id="sekVorschau-${s.id}"></div>` : ''}
+/** Schrittext als Aufzählung, wo die KI „- “-Zeilen geschrieben hat; die erste Zeile bleibt Satz. */
+function sekSchrittHtml(text) {
+  const zeilen = String(text || '').split(/\n/).map((x) => x.trim()).filter(Boolean);
+  const punkte = zeilen.filter((x) => /^[-•]\s+/.test(x));
+  const saetze = zeilen.filter((x) => !/^[-•]\s+/.test(x));
+  return (saetze.length ? `<div class="sek-v-text">${esc(saetze.join('\n'))}</div>` : '')
+    + (punkte.length ? `<ul>${punkte.map((x) => `<li>${esc(x.replace(/^[-•]\s+/, ''))}</li>`).join('')}</ul>` : '');
+}
+
+/** Kasten in der Kopfkarte: „Nächster Schritt (cc)“ bzw. „Ergebnis (cc) · Datum, Zeit“, darunter die Knöpfe.
+    Ersetzt die frühere eigene Schrittkarte; Freigeben/Ablehnen und die Vorschau stehen hier. */
+function sekSchrittKasten(d, kurz) {
+  const v = d.vorgang;
+  const schritte = (d.schritte || []).filter((s) => s.status !== 'erloschen');
+  const offen = schritte.filter((s) => s.status === 'offen' && s.art === 'freigabe');
+  const pruefen = schritte.find((s) => s.status === 'pruefen');
+  const ergebnis = pruefen ? (d.zeitleiste || []).find((z) => z.typ === 'ereignis' && z.art === 'ergebnis' && (z.schritt === pruefen.id || z.schritt == null)) : null;
+  const anweisungen = (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text);
+  const knoepfe = [];
+  for (const s of offen) {
+    knoepfe.push(`<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben</button>`,
+      `<button class="btn sek-btn-umriss" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button>`);
+  }
+  if (d.schreiben) {
+    const istMail = d.schreiben.typ === 'mail';
+    knoepfe.push(`<button class="btn sek-btn-umriss" data-sek-aktion="original" data-element="${esc(d.schreiben.kennung)}" data-typ="${esc(d.schreiben.typ)}" data-ziel="sekOriginalOben"
+      title="${esc(d.schreiben.titel)} · ${esc(d.schreiben.von || '')}">${istMail ? 'Mail' : 'Datei'} vom ${esc(sekDatum(d.schreiben.datum).slice(0, 6))} öffnen${istMail ? '' : ' ↗'}</button>`);
+  }
+  return `<div class="sek-schrittkasten">
+      ${ergebnis ? `<div><b>Ergebnis (cc) · ${esc(fmtDT(ergebnis.zeit))}</b> – ${esc(ergebnis.text || '')}</div>
+        <div class="sek-sk-zweit"><b>Nächster Schritt (cc):</b></div>` : '<div><b>Nächster Schritt (cc)</b></div>'}
+      ${sekSchrittHtml(v.naechsterSchritt)}
+      ${offen.length ? `<div class="sek-folge">Bei „Freigeben“: ${esc(sekFreigabeFolge(v.vorschlag, v.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
+      ${offen.length && anweisungen.length ? `<div class="sek-folge">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“.</div>` : ''}
+      ${knoepfe.length ? `<div class="sek-k-aktionen">${knoepfe.join('')}</div>` : ''}
+      ${offen.map((s) => `<div id="sekVorschau-${s.id}"></div>`).join('')}
+      <div id="sekOriginalOben"></div>
     </div>`;
 }
 
@@ -326,53 +551,60 @@ async function sekDetail(schluessel) {
   }
   const v = d.vorgang;
   const kurz = v.kurz || v.kennung;
+  /* Die Detail-Antwort trägt den Schritt nicht wie die Liste — für Badge und Farbe denselben Schritt ableiten. */
+  const aktiv = (d.schritte || []).find((s) => s.status === 'offen' && s.art === 'freigabe') || (d.schritte || []).find((s) => s.status === 'pruefen')
+    || (d.schritte || []).find((s) => s.status === 'uebergeben') || null;
+  const z = Object.assign({}, v, { schritt: aktiv ? { id: aktiv.id, art: aktiv.art, status: aktiv.status } : null, bezuege: [], wartetage: null });
+  const ton = sekTon(z);
+  const frist = sekFristText(v, sekHeute());
   const docs = (d.dokumente || []).map((x) => {
     const href = x.spWebUrl || '';
     return `<li>${href.startsWith('https://') ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(x.label || x.spName || 'Dokument')}</a>` : esc(x.label || x.localName || 'Dokument')}</li>`;
   }).join('');
   const offen = ['offen', 'wartet'].includes(v.status);
   c.innerHTML = `
-    <div style="margin-bottom:8px;display:flex;gap:8px"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button>
-      <button class="btn" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button></div>
-    <div class="card" style="padding:16px">
-      <h3 style="font-size:16px;margin:0 0 4px">${esc(kurz)} <span class="badge">${esc(SEK_STATUS[v.status] || v.status)}</span></h3>
-      ${sekFastGleich(kurz, v.titel) ? '' : `<div>${esc(v.titel)}</div>`}
-      <div class="wiki-meta" style="margin-top:4px">${esc(v.objekt || (v.mandant ? 'Mandant ' + v.mandant : 'ohne Objekt'))} · ${esc(v.vorschlagText)}
-        ${['c', 'e'].includes(v.vorschlag) && v.absender ? ' · ' + esc(sekAbsenderText(v.absender)) : ''} · Frist ${esc(sekDatum(v.frist || v.fristAbgelaufen))} · Kennung ${esc(v.kennung)}</div>
-      ${v.verweis ? `<div class="system-hinweis">Verweis: ${esc(v.verweis)}</div>` : ''}
-      <div style="margin-top:10px"><b>Nächster Schritt</b><div style="white-space:pre-wrap;font-size:14px">${esc(v.naechsterSchritt)}</div></div>
-      ${d.schreiben ? `<div class="system-hinweis" style="margin-top:10px">Es geht um: <b>${esc(d.schreiben.titel)}</b>
-        <span class="wiki-meta">· ${esc(d.schreiben.von || '')} · ${esc(sekDatum(d.schreiben.datum))}</span>
-        <button class="btn" style="margin-left:6px" data-sek-aktion="original" data-element="${esc(d.schreiben.kennung)}" data-typ="${esc(d.schreiben.typ)}" data-ziel="sekOriginalOben">${d.schreiben.typ === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
-        <div id="sekOriginalOben"></div></div>` : ''}
-      ${sekBezugZeile(kurz, d.bezuege || [])}
-      ${sekDelegationZeile(kurz, v.delegiert, d.personen || [])}
-    </div>
+    <div class="sek-zurueck"><button class="btn sek-btn-umriss" data-sek-aktion="zurueck">← Zur Liste</button>
+      <button class="btn sek-btn-leise" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button></div>
+    <article class="sek-karte sek-detailkopf sek-${ton.ton}">
+      <div class="sek-k-kopf">
+        <span class="sek-badge sek-${ton.ton}"><span class="sek-punkt"></span>${esc(ton.text)}</span>
+        <span class="sek-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
+        ${v.betrag ? `<span class="sek-betrag">${esc(sekEuro(v.betrag))}</span>` : ''}
+        <span class="sek-kennung sek-rechts-klein">${esc(v.kennung)}</span>
+      </div>
+      <h2 class="sek-d-titel">${esc(sekTitel(v))}</h2>
+      ${sekKontextZeile(v, false)}
+      ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
+      ${sekSchrittKasten(d, kurz)}
+    </article>
     ${sekBuchungKarte(v)}
     ${sekVermerkKarte(kurz, v)}
-    ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text), v)).join('')}
-    <div class="card" style="padding:14px 16px">
-      <b>Ihre Notiz</b>
-      <textarea id="sekText" class="textarea" rows="3" style="margin-top:6px;min-height:88px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben“ und „Freigabe bestätigen“ ausgeführt"></textarea>
-      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">
-        <button class="btn" data-sek-aktion="ereignis" data-art="kommentar" data-vorgang="${esc(kurz)}">Kommentar</button>
-        <button class="btn" data-sek-aktion="ereignis" data-art="anweisung" data-vorgang="${esc(kurz)}" title="Geht in den Auftrag an cc">Anweisung</button>
-        <span style="flex:1"></span>
-        <input type="date" id="sekDatum" min="${sekHeute()}" aria-label="Wiedervorlage">
-        <button class="btn" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Wiedervorlage</button>
+    <section class="sek-dkarte">${sekBezugZeile(kurz, d.bezuege || [])}</section>
+    <section class="sek-dkarte">${sekDelegationZeile(kurz, v.delegiert, d.personen || [])}</section>
+    <section class="sek-dkarte">
+      <h3>Ihre Notiz</h3>
+      <div class="sek-umschalter" role="group" aria-label="Art der Notiz">
+        <button type="button" data-sek-aktion="notiz-art" data-art="kommentar" aria-pressed="${SEK.notizArt !== 'anweisung'}">Kommentar</button>
+        <button type="button" data-sek-aktion="notiz-art" data-art="anweisung" aria-pressed="${SEK.notizArt === 'anweisung'}">Anweisung an cc</button>
       </div>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
-        ${offen || v.status === 'freigegeben' ? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
-        ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+      <textarea id="sekText" class="textarea" rows="3" placeholder="Kommentar bleibt eine Notiz für Sie. Eine Anweisung geht in den nächsten Auftrag an cc – erst mit „Freigeben“ und „Freigabe bestätigen“."></textarea>
+      <div class="sek-notizzeile">
+        <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
+        <span class="sek-rechts">
+          <label class="sek-wv">Wiedervorlage <input type="date" id="sekDatum" min="${sekHeute()}"></label>
+          <button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Setzen</button>
+          ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+          ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
+          ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+        </span>
       </div>
-      <div class="wiki-meta" style="margin-top:6px">${SEK_KNOPF_HINWEIS}
-        <br><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> Datum wird Frist und erscheint im Briefing.</div>
-      <div id="sekMeldung" class="wiki-meta" role="status" style="margin-top:6px"></div>
-    </div>
-    ${docs ? `<div class="card" style="padding:14px 16px"><b>Dokumente</b><ul style="margin:6px 0;padding-left:20px">${docs}</ul></div>` : ''}
-    <div class="card" style="padding:14px 16px"><b>Verlauf</b>
-      <ul style="margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${d.zeitleiste.map(sekZeitleiste).join('')}</ul></div>`;
+      <div id="sekMeldung" class="wiki-meta" role="status"></div>
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing.
+        ${SEK_KNOPF_HINWEIS}</p>
+    </section>
+    ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
+    <section class="sek-dkarte"><h3>Verlauf</h3>
+      <ul class="sek-verlauf">${d.zeitleiste.map(sekZeitleiste).join('')}</ul></section>`;
 }
 
 /* Owner 03.12.2026: „Nächster Vorgang →“ neben „Zur Liste“. Reihenfolge = aktuelle Liste
@@ -436,24 +668,25 @@ async function sekOriginal(el) {
   } catch (e) { ziel.innerHTML = '<div class="wiki-meta">Nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; }
 }
 
+/* Delegieren: ein Chip je Person (Klick = bisherige Delegieren-Aktion). Ob zusätzlich ein Mailentwurf an die Person
+   entsteht, entscheidet das Häkchen — vorher waren das zwei Knöpfe je Person (Name = nur Vermerk, ✉ = mit Entwurf). */
 function sekDelegationZeile(kurz, del, personen) {
   if (del) {
-    return `<div style="margin-top:10px"><b>Delegiert</b> an ${esc(del.name)} seit ${esc(sekDatum(del.seit))}
-      <span class="wiki-meta">${del.benachrichtigt ? '· mit Benachrichtigung (Entwurf „' + esc(del.entwurf || '') + '“ im Postfach von Hans Dampf)' : '· nur Vermerk für Sie'}</span>
-      <button class="btn" style="margin-left:6px" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="">Aufheben</button>
-      <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div></div>`;
+    return `<h3>Delegiert <small>an ${esc(del.name)} seit ${esc(sekDatum(del.seit))} · ${del.benachrichtigt ? 'mit Benachrichtigung (Entwurf „' + esc(del.entwurf || '') + '“ im Postfach von Hans Dampf)' : 'nur Vermerk für Sie'}</small></h3>
+      <button class="btn sek-btn-umriss" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="">Delegation aufheben</button>
+      <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div>`;
   }
-  return `<div style="margin-top:10px"><b>Delegieren</b> <span class="wiki-meta">— nur Vermerk für Sie oder zusätzlich Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC; senden Sie selbst)</span>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${personen.map((p) =>
-      `<span style="display:inline-flex;gap:4px"><button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" title="Nur vermerken, keine Nachricht">${esc(p.text)}</button>
-       <button class="btn" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}" data-benachrichtigen="1" title="Vermerken und Mailentwurf mit dem Schreiben anlegen">✉</button></span>`).join('')}</div>
-    <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div></div>`;
+  return `<h3>Delegieren <small>Vermerk für Sie, auf Wunsch Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC – senden Sie selbst)</small></h3>
+    <div class="sek-chips">${personen.map((p) =>
+      `<button type="button" class="sek-chip" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}">${sekIcon('mail')}${esc(p.text)}</button>`).join('')}</div>
+    <label class="sek-haken"><input type="checkbox" id="sekDelegMail"> zusätzlich Mailentwurf an die Person anlegen</label>
+    <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div>`;
 }
 
 async function sekDelegieren(el) {
   const kurz = el.dataset.vorgang;
   const m = document.getElementById('sekDelegationMeldung');
-  const mit = el.dataset.benachrichtigen === '1';
+  const mit = !!el.dataset.an && !!document.getElementById('sekDelegMail')?.checked;
   el.disabled = true;
   if (m) m.textContent = mit ? 'Entwurf wird angelegt (Schreiben wird geholt) …' : 'Wird gespeichert …';
   try {
@@ -467,20 +700,19 @@ async function sekDelegieren(el) {
 // ── Gedächtnis: Bezüge, Abschlussvermerk, Akten (Owner 03.12.2026) ──────
 
 function sekBezugZeile(kurz, bezuege) {
-  const chips = bezuege.map((b) => `<span class="badge" style="display:inline-flex;gap:4px;align-items:center" title="${esc(SEK_BEZUG_ART[b.art] || b.art)} · ${esc(b.quelle === 'owner' ? 'von Ihnen' : 'automatisch: ' + (b.grund || b.quelle))}">
+  const chips = bezuege.map((b) => `<span class="sek-chip" title="${esc(SEK_BEZUG_ART[b.art] || b.art)} · ${esc(b.quelle === 'owner' ? 'von Ihnen' : 'automatisch: ' + (b.grund || b.quelle))}">
       <a href="#" data-sek-aktion="akte" data-bezug="${esc(b.id)}">${esc(SEK_BEZUG_ART[b.art] || b.art)}: ${esc(b.titel)}</a>
-      <button class="btn btn-ghost" style="padding:0 4px;min-height:0" data-sek-aktion="bezug-entfernen" data-vorgang="${esc(kurz)}" data-bezug="${esc(b.id)}" aria-label="Bezug entfernen">×</button></span>`).join(' ');
+      <button type="button" class="sek-chip-x" data-sek-aktion="bezug-entfernen" data-vorgang="${esc(kurz)}" data-bezug="${esc(b.id)}" aria-label="Bezug ${esc(b.titel)} entfernen">${sekIcon('x')}</button></span>`).join('');
   return `
-    <div style="margin-top:10px"><b>Bezüge</b> <span class="wiki-meta">— die Geschichte je Bezug steht unter 📁 Akten</span>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${chips || '<span class="wiki-meta">noch keine</span>'}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
-        <select id="sekBezugArt" aria-label="Art des Bezugs">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select>
-        <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen" style="min-width:300px">
-        <datalist id="sekBezugListe"></datalist>
-        <button class="btn" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
-        <span id="sekBezugMeldung" class="wiki-meta" role="status"></span>
-      </div>
-    </div>`;
+    <h3>Bezüge <small>Geschichte je Bezug unter „Akten“</small></h3>
+    <div class="sek-chips">${chips || '<span class="wiki-meta">noch keine</span>'}</div>
+    <div class="sek-zuordnen">
+      <select id="sekBezugArt" aria-label="Art des Bezugs">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select>
+      <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen …" aria-label="Bezug">
+      <datalist id="sekBezugListe"></datalist>
+      <button class="btn sek-btn-umriss" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
+    </div>
+    <div id="sekBezugMeldung" class="wiki-meta" role="status"></div>`;
 }
 
 /** Vorschläge für das Eingabefeld: bekannte Bezüge der gewählten Art (einmal je Ansicht geladen). */
@@ -521,21 +753,21 @@ function sekVermerkKarte(kurz, v) {
   if (v.status !== 'erledigt') {
     const w = v.wiedereroeffnet;
     return `
-    <div class="card" style="padding:14px 16px">
+    <section class="sek-dkarte">
       <b>Früherer Abschlussvermerk</b> <span class="wiki-meta">${a.quelle === 'owner' ? 'von Ihnen' : 'von der KI'}, ${esc(fmtDT(a.zeit))} · gilt nicht mehr: Vorgang ${w ? 'am ' + esc(fmtDT(w.zeit)) + ' durch neue Post ' : ''}wieder geöffnet</span>
       <div class="wiki-meta" style="white-space:pre-wrap;margin-top:6px">${esc(a.text)}</div>
       <div class="wiki-meta" style="margin-top:6px">${a.quelle === 'owner' ? 'Ihr Text bleibt; nach dem Erledigen hier anpassen.' : 'Ein neuer Vermerk entsteht im Stundenlauf, sobald der Vorgang wieder erledigt ist.'}</div>
-    </div>`;
+    </section>`;
   }
   return `
-    <div class="card" style="padding:14px 16px">
+    <section class="sek-dkarte">
       <b>Abschlussvermerk</b> <span class="wiki-meta">${a ? (a.quelle === 'owner' ? 'von Ihnen' : 'von der KI aus der Akte') + ', ' + esc(fmtDT(a.zeit)) : 'wird im nächsten Stundenlauf erzeugt'}</span>
       <textarea id="sekVermerk" class="textarea" rows="3" style="margin-top:6px;min-height:88px" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
       <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
         <button class="btn" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
         <span id="sekVermerkMeldung" class="wiki-meta" role="status">Ein von Ihnen gespeicherter Vermerk wird nie automatisch überschrieben.</span>
       </div>
-    </div>`;
+    </section>`;
 }
 
 /* Belegautomatik (Owner-Plan 07.12.2026): Stand der automatischen Buchung einer Objektrechnung.
@@ -545,14 +777,14 @@ function sekBuchungKarte(v) {
   if (!b) return '';
   const farbe = b.status === 'gebucht' ? '' : ' style="color:var(--text-muted)"';
   return `
-    <div class="card" style="padding:14px 16px">
+    <section class="sek-dkarte">
       <b>🧾 Beleg</b> <span class="wiki-meta">Belegautomatik, ${esc(fmtDT(b.zeit))}</span>
       <div${farbe} style="margin-top:6px">${esc(b.text)}</div>
       ${b.ablage ? `<div class="wiki-meta" style="margin-top:4px">SharePoint: ${esc(b.ablage)}</div>` : ''}
       ${b.status === 'gebucht' && b.buchungId && b.betrag != null ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
         <button class="btn" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.buchungId)}">Buchung rückgängig</button>
         <span class="sek-buchung-meldung wiki-meta" role="status">Buchung #${Number(b.buchungId)} · erscheint in der Nebenkostenabrechnung</span></div>` : ''}
-    </div>`;
+    </section>`;
 }
 
 async function sekBuchungRueckgaengig(knopf) {
@@ -572,8 +804,9 @@ async function sekBuchungRueckgaengig(knopf) {
 async function sekAutoBuchungen() {
   const c = document.getElementById('content');
   let d;
+  sekAdresse(null, null, 'automatik');
   try { d = await apiFetch('/api/sekretariat/buchungen-auto'); }
-  catch (e) { c.innerHTML = '<div class="empty">Liste nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="zurueck">Zur Liste</button>'; return; }
+  catch (e) { c.innerHTML = sekUnternav('automatik') + '<div class="empty">Liste nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
   const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const zeilen = d.buchungen.map((b) => `
     <tr${b.zurueckgenommen ? ' style="opacity:.5"' : ''}>
@@ -583,10 +816,12 @@ async function sekAutoBuchungen() {
       <td style="text-align:right">${euro(b.betrag)}${b.zurueckgenommen ? ' <span class="wiki-meta">zurückgenommen</span>'
         : ` <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.id)}">Rückgängig</button><span class="sek-buchung-meldung wiki-meta" role="status"></span>`}</td>
     </tr>`).join('');
+  /* Sekretariat v1: eigener Unterreiter; „Konten abrufen“ steht hier statt im Listenkopf. Inhalt unverändert. */
   c.innerHTML = `
-    <div style="margin-bottom:8px"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button></div>
-    <div class="card" style="padding:14px 16px">
-      <b>🧾 Automatisch gebucht</b> <span class="wiki-meta">letzte 60 Tage · nur eindeutige Objektrechnungen und Kontobewegungen</span>
+    ${sekUnternav('automatik')}
+    <div class="sek-dkarte">
+      <div class="sek-auto-kopf"><span><b>Automatisch gebucht</b> <span class="wiki-meta">letzte 60 Tage · nur eindeutige Objektrechnungen und Kontobewegungen</span></span>
+        <button class="btn sek-btn-umriss" data-sek-aktion="konten" title="Zum Banking: „Abgleich jetzt…“ je Bank (mit pushTAN)">Konten abrufen →</button></div>
       ${d.buchungen.length ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Objekt</th><th>Lieferant · Rechnung</th><th>Kostenart</th><th style="text-align:right">Betrag</th></tr>${zeilen}</table>`
         : '<div class="empty">Noch nichts automatisch gebucht.</div>'}
       <div class="system-hinweis" style="margin-top:8px">Den Abschluss der Nebenkostenabrechnung machen weiterhin Sie. Umlagefähige Posten sehen Sie dort mit Kennzeichnung; nicht umlagefähige (Reparaturen, „Kostenart prüfen“) erscheinen nur hier.</div>
@@ -601,27 +836,64 @@ async function sekVermerk(kurz) {
   catch (e) { m.textContent = 'Nicht gespeichert: ' + e.message; }
 }
 
-async function sekAkten(suche) {
-  sekAdresse(null, null);
-  const url = new URL(window.location.href); url.searchParams.set('akten', ''); url.searchParams.delete('token');
-  history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
+/* Akten (Sekretariat v1): Abschnitte einklappbar mit Zähler, Einheiten als Unterabschnitt der Objekte,
+   Chips mit 0 Vorgängen ausgegraut statt entfernt, „Akte suchen“ filtert die Chips live im Browser. */
+function sekAktenChip(b) {
+  return `<a href="#" class="sek-akten-chip${b.anzahl ? '' : ' sek-leer'}" data-sek-aktion="akte" data-bezug="${esc(b.id)}" data-titel="${esc(String(b.titel).toLowerCase())}"
+    title="${b.letzte ? 'zuletzt ' + esc(sekDatum(b.letzte)) : 'noch keine Vorgänge'}">${esc(b.titel)} <b>${b.anzahl}</b></a>`;
+}
+/** Abschnitte der Akten-Übersicht (rein, getestet): je Art eine Liste; Einheiten hängen an ihrem Objekt. */
+function sekAktenAbschnitte(bezuege) {
+  const einheiten = bezuege.filter((b) => b.art === 'einheit');
+  return SEK_BEZUG_ARTEN.filter(([art]) => art !== 'einheit').map(([art, text]) => {
+    const liste = bezuege.filter((b) => b.art === art);
+    const unter = art === 'objekt' ? liste.map((o) => ({ objekt: o, einheiten: einheiten.filter((e) => e.oberbezug === o.id) })).filter((x) => x.einheiten.length) : [];
+    const ohneObjekt = art === 'objekt' ? einheiten.filter((e) => !liste.some((o) => o.id === e.oberbezug)) : [];
+    return { art, text, liste, unter, ohneObjekt, anzahl: liste.length + (art === 'objekt' ? einheiten.length : 0) };
+  }).filter((a) => a.anzahl);
+}
+async function sekAkten() {
+  sekAdresse(null, null, 'akten');
   const c = document.getElementById('content');
   let d;
-  try { d = await apiFetch('/api/sekretariat/bezuege' + (suche ? '?q=' + encodeURIComponent(suche) : '')); }
-  catch (e) { c.innerHTML = '<div class="empty">Akten nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="zurueck">Zur Liste</button>'; return; }
-  const gruppen = SEK_BEZUG_ARTEN.map(([art, text]) => {
-    const liste = d.bezuege.filter((b) => b.art === art && (b.anzahl > 0 || art !== 'firma'));
-    if (!liste.length) return '';
-    return `<div class="card" style="padding:12px 14px"><b>${text}</b> <span class="wiki-meta">${liste.length}</span>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${liste.map((b) =>
-        `<a href="#" class="nav-pill" data-sek-aktion="akte" data-bezug="${esc(b.id)}" title="${b.letzte ? 'zuletzt ' + esc(sekDatum(b.letzte)) : ''}">${esc(b.titel)} <b>${b.anzahl}</b></a>`).join('')}</div></div>`;
-  }).join('');
+  try { d = await apiFetch('/api/sekretariat/bezuege'); }
+  catch (e) { c.innerHTML = sekUnternav('akten') + '<div class="empty">Akten nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
+  const abschnitte = sekAktenAbschnitte(d.bezuege).map((a) => `
+    <details class="sek-dkarte sek-akten-abschnitt"${a.art === 'firma' ? '' : ' open'}>
+      <summary><h3>${a.text} <span class="sek-zahl">${a.liste.length}</span></h3>${sekIcon('chevron-down')}</summary>
+      <div class="sek-chips">${a.liste.map(sekAktenChip).join('')}</div>
+      ${a.unter.length || a.ohneObjekt.length ? `<details class="sek-akten-unter" open><summary><h4>Einheiten <span class="sek-zahl">${a.unter.reduce((n, x) => n + x.einheiten.length, 0) + a.ohneObjekt.length}</span></h4>${sekIcon('chevron-down')}</summary>
+        ${a.unter.map((x) => `<div class="sek-akten-gruppe"><span class="sek-akten-ober">${esc(x.objekt.titel)}</span><div class="sek-chips">${x.einheiten.map(sekAktenChip).join('')}</div></div>`).join('')}
+        ${a.ohneObjekt.length ? `<div class="sek-akten-gruppe"><div class="sek-chips">${a.ohneObjekt.map(sekAktenChip).join('')}</div></div>` : ''}
+      </details>` : ''}
+    </details>`).join('');
   c.innerHTML = `
-    <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-sek-aktion="zurueck">← Zur Liste</button>
-      <input type="search" id="sekAktenSuche" placeholder="Akte suchen" value="${esc(suche || '')}" style="min-width:180px"></div>
-    <div class="system-hinweis">Je Objekt, Fahrzeug, Vertrag, Thema … die Geschichte aller Vorgänge. Bezüge entstehen automatisch
-      (Stammdaten, Absender, Kennzeichen/Nummern, KI im Stundenlauf); im Vorgang können Sie sie ergänzen oder entfernen.</div>
-    ${gruppen || '<div class="empty">Noch keine Akten.</div>'}`;
+    ${sekUnternav('akten')}
+    <div class="sek-kopf">
+      <label class="sek-suche">${sekIcon('search')}<input type="search" id="sekAktenSuche" placeholder="Akte suchen" aria-label="Akte suchen"></label>
+      <p class="sek-folge">Je Objekt, Fahrzeug, Vertrag, Thema … die Geschichte aller Vorgänge. Bezüge entstehen automatisch
+        (Stammdaten, Absender, Kennzeichen/Nummern, KI im Stundenlauf); im Vorgang können Sie sie ergänzen oder entfernen.</p>
+    </div>
+    <div id="sekAktenListe">${abschnitte || '<div class="empty">Noch keine Akten.</div>'}</div>
+    <div id="sekAktenLeer" class="empty" hidden>Keine Akte passt zur Suche.</div>`;
+  stamp();
+}
+/** Live-Filter der Akten-Chips: blendet nicht passende Chips, leere Gruppen und Abschnitte aus und klappt Treffer auf. */
+function sekAktenFiltern(wert) {
+  const q = String(wert || '').trim().toLowerCase();
+  const liste = document.getElementById('sekAktenListe');
+  if (!liste) return;
+  liste.querySelectorAll('.sek-akten-chip').forEach((a) => { a.hidden = !!q && !a.dataset.titel.includes(q); });
+  liste.querySelectorAll('.sek-akten-gruppe').forEach((g) => { g.hidden = !!q && !g.querySelector('.sek-akten-chip:not([hidden])'); });
+  let treffer = 0;
+  liste.querySelectorAll('details').forEach((det) => {
+    const n = det.querySelectorAll('.sek-akten-chip:not([hidden])').length;
+    det.hidden = !!q && !n;
+    if (q && n) det.open = true;
+    if (det.classList.contains('sek-akten-abschnitt')) treffer += n;
+  });
+  const leer = document.getElementById('sekAktenLeer');
+  if (leer) leer.hidden = !q || treffer > 0;
 }
 
 /* Belege direkt in der Akte öffnen (Owner 07.12.2026): gleiche Schaltfläche wie in der Zeitleiste des Vorgangs. */
@@ -641,7 +913,7 @@ async function sekAkte(id) {
   catch (e) { c.innerHTML = '<div class="empty">Akte nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div><button class="btn" data-sek-aktion="akten">Zu den Akten</button>'; return; }
   const b = d.bezug;
   const link = (x) => `<a href="#" data-sek-aktion="akte" data-bezug="${esc(x.id)}">${esc(x.titel)}</a>`;
-  const fach = d.fachdaten.map((f) => `<div class="card" style="padding:12px 14px"><b>${esc(f.titel)}</b>
+  const fach = d.fachdaten.map((f) => `<div class="sek-dkarte"><b>${esc(f.titel)}</b>
     <ul style="margin:6px 0;padding-left:18px">${f.zeilen.map((z) => `<li>${esc(z)}</li>`).join('')}</ul></div>`).join('');
   const vorgaenge = d.vorgaenge.map((e) => `
     <li><span class="wiki-meta">${esc(sekDatum(e.von))}${e.bis !== e.von ? ' – ' + esc(sekDatum(e.bis)) : ''} · ${esc(SEK_STATUS[e.status] || e.status)}${e.betrag ? ' · ' + esc(sekEuro(e.betrag)) : ''}${e.ueber.length ? ' · über ' + esc(e.ueber.join(', ')) : ''}</span><br>
@@ -649,9 +921,10 @@ async function sekAkte(id) {
       <div style="font-size:13px;white-space:pre-wrap">${e.textArt === 'abschluss' ? '<b>Ergebnis:</b> ' : '<span class="wiki-meta">Stand:</span> '}${esc(e.text)}</div>
       ${sekAkteBelege(e.belege)}</li>`).join('');
   c.innerHTML = `
-    <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sek-aktion="akten">← Akten</button>
+    ${sekUnternav('akten')}
+    <div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sek-btn-umriss" data-sek-aktion="akten">← Akten</button>
       <button class="btn" data-sek-aktion="akte-mappe" data-bezug="${esc(b.id)}" title="Alles als Textdatei, z. B. für Verkauf, Anwalt, Handwerker">Textmappe herunterladen</button></div>
-    <div class="card" style="padding:16px">
+    <div class="sek-dkarte">
       <h3 style="font-size:16px;margin:0 0 4px">Akte ${esc(b.titel)} <span class="badge">${esc(b.artText)}</span></h3>
       <div class="wiki-meta">${d.vorgaenge.length} Vorgänge, davon ${d.offen} offen${d.ober ? ' · gehört zu ' + link(d.ober) : ''}
         ${b.merkmale.length ? ' · erkannt an: ' + esc(b.merkmale.join(', ')) : ''} · ${b.quelle === 'stamm' ? 'aus den Stammdaten' : b.quelle === 'owner' ? 'von Ihnen angelegt' : 'automatisch angelegt'}</div>
@@ -664,7 +937,7 @@ async function sekAkte(id) {
         <span id="sekAkteMeldung" class="wiki-meta" role="status"></span></div>` : ''}
     </div>
     ${fach}
-    <div class="card" style="padding:14px 16px"><b>Vorgänge</b> <span class="wiki-meta">neueste zuerst</span>
+    <div class="sek-dkarte"><b>Vorgänge</b> <span class="wiki-meta">neueste zuerst</span>
       <ul style="margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:10px">${vorgaenge || '<li class="wiki-meta">keine</li>'}</ul></div>`;
   if (b.quelle !== 'stamm') {
     try {
@@ -770,7 +1043,7 @@ async function sekEreignis(kurz, art) {
       const m2 = document.getElementById('sekMeldung');
       if (knopf) {
         await sekFreigabeStart(kurz, Number(knopf.dataset.schritt));
-        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Freigabe bestätigen“ (oben, im blauen Kasten); dann wechselt der Vorgang nach „In Arbeit“.';
+        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Freigabe bestätigen“ (oben im Kasten „Nächster Schritt“); dann wechselt der Vorgang nach „In Arbeit“.';
         document.getElementById('sekVorschau-' + knopf.dataset.schritt)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else if (m2) m2.textContent = 'Anweisung gespeichert.';
     }
@@ -795,6 +1068,18 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault();
   const a = el.dataset.sekAktion;
   if (a === 'ansicht') { SEK.ansicht = el.dataset.ansicht; sekListe(); }
+  else if (a === 'bereich') {
+    window.scrollTo(0, 0);
+    if (el.dataset.bereich === 'akten') sekAkten(); else if (el.dataset.bereich === 'automatik') sekAutoBuchungen(); else sekListe();
+  }
+  else if (a === 'filter') { SEK.filterOffen = !SEK.filterOffen; const f = document.getElementById('sekFilterFeld'); if (f) f.hidden = !SEK.filterOffen; el.setAttribute('aria-expanded', String(SEK.filterOffen)); }
+  else if (a === 'filter-weg') { delete SEK.filter[el.dataset.feld]; sekListe(); }
+  else if (a === 'mehr') sekMehrUmschalten(el);
+  else if (a === 'notiz-art') {
+    SEK.notizArt = el.dataset.art === 'anweisung' ? 'anweisung' : 'kommentar';
+    el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  }
+  else if (a === 'notiz-speichern') sekEreignis(el.dataset.vorgang, SEK.notizArt);
   else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);
   else if (a === 'zurueck') sekListe();
   else if (a === 'naechster') sekNaechster(el);
@@ -825,8 +1110,6 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('focusin', (ev) => {
   if (currentTab === 'sekretariat' && ev.target.id === 'sekBezugTitel') sekBezugVorschlaege();
 });
-let sekAktenTimer = null;
-
 let sekSuchTimer = null;
 document.addEventListener('change', (ev) => {
   if (currentTab === 'sekretariat' && ev.target.id === 'sekBezugArt') { sekBezugVorschlaege(); return; }
@@ -836,15 +1119,7 @@ document.addEventListener('change', (ev) => {
   sekListe();
 });
 document.addEventListener('input', (ev) => {
-  if (currentTab === 'sekretariat' && ev.target.id === 'sekAktenSuche') {
-    clearTimeout(sekAktenTimer);
-    const wert = ev.target.value;
-    sekAktenTimer = setTimeout(() => sekAkten(wert).then(() => {
-      const neu = document.getElementById('sekAktenSuche');
-      if (neu) { neu.focus(); neu.setSelectionRange(neu.value.length, neu.value.length); }
-    }), 350);
-    return;
-  }
+  if (currentTab === 'sekretariat' && ev.target.id === 'sekAktenSuche') { sekAktenFiltern(ev.target.value); return; }
   const el = ev.target.closest('[data-sek-filter="q"]');
   if (!el || currentTab !== 'sekretariat') return;
   clearTimeout(sekSuchTimer);

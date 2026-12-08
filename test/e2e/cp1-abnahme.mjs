@@ -253,6 +253,11 @@ async function deeplinksPruefen(browser, basis, eigenerHost) {
     /* Snow Monitor v2: Detailseite als Deeplink (snow.js setzt gebiet per replaceState). */
     { url: '?tab=snow&gebiet=heavenly', tab: 'snow', param: 'gebiet',
       pruef: () => /Heavenly/.test(document.querySelector('#content h2')?.textContent || '') },
+    /* Sekretariat v1: Vorgang und Unterreiter Akten als Deeplink (sekretariat.js setzt beide per replaceState). */
+    { url: '?tab=sekretariat&vorgang=' + SEK_VORGANG, tab: 'sekretariat', param: 'vorgang',
+      pruef: () => /Ontrack/.test(document.querySelector('#content .sek-d-titel')?.textContent || '') },
+    { url: '?tab=sekretariat&ansicht=akten', tab: 'sekretariat', param: 'ansicht',
+      pruef: () => document.querySelectorAll('#content .sek-akten-abschnitt').length > 0 },
   ];
 
   for (const f of faelle) {
@@ -938,6 +943,129 @@ async function snowPruefen(browser, basis, eigenerHost, nurBild) {
   }
 }
 
+/* Sekretariat v1 (08.12.2026): Für Sie (Gruppen, Knöpfe sichtbar, kein Überlauf), Weitere offen (Buchungsvorschlag),
+   Detail Ontrack, Akten (einklappbar, Suche), Automatisch gebucht; gemessener Textkontrast ≥ 4,5:1, keine Konsolenfehler.
+   nurBild = true: nur Aufnahmen (auch gegen den Altstand — dort Akten über &akten= und den alten Knopf). Nur GET. */
+const SEK_VORGANG = 'Privat-Datenrettung-Ontrack';
+function sekKontrastMessen(sel) {
+  const rgb = (t) => (t.match(/[\d.]+/g) || []).map(Number);
+  const lum = (c) => { const l = c.slice(0, 3).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+  const grund = (el) => {
+    for (let x = el; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length === 3 || (c.length === 4 && c[3] > 0.5)) return c; }
+    return [246, 243, 236];
+  };
+  const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(grund(el)); const [x, y] = [a, b].sort((p, q) => q - p); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+  const k = document.querySelector(sel);
+  if (!k) return { anzahl: 0, min: 0, schwach: [] };
+  const mitText = [...k.querySelectorAll('*')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
+    && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[disabled]'));
+  const liste = mitText.map(el => ({ s: el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0], t: el.textContent.trim().slice(0, 30), r: ratio(el) }));
+  return { anzahl: liste.length, min: Math.min(...liste.map(x => x.r)), schwach: liste.filter(x => x.r < 4.5).slice(0, 10) };
+}
+async function sekretariatPruefen(browser, basis, eigenerHost, nurBild) {
+  const praefix = String(arg('praefix', 'pruef'));
+  ergebnis.sekretariat = ergebnis.sekretariat || [];
+  for (const breite of BREITEN) {
+    const { context, page, sammel } = await seiteOeffnen(browser, breite, eigenerHost);
+    const e = { breite: breite.name, befunde: [], bilder: [] };
+    const bild = async (name) => { const d = `${praefix}-sekretariat-${name}-${breite.name}.png`; await page.screenshot({ path: path.join(AUS, d), fullPage: true }); e.bilder.push(d); };
+    const geh = async (q) => { await page.goto(basis + '/dashboard/?tab=sekretariat' + q, { waitUntil: 'domcontentloaded', timeout: 30000 }); await bereit(page, 'sekretariat'); await page.waitForTimeout(500); };
+    try {
+      await geh('&token=' + encodeURIComponent(TOKEN));
+      await bild('fuer-sie');
+      if (!nurBild) {
+        e.fuerSie = await page.evaluate(() => {
+          const gruppen = [...document.querySelectorAll('.sek-gruppe')].map((g) => ({ id: g.dataset.gruppe, n: g.querySelectorAll('.sek-karte, .sek-zeile').length }));
+          const knoepfe = [...document.querySelectorAll('#sekListe button.btn')];
+          const unsichtbar = knoepfe.filter((b) => { const r = b.getBoundingClientRect(); return !r.width || r.right > window.innerWidth + 1 || r.left < 0; }).map((b) => b.textContent.trim());
+          return { gruppen, knoepfe: knoepfe.length, unsichtbar, erklaerung: document.querySelectorAll('.sek-erklaerung').length,
+            unternav: [...document.querySelectorAll('.sek-unternav button')].map((b) => b.textContent.trim()),
+            seg: [...document.querySelectorAll('.sek-seg button')].map((b) => b.textContent.trim()),
+            suchlauf: document.getElementById('sekAktualisierenStand')?.textContent || '',
+            kopf: document.getElementById('kopfStand')?.textContent || '', badgesVersal: [...document.querySelectorAll('#sekListe *')].some((x) => getComputedStyle(x).textTransform === 'uppercase') };
+        });
+        e.fuerSie.ueber = await ueberbreite(page);
+        e.fuerSie.kontrast = await page.evaluate(sekKontrastMessen, '#content');
+        // „mehr“ klappt in der Karte auf, ohne Seitenwechsel
+        const mehr = page.locator('.sek-mehr:not([hidden])').first();
+        if (await mehr.count()) { const url = page.url(); await mehr.click(); e.fuerSie.mehr = { offen: await page.locator('.sek-schritt.offen').count(), gleicheSeite: page.url() === url }; }
+        // Filter eingeklappt, klappt auf; Suche immer sichtbar
+        const filterSichtbar = () => document.getElementById('sekFilterFeld').getBoundingClientRect().height > 0;
+        const vorher = await page.evaluate(filterSichtbar);
+        await page.locator('[data-sek-aktion="filter"]').click();
+        e.fuerSie.filterAuf = !vorher && await page.evaluate(filterSichtbar) && await page.locator('.sek-suche input').isVisible();
+        await page.locator('[data-sek-aktion="filter"]').click();
+        const ok = e.fuerSie.gruppen.length >= 1 && e.fuerSie.unsichtbar.length === 0 && e.fuerSie.erklaerung === 1 && e.fuerSie.ueber.anzahl === 0
+          && e.fuerSie.kontrast.min >= 4.5 && e.fuerSie.unternav.length === 3 && !e.fuerSie.seg.some((t) => /\b0$/.test(t)) && /^Letzter Suchlauf/.test(e.fuerSie.suchlauf)
+          && /^Neues zuletzt/.test(e.fuerSie.kopf) && !e.fuerSie.badgesVersal && e.fuerSie.filterAuf;
+        if (!ok) e.befunde.push('Für Sie');
+      }
+      // Weitere offen
+      await page.locator('[data-sek-aktion="ansicht"][data-ansicht="weitere"]').click();
+      await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(800);
+      await bild('weitere');
+      if (!nurBild) {
+        e.weitere = await page.evaluate(() => ({ karten: document.querySelectorAll('.sek-karte').length, buchung: document.querySelectorAll('.sek-buchung').length,
+          gruppen: document.querySelectorAll('.sek-gruppe').length, erklaerung: document.querySelectorAll('.sek-erklaerung').length }));
+        e.weitere.ueber = await ueberbreite(page);
+        e.weitere.kontrast = await page.evaluate(sekKontrastMessen, '#content');
+        if (!(e.weitere.karten > 0 && e.weitere.buchung > 0 && e.weitere.gruppen === 0 && e.weitere.erklaerung === 1 && e.weitere.ueber.anzahl === 0 && e.weitere.kontrast.min >= 4.5)) e.befunde.push('Weitere offen');
+      }
+      // Detail Ontrack
+      await geh('&vorgang=' + SEK_VORGANG);
+      await bild('detail-ontrack');
+      if (!nurBild) {
+        e.detail = await page.evaluate(() => ({ titel: document.querySelector('.sek-d-titel')?.textContent || '', kasten: !!document.querySelector('.sek-schrittkasten'),
+          verlauf: document.querySelectorAll('.sek-verlauf > li').length, quellen: [...new Set([...document.querySelectorAll('.sek-verlauf > li')].map((l) => l.className))],
+          erklaerung: document.querySelectorAll('.sek-erklaerung').length, zwischenkarte: document.querySelectorAll('[id^="sekVorschau-"]').length,
+          umschalter: document.querySelectorAll('.sek-umschalter button').length, delegChips: document.querySelectorAll('button.sek-chip[data-sek-aktion="delegieren"]').length,
+          zuordnen: !!document.querySelector('.sek-zuordnen #sekBezugTitel'), zurueck: !!document.querySelector('[data-sek-aktion="zurueck"]'), naechster: !!document.querySelector('[data-sek-aktion="naechster"]') }));
+        e.detail.ueber = await ueberbreite(page);
+        e.detail.kontrast = await page.evaluate(sekKontrastMessen, '#content');
+        if (!(/Ontrack/.test(e.detail.titel) && !/^privat/i.test(e.detail.titel) && e.detail.kasten && e.detail.verlauf > 0 && e.detail.erklaerung === 1 && e.detail.umschalter === 2
+          && e.detail.zuordnen && e.detail.zurueck && e.detail.naechster && e.detail.ueber.anzahl === 0 && e.detail.kontrast.min >= 4.5)) e.befunde.push('Detail');
+      }
+      // Akten
+      await geh(nurBild ? '&akten=' : '&ansicht=akten');
+      await bild('akten');
+      if (!nurBild) {
+        e.akten = await page.evaluate(() => ({ abschnitte: document.querySelectorAll('.sek-akten-abschnitt').length, zu: document.querySelectorAll('.sek-akten-abschnitt:not([open])').length,
+          einheiten: document.querySelectorAll('.sek-akten-unter .sek-akten-chip').length, leer: document.querySelectorAll('.sek-akten-chip.sek-leer').length,
+          aktiv: document.querySelector('.sek-unternav [aria-pressed="true"]')?.textContent || '' }));
+        await page.locator('#sekAktenSuche').fill('n24');
+        await page.waitForTimeout(300);
+        e.akten.suche = await page.evaluate(() => { const s = [...document.querySelectorAll('.sek-akten-chip')].filter((a) => !a.hidden && a.offsetParent);
+          return { sichtbar: s.length, allePassen: s.every((a) => /n24/i.test(a.textContent)) }; });
+        await page.locator('#sekAktenSuche').fill('');
+        e.akten.ueber = await ueberbreite(page);
+        e.akten.kontrast = await page.evaluate(sekKontrastMessen, '#content');
+        if (!(e.akten.abschnitte >= 3 && e.akten.einheiten > 0 && e.akten.leer > 0 && e.akten.aktiv === 'Akten' && e.akten.suche.sichtbar > 0 && e.akten.suche.allePassen
+          && e.akten.ueber.anzahl === 0 && e.akten.kontrast.min >= 4.5)) e.befunde.push('Akten');
+      }
+      // Automatisch gebucht
+      if (nurBild) {
+        await geh('');
+        const alt = page.locator('[data-sek-aktion="auto-buchungen"]');
+        if (await alt.count()) await alt.click(); else await page.locator('[data-sek-aktion="bereich"][data-bereich="automatik"]').click();
+        await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(800);
+      } else await geh('&ansicht=automatik');
+      await bild('automatik');
+      if (!nurBild) {
+        e.automatik = await page.evaluate(() => ({ konten: !!document.querySelector('.sek-auto-kopf [data-sek-aktion="konten"]'), aktiv: document.querySelector('.sek-unternav [aria-pressed="true"]')?.textContent || '' }));
+        e.automatik.ueber = await ueberbreite(page);
+        e.automatik.kontrast = await page.evaluate(sekKontrastMessen, '#content');
+        if (!(e.automatik.konten && e.automatik.aktiv === 'Automatisch gebucht' && e.automatik.ueber.anzahl === 0)) e.befunde.push('Automatisch gebucht');
+      }
+    } catch (err) { e.ausnahme = String(err.message).slice(0, 300); e.befunde.push('Ausnahme'); }
+    e.konsole = [...sammel.konsole];
+    if (e.konsole.length) e.befunde.push('Konsole');
+    e.ok = !e.befunde.length;
+    ergebnis.sekretariat.push(e);
+    console.error('sekretariat', breite.name, e.ok ? 'ok' : JSON.stringify(e.befunde));
+    await context.close();
+  }
+}
+
 async function liveSmoke(browser) {
   const host = new URL(ZIEL).host;
   for (const breite of BREITEN) {
@@ -970,6 +1098,8 @@ try {
     /* Snow live: Aufnahmen vor/nach dem Deploy (--nur=snowbild --praefix=vorher-live) bzw. volle Prüfung (--nur=snow) */
     if (teileLive.includes('snowbild')) await snowPruefen(browser, ZIEL, new URL(ZIEL).host, true);
     if (teileLive.includes('snow')) await snowPruefen(browser, ZIEL, new URL(ZIEL).host, false);
+    if (teileLive.includes('sekbild')) await sekretariatPruefen(browser, ZIEL, new URL(ZIEL).host, true);
+    if (teileLive.includes('sekretariat')) await sekretariatPruefen(browser, ZIEL, new URL(ZIEL).host, false);
   } else {
     proxy = await proxyStarten();
     const host = new URL(proxy.basis).host;
@@ -984,6 +1114,8 @@ try {
     if (teile.includes('reisenhoehe')) await reisenPruefen(browser, proxy.basis, host, true);
     if (teile.includes('reisen')) await reisenPruefen(browser, proxy.basis, host, false);
     if (teile.includes('snow')) await snowPruefen(browser, proxy.basis, host, false);
+    if (teile.includes('sekbild')) await sekretariatPruefen(browser, proxy.basis, host, true);
+    if (teile.includes('sekretariat')) await sekretariatPruefen(browser, proxy.basis, host, false);
   }
 } catch (e) {
   ergebnis.fehler.push(String(e.stack || e).slice(0, 500));
@@ -1003,4 +1135,4 @@ console.log(JSON.stringify({ tabs: ergebnis.tabs.length, tabsMitBefund: tabsFehl
   tagesbogen: ergebnis.tagesbogen.map(t => [t.breite, t.zeit, t.ok, t.chip, t.legendeMin, t.datumMin]),
   abendbogen: ergebnis.abendbogen.map(t => [t.breite, t.fall, t.ok, t.tagZeile, t.chip, t.legendeMin, t.datumMin]),
   ortszeit: ergebnis.ortszeit.map(t => [t.breite, t.fall, t.ok, t.chipVoll, t.legendeMin, t.datumMin]),
-  snow: ergebnis.snow.map(t => [t.breite, t.ok, t.befunde]), fehler: ergebnis.fehler }, null, 1));
+  snow: ergebnis.snow.map(t => [t.breite, t.ok, t.befunde]), sekretariat: (ergebnis.sekretariat || []).map(t => [t.breite, t.ok, t.befunde]), fehler: ergebnis.fehler }, null, 1));

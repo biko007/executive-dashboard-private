@@ -49,6 +49,18 @@ add(T('on-gold-weak'), [T('gold-weak'), T('surface')], 3, 'UI');
 add(T('accent'), [T('accent-weak')], 3, 'UI');
 for (const [n, hex] of [['rot', '#E36F5C'], ['gold', '#E8B45A'], ['blau', '#7FA7DC']]) add(H('Punkt ' + n, hex), [T('navy')], 3, 'UI');
 
+/* Sekretariat v1 (08.12.2026): genutzte Paare aus sekretariat.css. Freigabe gold, Ergebnis prüfen blau,
+   Kenntnis sand (Badge auf --surface-2), überfällig --red als Text, Kennung/Meta --muted, Primärknopf Navy. */
+add(H('Sekretariat: Freigabe-Badge --on-gold-weak', wert('on-gold-weak')), [T('gold-weak')], 4.5, 'Text');
+add(H('Sekretariat: Ergebnis-Badge/Unterreiter --accent-dark', wert('accent-dark')), [T('accent-weak')], 4.5, 'Text');
+add(H('Sekretariat: Kenntnis-Badge --text-soft', wert('text-soft')), [T('surface-2')], 4.5, 'Text');
+add(H('Sekretariat: überfällig --red', wert('red')), [T('surface')], 4.5, 'Text');
+add(H('Sekretariat: Kontext/Kennung --muted', wert('muted')), ['surface', 'surface-3'].map(T), 4.5, 'Text');
+add(H('Sekretariat: Schrittext --text-soft', wert('text-soft')), ['surface', 'surface-3'].map(T), 4.5, 'Text');
+add(H('Sekretariat: Freigeben/Segment --on-navy', wert('on-navy')), [T('navy')], 4.5, 'Text');
+add(H('Sekretariat: Link „mehr“ --accent', wert('accent')), [T('surface')], 4.5, 'Text');
+add(H('Sekretariat: Kante Freigabe --gold', wert('gold')), [T('surface')], 2, 'UI-Deko');
+
 /* Kopfzeile Navy (CP1-5): Schriftzug, „Stand", Marke, Abmelde-Rand. */
 add(H('Kopf: Schrift weiß', wert('on-navy')), [T('navy')], 4.5, 'Text');
 add(H('Kopf: „Stand" --on-navy-soft', wert('on-navy-soft')), [T('navy')], 4.5, 'Text');

@@ -9,13 +9,13 @@ const js = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)
 
 // Owner 08.12.2026: zusätzlich bei „freigegeben“ (Kenntnis-Vorgang mit „Ergebnis prüfen“ blieb sonst oben in „Für Sie“).
 test('Detail: „Erledigt“ auch bei ruhend/freigegeben, „Ruhen lassen“ bei offen/wartet/freigegeben', () => {
-  assert.match(js, /\$\{offen \|\| \['ruhend', 'freigegeben'\]\.includes\(v\.status\) \? `<button class="btn" data-sek-aktion="ereignis" data-art="erledigt"/);
-  assert.match(js, /\$\{offen \|\| v\.status === 'freigegeben' \? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend"/);
+  assert.match(js, /\$\{offen \|\| \['ruhend', 'freigegeben'\]\.includes\(v\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt"/);
+  assert.match(js, /\$\{offen \|\| v\.status === 'freigegeben' \? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend"/);
 });
 
 test('Liste: Knopf „Erledigt“ auch für ruhende Vorgänge, nicht für erledigte', () => {
-  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
-  assert.doesNotMatch(js, /'erledigt'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
+  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt"/);
+  assert.doesNotMatch(js, /'erledigt'\]\.includes\(z\.status\) \? `<button class="btn[^"]*" data-sek-aktion="liste-erledigt"/);
 });
 
 test('Akte zeigt Belege mit Öffnen-Knopf; wieder geöffneter Vorgang zeigt den Vermerk nur als früheren', () => {
@@ -29,7 +29,7 @@ test('Belegautomatik: Beleg-Karte im Detail, Rückgängig-Knopf und Liste „Aut
   assert.match(js, /\$\{sekBuchungKarte\(v\)\}/);
   assert.match(js, /data-sek-aktion="buchung-rueckgaengig"/);
   assert.match(js, /\/api\/sekretariat\/buchungen\/\$\{id\}\/rueckgaengig/);
-  assert.match(js, /data-sek-aktion="auto-buchungen"/);
+  assert.match(js, /\['automatik', 'Automatisch gebucht'\]/);   // Sekretariat v1: eigener Unterreiter
   assert.match(js, /\/api\/sekretariat\/buchungen-auto/);
   assert.match(js, /confirm\(`Automatische Buchung/);   // Zurücknehmen nur nach Rückfrage
 });
