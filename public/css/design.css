@@ -279,10 +279,11 @@ body {
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { border-color: var(--focus-ring); }
 
 /* Auswahlmenüs überall gleich (Owner 07.12.2026: „andere Schriftart, klein und unschön“): Viele
-   <select> hatten keine Klasse und zeigten Schrift und Größe des Browsers. :where() hält die Regel
-   ohne Spezifität — eigene Klassen (.select, .form-select, .filter-select …) gelten weiter. Eigener
+   <select> hatten keine Klasse und zeigten Schrift und Größe des Browsers. Gewicht eines Elementnamens
+   (0,0,1): schlägt die Grundregel `* { padding: 0 }` in index.html, eigene Klassen (.select,
+   .form-select, .filter-select …) gelten weiter. Eigener
    Pfeil, weil das Systemsymbol je Browser anders aussieht. */
-:where(select) {
+select {
   -webkit-appearance: none; appearance: none;
   /* Höhe aus dem Innenabstand: ab 640 px setzt index.html min-height für select auf 0. */
   min-height: 44px; max-width: 100%; padding: 9px 36px 9px var(--sp-3);
@@ -292,10 +293,10 @@ body {
   background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
   cursor: pointer;
 }
-:where(select):hover { border-color: var(--text-muted, var(--muted)); }
-:where(select):disabled { opacity: .6; cursor: not-allowed; }
-:where(select[multiple]) { background-image: none; padding: var(--sp-2) var(--sp-3); }
-:where(select) option { font: 500 var(--fs-15)/1.4 var(--font); color: var(--text); }
+select:hover { border-color: var(--text-muted, var(--muted)); }
+select:disabled { opacity: .6; cursor: not-allowed; }
+select:where([multiple]) { background-image: none; padding: var(--sp-2) var(--sp-3); }
+select option { font: 500 var(--fs-15)/1.4 var(--font); color: var(--text); }
 /* Klassen mit eigener Kurzschrift „background:“ (assets.css) löschten den Pfeil, und ihre 13 px wirkten
    klein: Pfeil, Abstand und Schrift für alle Auswahlmenüs angleichen. */
 select.select, select.form-select, select.form-input, select.filter-select, .modal select {
@@ -317,6 +318,17 @@ select.select, select.form-select, select.form-input, select.filter-select, .mod
 .filterleiste select:hover, .filterleiste input:hover, .filterleiste-feld:hover { border-color: var(--border-strong); color: var(--text); }
 .filterleiste-feld { display: inline-flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; }
 .filterleiste-feld input { min-height: 34px; border: 0; padding: 0 8px; background: transparent; }
+
+/* Eingabefelder ohne eigene Klasse wie die Auswahlmenüs (Owner 08.12.2026: Notizfeld in
+   Schreibmaschinenschrift, Bezug-/Datumsfelder klein und eckig). Gewicht (0,0,1) wie oben —
+   Typen in :where(), damit Klassen wie .input, .form-input, .filterleiste weiter gelten. */
+textarea, input:where([type=text], [type=date], [type=search], [type=email], [type=number], :not([type])) {
+  min-height: 44px; max-width: 100%; padding: 9px var(--sp-3);
+  border: 1px solid var(--border-strong); border-radius: var(--r-input);
+  background-color: var(--surface); color: var(--text); font: 500 var(--fs-15)/1.4 var(--font);
+}
+textarea { width: 100%; resize: vertical; }
+textarea::placeholder, input::placeholder { color: var(--muted); font-family: var(--font); }
 
 /* ── Dialog ──────────────────────────────────────────────────────────────── */
 /* Die Fokusfalle bleibt in openModal (index.html). Der Inline-Style definiert

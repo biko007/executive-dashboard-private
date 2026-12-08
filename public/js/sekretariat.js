@@ -40,6 +40,10 @@ const SEK_FEHLER = {
   AKTE_FEHLT: 'Die Vorgangsakte ist noch nicht in der Datenbank (Übernahme ausstehend).',
 };
 
+/* Owner 08.12.2026: Bis der Umgang vertraut ist, steht unter den Knöpfen, was sie bewirken. */
+const SEK_KNOPF_HINWEIS = '<b>Ruhen lassen:</b> aus „Für Sie“ nehmen – Fristen im Briefing und Belegautomatik laufen weiter, neue Post holt den Vorgang zurück. '
+  + '<b>Erledigt:</b> abschließen – keine Fristen und Buchungen mehr, Abschlussvermerk für die Akte; nur relevante neue Post öffnet ihn wieder.';
+
 /* Owner 08.12.2026: Absender ausgeschrieben statt „A/B“. */
 function sekAbsenderText(a) {
   if (!a) return '';
@@ -176,6 +180,7 @@ function sekZeile(z) {
         ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
         ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
+      ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<div class="wiki-meta" style="margin-top:6px">${SEK_KNOPF_HINWEIS}</div>` : ''}
     </div>`;
 }
 
@@ -347,7 +352,7 @@ async function sekDetail(schluessel) {
     ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text), v)).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
-      <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben“ und „Freigabe bestätigen“ ausgeführt"></textarea>
+      <textarea id="sekText" class="textarea" rows="3" style="margin-top:6px;min-height:88px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben“ und „Freigabe bestätigen“ ausgeführt"></textarea>
       <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center">
         <button class="btn" data-sek-aktion="ereignis" data-art="kommentar" data-vorgang="${esc(kurz)}">Kommentar</button>
         <button class="btn" data-sek-aktion="ereignis" data-art="anweisung" data-vorgang="${esc(kurz)}" title="Geht in den Auftrag an cc">Anweisung</button>
@@ -360,6 +365,8 @@ async function sekDetail(schluessel) {
         ${offen || v.status === 'freigegeben' ? `<button class="btn" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
+      <div class="wiki-meta" style="margin-top:6px">${SEK_KNOPF_HINWEIS}
+        <br><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> Datum wird Frist und erscheint im Briefing.</div>
       <div id="sekMeldung" class="wiki-meta" role="status" style="margin-top:6px"></div>
     </div>
     ${docs ? `<div class="card" style="padding:14px 16px"><b>Dokumente</b><ul style="margin:6px 0;padding-left:20px">${docs}</ul></div>` : ''}
@@ -467,7 +474,7 @@ function sekBezugZeile(kurz, bezuege) {
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${chips || '<span class="wiki-meta">noch keine</span>'}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
         <select id="sekBezugArt" aria-label="Art des Bezugs">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select>
-        <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen" style="min-width:200px">
+        <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen" style="min-width:300px">
         <datalist id="sekBezugListe"></datalist>
         <button class="btn" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
         <span id="sekBezugMeldung" class="wiki-meta" role="status"></span>
@@ -522,7 +529,7 @@ function sekVermerkKarte(kurz, v) {
   return `
     <div class="card" style="padding:14px 16px">
       <b>Abschlussvermerk</b> <span class="wiki-meta">${a ? (a.quelle === 'owner' ? 'von Ihnen' : 'von der KI aus der Akte') + ', ' + esc(fmtDT(a.zeit)) : 'wird im nächsten Stundenlauf erzeugt'}</span>
-      <textarea id="sekVermerk" rows="3" style="width:100%;margin-top:6px" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
+      <textarea id="sekVermerk" class="textarea" rows="3" style="margin-top:6px;min-height:88px" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
       <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
         <button class="btn" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
         <span id="sekVermerkMeldung" class="wiki-meta" role="status">Ein von Ihnen gespeicherter Vermerk wird nie automatisch überschrieben.</span>

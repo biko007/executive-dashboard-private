@@ -38,3 +38,8 @@ test('„Ruhen lassen“/„Erledigt“ auch bei freigegeben (Kenntnis mit „Er
   assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-ruhend"/);
   assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn" data-sek-aktion="liste-erledigt"/);
 });
+test('Hinweis unter den Knöpfen; Notizfeld und Eingaben in Seitenschrift (Owner 08.12.2026)', () => {
+  assert.match(js, /const SEK_KNOPF_HINWEIS = '<b>Ruhen lassen:<\/b>/);
+  assert.match(js, /<textarea id="sekText" class="textarea"/);
+  assert.match(css, /textarea, input:where\(\[type=text\], \[type=date\][^{]*\{[\s\S]*?font: 500 var\(--fs-15\)\/1\.4 var\(--font\)/);
+});
