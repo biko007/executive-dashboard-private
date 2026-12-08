@@ -173,6 +173,7 @@ function sekZeile(z) {
       ${freigabe ? `<div class="wiki-meta" style="margin-top:4px">Bei „Freigeben“: ${esc(sekFreigabeFolge(z.vorschlag, z.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
+        ${['offen', 'wartet'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus „Für Sie“ nehmen; neue Post holt den Vorgang von selbst zurück">Ruhen lassen</button>` : ''}
         ${['offen', 'wartet', 'ruhend'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
       </div>
     </div>`;
@@ -215,14 +216,19 @@ async function sekListe() {
 /* Owner 03.12.2026: „Erledigt“ direkt in der Übersicht — für Dinge, die nicht hier behandelt
    werden sollen. Gleicher Weg wie im Detail (Ereignis „erledigt“, Verlauf + Audit), umkehrbar
    über Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“. */
-async function sekListeErledigt(knopf) {
+/* Owner 08.12.2026: auch „Ruhen lassen“ direkt in der Übersicht — z. B. für Kenntnis-Vorgänge, die sonst
+   oben in „Für Sie“ stehen bleiben. Neue Post weckt einen ruhenden Vorgang von selbst (lauf.ts). */
+async function sekListeErledigt(knopf, art = 'erledigt') {
   const kurz = knopf.dataset.vorgang;
   knopf.disabled = true;
   try {
-    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'erledigt', text: 'in der Übersicht als erledigt markiert' });
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`,
+      { art, text: art === 'ruhend' ? 'in der Übersicht ruhen gelassen' : 'in der Übersicht als erledigt markiert' });
     await sekListe();
     const m = document.getElementById('sekListeMeldung');
-    if (m) m.textContent = `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“.`;
+    if (m) m.textContent = art === 'ruhend'
+      ? `${kurz} ruht. Neue Post zum Vorgang holt ihn von selbst zurück; sonst: Ansicht „Ruhend“ → Titel anklicken → „Wieder öffnen“.`
+      : `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“.`;
   } catch (e) {
     knopf.disabled = false;
     const m = document.getElementById('sekListeMeldung');
@@ -792,6 +798,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
+  else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
   else if (a === 'akten') { window.scrollTo(0, 0); sekAkten(); }
   else if (a === 'akte') { window.scrollTo(0, 0); sekAkte(el.dataset.bezug); }
   else if (a === 'akte-mappe') sekAkteMappe(el.dataset.bezug);

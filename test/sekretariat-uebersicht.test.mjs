@@ -28,3 +28,9 @@ test('Übersicht zeigt Objekt und Bezüge; Filterleiste rund wie die Pillen', ()
   assert.match(js, /class="filterleiste"/);
   assert.match(css, /\.filterleiste select, \.filterleiste input, \.filterleiste-feld \{[\s\S]*?border-radius: var\(--r-chip\)/);
 });
+
+test('Übersicht: „Ruhen lassen“ für offene/wartende Vorgänge (Owner 08.12.2026)', () => {
+  assert.match(js, /data-sek-aktion="liste-ruhend"/);
+  assert.match(js, /a === 'liste-ruhend'\) sekListeErledigt\(el, 'ruhend'\)/);
+  assert.match(js, /art === 'ruhend' \? 'in der Übersicht ruhen gelassen'/);
+});
