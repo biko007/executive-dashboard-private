@@ -456,6 +456,14 @@ app.get('/js/flags.js', (_req, res) => {
     .send(`window.DASHBOARD_FLAGS = ${JSON.stringify({ tradingPausiert: tradingPausiert() })};\n`);
 });
 
+/* Tab-Symbol (08.12.2026): Chrome fragt ohne Rücksicht auf die link-Tags auch
+   /dashboard/favicon.ico ab (nginx schneidet /dashboard ab → hier /favicon.ico).
+   Die Datei liegt mit den übrigen App-Symbolen unter public/img/icon/. */
+app.get('/favicon.ico', (_req, res) => {
+  res.type('image/x-icon').set('Cache-Control', 'public, max-age=86400')
+    .sendFile(path.join(__dirname, 'public', 'img', 'icon', 'favicon.ico'));
+});
+
 // Serve frontend
 app.use(express.static(path.join(__dirname, 'public')));
 
