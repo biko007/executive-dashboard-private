@@ -54,6 +54,37 @@ function famPersonKarte(p) {
     </div>`;
 }
 
+/* Vorgänge der Eltern (GMX-Postfach klaus.bickel@/waltraud.bickel@, Owner 08.12.2026): Sekretariat-Vorgänge
+   mit Mandant „familie“. Offene zuerst, erledigte eingeklappt; Klick öffnet den Vorgang im Sekretariat. */
+const FAM_STATUS = { offen: 'offen', wartet: 'wartet', freigegeben: 'freigegeben', ruhend: 'ruhend', erledigt: 'erledigt', abgelegt: 'abgelegt' };
+
+function famVorgangZeile(z) {
+  const link = `?tab=sekretariat&vorgang=${encodeURIComponent(z.kurz || z.kennung)}`;
+  const frist = z.frist || z.fristAbgelaufen;
+  return `<li style="margin:4px 0"><a href="${link}" onclick="event.preventDefault();history.pushState({tab:'sekretariat'},'',this.getAttribute('href'));showTab('sekretariat',{verlauf:false})">${esc(z.titel)}</a>
+    <span style="color:var(--muted)">· ${esc(FAM_STATUS[z.status] || z.status)}${frist ? ' · Frist ' + famDatum(frist) : ''}</span></li>`;
+}
+
+function famVorgaengeKarte(liste) {
+  if (liste === null) return '<div class="card" style="padding:16px"><b>Vorgänge der Eltern</b><div class="system-hinweis">Sekretariat nicht erreichbar.</div></div>';
+  const offen = liste.filter((z) => !['erledigt', 'abgelegt'].includes(z.status));
+  const zu = liste.filter((z) => ['erledigt', 'abgelegt'].includes(z.status));
+  return `
+    <div class="card" style="padding:16px">
+      <h3 style="font-size:15px;margin:0 0 4px">Vorgänge der Eltern <span style="color:var(--muted);font-weight:400">· Klaus Bickel †, Waltraud Bickel</span></h3>
+      <div class="wiki-meta">aus dem GMX-Postfach und dem Sekretariat · nie in Buchhaltung oder Owner-Summen</div>
+      ${offen.length ? `<ul style="margin:8px 0;padding-left:20px">${offen.map(famVorgangZeile).join('')}</ul>` : '<div class="system-hinweis">Keine offenen Vorgänge.</div>'}
+      ${zu.length ? `<details><summary>Erledigt (${zu.length})</summary><ul style="margin:6px 0;padding-left:20px">${zu.map(famVorgangZeile).join('')}</ul></details>` : ''}
+    </div>`;
+}
+
+async function famVorgaenge() {
+  try {
+    const d = await apiFetch('/api/sekretariat/vorgaenge?ansicht=alle&mandant=familie');
+    return d.vorgaenge || [];
+  } catch { return null; }
+}
+
 async function loadFamilie(monat) {
   const c = document.getElementById('content');
   let d;
@@ -67,7 +98,9 @@ async function loadFamilie(monat) {
     c.innerHTML = '<div class="empty">Der Bereich Familie ist noch nicht eingerichtet.</div>';
     return;
   }
+  const vorgaenge = await famVorgaenge();
   c.innerHTML = `
+    ${famVorgaengeKarte(vorgaenge)}
     <div class="card" style="padding:16px">
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <b>Familie – Volksbank</b> ${famMonatAuswahl(d.monat)}
