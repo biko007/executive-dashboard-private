@@ -188,3 +188,7 @@ details:not([open]) > summary > .ic { transform: rotate(-90deg); }
   .sek-karte { padding: 12px 14px 12px 18px; }
   .sek-dkarte { padding: 14px; }
 }
+
+/* Owner 08.12.2026: Statusknöpfe im Kopf der Detailseite, rechtsbündig unter dem Schrittkasten. */
+.sek-d-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.sek-d-status:empty { display: none; }

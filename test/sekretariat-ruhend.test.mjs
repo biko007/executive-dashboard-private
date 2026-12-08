@@ -41,3 +41,12 @@ test('KI-Kostenart sichtbar: Liste „Automatisch gebucht“ und NK-Vorschau', (
   assert.match(nk, /b\.herkunft === 'pruefen'/);
   assert.match(nk, /\(Kostenart KI\)/);
 });
+
+test('Detail: Statusknöpfe im Kopf (sek-d-status) vor dem Ende der Kopfkarte, nicht in der Notizzeile (Owner 08.12.2026)', () => {
+  const kopf = js.indexOf('<div class="sek-d-status">');
+  const ende = js.indexOf('</article>', kopf);
+  const notiz = js.indexOf('<div class="sek-notizzeile">');
+  assert.ok(kopf > 0 && kopf < ende && ende < notiz);
+  assert.ok(js.slice(kopf, ende).includes('data-art="erledigt"'));
+  assert.ok(!js.slice(notiz, notiz + 1200).includes('data-art="erledigt"'));
+});

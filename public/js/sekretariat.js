@@ -578,6 +578,12 @@ async function sekDetail(schluessel) {
       ${sekKontextZeile(v, false)}
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
       ${sekSchrittKasten(d, kurz)}
+      <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
+      <div class="sek-d-status">
+        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+        ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
+        ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+      </div>
     </article>
     ${sekBuchungKarte(v)}
     ${sekVermerkKarte(kurz, v)}
@@ -595,9 +601,6 @@ async function sekDetail(schluessel) {
         <span class="sek-rechts">
           <label class="sek-wv">Wiedervorlage <input type="date" id="sekDatum" min="${sekHeute()}"></label>
           <button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Setzen</button>
-          ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
-          ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
-          ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
