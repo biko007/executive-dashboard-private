@@ -1,4 +1,4 @@
-// Tab-Symbol und App-Icons (Owner-Auftrag 08.12.2026): link-Tags, Dateien, Maße, keine fremden Hosts.
+// Tab-Symbol und App-Icons mit Hans-Dampf-Porträt (Owner-Aufträge 08.12.2026): link-Tags, Dateien, Maße, keine fremden Hosts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,9 +15,9 @@ function pngMasse(buf) {
 }
 
 test('Kopf enthält Tab-Symbol, PNG-Symbol, apple-touch-icon und theme-color', () => {
-  assert.match(kopf, /<link rel="icon" href="\/dashboard\/img\/icon\/favicon\.ico\?v=1" sizes="any">/);
-  assert.match(kopf, /<link rel="icon" type="image\/png" sizes="32x32" href="\/dashboard\/img\/icon\/icon-32\.png\?v=1">/);
-  assert.match(kopf, /<link rel="apple-touch-icon" href="\/dashboard\/img\/icon\/apple-touch-icon\.png\?v=1">/);
+  assert.match(kopf, /<link rel="icon" href="\/dashboard\/img\/icon\/favicon\.ico\?v=2" sizes="any">/);
+  assert.match(kopf, /<link rel="icon" type="image\/png" sizes="32x32" href="\/dashboard\/img\/icon\/icon-32\.png\?v=2">/);
+  assert.match(kopf, /<link rel="apple-touch-icon" href="\/dashboard\/img\/icon\/apple-touch-icon\.png\?v=2">/);
   assert.match(kopf, /<meta name="theme-color" content="#1D2B45">/);
 });
 
@@ -50,10 +50,9 @@ test('favicon.ico bündelt 16/32/48 und ist höchstens 50 KB groß', () => {
   }
 });
 
-test('Monogramm-SVG ist eigenständig (keine externen Verweise)', () => {
-  const svg = fs.readFileSync(datei('icon.svg'), 'utf8');
-  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-  assert.doesNotMatch(svg, /href=|url\(|<text/);
+test('Kein Monogramm-SVG mehr (Porträt nur als PNG/ICO)', () => {
+  assert.equal(fs.existsSync(datei('icon.svg')), false);
+  assert.doesNotMatch(kopf, /icon\.svg/);
 });
 
 test('Server liefert /favicon.ico vor den statischen Dateien aus', () => {
