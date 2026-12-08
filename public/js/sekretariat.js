@@ -566,7 +566,8 @@ async function sekDetail(schluessel) {
   const offen = ['offen', 'wartet'].includes(v.status);
   c.innerHTML = `
     <div class="sek-zurueck"><button class="btn sek-btn-umriss" data-sek-aktion="zurueck">← Zur Liste</button>
-      <button class="btn sek-btn-leise" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button></div>
+      <button class="btn sek-btn-leise" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button>
+      <span id="sekKopfMeldung" class="wiki-meta" role="status"></span></div>
     <article class="sek-karte sek-detailkopf sek-${ton.ton}">
       <div class="sek-k-kopf">
         <span class="sek-badge sek-${ton.ton}"><span class="sek-punkt"></span>${esc(ton.text)}</span>
@@ -618,21 +619,40 @@ async function sekDetail(schluessel) {
 async function sekNaechster(knopf) {
   const kurz = knopf.dataset.vorgang;
   knopf.disabled = true;
-  const vorher = (SEK.daten?.vorgaenge || []).map((z) => z.kurz || z.kennung);
-  const q = new URLSearchParams({ ansicht: SEK.ansicht });
-  for (const [k, w] of Object.entries(SEK.filter)) if (w) q.set(k, w);
-  let liste;
-  try { SEK.daten = await apiFetch('/api/sekretariat/vorgaenge?' + q.toString()); liste = SEK.daten.vorgaenge.map((z) => z.kurz || z.kennung); }
+  let ziel;
+  try { ziel = await sekNaechsterZiel(kurz); }
   catch (e) { knopf.disabled = false; knopf.textContent = 'Nächster Vorgang → (Liste nicht abrufbar)'; return; }
-  let i = liste.indexOf(kurz);
-  let ziel = i >= 0 ? liste[i + 1] : null;
-  if (i < 0) {   // aktueller Vorgang ist nicht mehr in der Liste (z. B. erledigt): Nachfolger aus der alten Reihenfolge
-    const alt = vorher.indexOf(kurz);
-    ziel = alt >= 0 ? vorher.slice(alt + 1).find((k) => liste.includes(k)) : liste[0];
-  }
   if (!ziel) { knopf.textContent = 'Letzter Vorgang dieser Ansicht'; return; }   // bleibt gesperrt
   window.scrollTo(0, 0);
   await sekDetail(ziel);
+}
+
+/** Nachfolger von `kurz` in der frisch geholten Liste (Ansicht, Filter); null = letzter. Wirft, wenn die Liste fehlt. */
+async function sekNaechsterZiel(kurz) {
+  const vorher = (SEK.daten?.vorgaenge || []).map((z) => z.kurz || z.kennung);
+  const q = new URLSearchParams({ ansicht: SEK.ansicht });
+  for (const [k, w] of Object.entries(SEK.filter)) if (w) q.set(k, w);
+  SEK.daten = await apiFetch('/api/sekretariat/vorgaenge?' + q.toString());
+  const liste = SEK.daten.vorgaenge.map((z) => z.kurz || z.kennung);
+  const i = liste.indexOf(kurz);
+  if (i >= 0) return liste[i + 1] || null;
+  // aktueller Vorgang ist nicht mehr in der Liste (z. B. erledigt): Nachfolger aus der alten Reihenfolge
+  const alt = vorher.indexOf(kurz);
+  if (alt < 0) return liste[0] || null;
+  return vorher.slice(alt + 1).find((k) => liste.includes(k)) || null;
+}
+
+/* Owner 08.12.2026: Nach „Erledigt“, „Ruhen lassen“ und „Freigabe bestätigen“ in der Detailansicht
+   direkt zum nächsten Vorgang — nur bei diesen drei Aktionen, nicht bei Kommentar, Anweisung,
+   Wiedervorlage oder Ablehnen. Gibt es keinen nächsten, geht es zurück zur Liste; die Meldung
+   sagt in beiden Fällen, was mit dem eben bearbeiteten Vorgang geschehen ist. */
+async function sekWeiterNachAktion(kurz, meldung) {
+  let ziel = null;
+  try { ziel = await sekNaechsterZiel(kurz); } catch (e) { /* Liste nicht abrufbar: beim Vorgang bleiben */ await sekDetail(kurz); }
+  window.scrollTo(0, 0);
+  if (ziel) await sekDetail(ziel); else await sekListe();
+  const m = document.getElementById('sekKopfMeldung') || document.getElementById('sekListeMeldung');
+  if (m) m.textContent = ziel ? meldung + ' – weiter mit dem nächsten Vorgang.' : meldung + ' – das war der letzte Vorgang dieser Ansicht.';
 }
 
 // ── Original öffnen und Delegieren (Owner 03.12.2026) ───────────────────
@@ -1015,9 +1035,7 @@ async function sekFreigabeJetzt(knopf) {
   try {
     const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(v.kurz)}/schritte/${v.schritt}/freigeben`, v.body, { 'X-Approval-Token': v.token });
     SEK.vorschau = null;
-    await sekDetail(v.kurz);
-    const m = document.getElementById('sekMeldung');
-    if (m) m.textContent = `Freigegeben. Auftrag ${r.auftrag} ist bei cc; das Ergebnis erscheint hier als „Ergebnis prüfen“.`;
+    await sekWeiterNachAktion(v.kurz, `${v.kurz} freigegeben, Auftrag ${r.auftrag} ist bei cc`);
   } catch (e) {
     SEK.vorschau = null;
     if (ziel) ziel.innerHTML = '<div class="empty" style="color:var(--danger,#b42318)">' + esc(e.message) + '</div>';
@@ -1040,6 +1058,10 @@ async function sekEreignis(kurz, art) {
   if (art === 'wiedervorlage' && !datum) { if (m) m.textContent = 'Bitte ein Datum für die Wiedervorlage wählen.'; return; }
   try {
     await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
+    if (art === 'erledigt' || art === 'ruhend') {
+      await sekWeiterNachAktion(kurz, art === 'erledigt' ? `${kurz} ist erledigt` : `${kurz} ruht`);
+      return;
+    }
     await sekDetail(kurz);
     /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
        Freigabeschritt offen, gleich die Vorschau öffnen — erst „Freigabe bestätigen“ schickt den Auftrag. */
