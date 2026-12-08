@@ -335,7 +335,8 @@ function sekKarte(z) {
     </article>`;
 }
 
-/** Einzeiler der Gruppe „Zur Kenntnis“: Punkt, Titel, Betrag, Frist, Knopf. */
+/** Einzeiler der Gruppe „Zur Kenntnis“: Punkt, Titel, Betrag, Frist, Knöpfe. „Ruhen lassen“ war der Anlass
+    der Owner-Anfrage 08.12.2026 (Kenntnis-Vorgänge blieben oben stehen) — darf hier nicht fehlen. */
 function sekEinzeiler(z) {
   const frist = sekFristText(z, sekHeute());
   return `<div class="sek-zeile">
@@ -343,6 +344,7 @@ function sekEinzeiler(z) {
       <a href="#" class="sek-z-titel" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a>
       ${z.betrag ? `<span class="sek-betrag">${esc(sekEuro(z.betrag))}</span>` : ''}
       <span class="sek-z-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
+      ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}">Ruhen lassen</button>` : ''}
       ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}">Erledigt</button>` : ''}
     </div>`;
 }

@@ -49,3 +49,9 @@ test('Erklärung einmal je Seite, nicht je Karte; Ansichten mit 0 ausgeblendet (
   assert.match(js, /SEK_ANSICHTEN\.filter\(\(\[id\]\) => id === aktuell \|\| \(zaehler\[id\] \?\? 0\) > 0\)/);
   assert.doesNotMatch(js, /senden tun Sie/);
 });
+
+test('Einzeiler „Zur Kenntnis“ hat „Ruhen lassen“ (Owner 08.12.2026)', () => {
+  const f = js.slice(js.indexOf('function sekEinzeiler'), js.indexOf('function', js.indexOf('function sekEinzeiler') + 10));
+  assert.match(f, /data-sek-aktion="liste-ruhend"/);
+  assert.match(f, /data-sek-aktion="liste-erledigt"/);
+});
