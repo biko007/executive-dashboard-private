@@ -1,0 +1,30 @@
+// Übersicht Sekretariat (Owner 08.12.2026): Absender ausgeschrieben, Freigabe-Folge, Bezüge, kein Doppeltitel, Filterleiste.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const js = fs.readFileSync(new URL('../public/js/sekretariat.js', import.meta.url), 'utf8');
+const css = fs.readFileSync(new URL('../public/css/design.css', import.meta.url), 'utf8');
+const hilfen = js.slice(js.indexOf('function sekAbsenderText'), js.indexOf('function sekDatum'));
+const { sekAbsenderText, sekFreigabeFolge, sekFastGleich } = new Function(hilfen + '\nreturn { sekAbsenderText, sekFreigabeFolge, sekFastGleich };')();
+
+test('Absender ausgeschrieben', () => {
+  assert.equal(sekAbsenderText('A'), 'als Jürgen Bickel');
+  assert.equal(sekAbsenderText('B'), 'als Hans Dampf (Agent)');
+  assert.match(sekAbsenderText('B (Postfach fehlt)'), /Ihrem Postfach/);
+  assert.doesNotMatch(js, /' · Absender ' \+ esc/);
+});
+test('Freigabe sagt, was passiert; cc kurz in Klammern', () => {
+  assert.equal(sekFreigabeFolge('c', 'A'), 'Mailentwurf wird angelegt als Jürgen Bickel – senden tun Sie (cc)');
+  assert.equal(sekFreigabeFolge('a'), 'Beleg wird abgelegt und gebucht (cc)');
+  assert.doesNotMatch(js, /Auftrag an cc freigeben \(Mailentwurf\)/);
+});
+test('Kurzbezeichnung und fast gleicher Titel nur einmal', () => {
+  assert.equal(sekFastGleich('MG24-EWaermeG-Erfuellungsnachweis', 'MG24 EWärmeG-Erfüllungsnachweis'), true);
+  assert.equal(sekFastGleich('L19-Kabel-Vodafone', 'Rechnung Kd-Nr. 402 897 201'), false);
+});
+test('Übersicht zeigt Objekt und Bezüge; Filterleiste rund wie die Pillen', () => {
+  assert.match(js, /z\.bezuege \|\| \[\]/);
+  assert.match(js, /class="filterleiste"/);
+  assert.match(css, /\.filterleiste select, \.filterleiste input, \.filterleiste-feld \{[\s\S]*?border-radius: var\(--r-chip\)/);
+});

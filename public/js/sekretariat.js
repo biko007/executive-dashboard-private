@@ -40,6 +40,33 @@ const SEK_FEHLER = {
   AKTE_FEHLT: 'Die Vorgangsakte ist noch nicht in der Datenbank (Übernahme ausstehend).',
 };
 
+/* Owner 08.12.2026: Absender ausgeschrieben statt „A/B“. */
+function sekAbsenderText(a) {
+  if (!a) return '';
+  if (a === 'A') return 'als Jürgen Bickel';
+  if (String(a).startsWith('B')) return 'als Hans Dampf (Agent)' + (/Postfach fehlt/.test(a) ? ' – aus Ihrem Postfach' : '');
+  return String(a);
+}
+/* Was „Freigeben“ auslöst — je Vorschlag in einem Satz; cc in Klammern als immer gleiche Mechanik. */
+const SEK_FREIGABE_FOLGE = {
+  a: 'Beleg wird abgelegt und gebucht (cc)',
+  b: 'Fakten werden in bikosoc eingetragen (cc)',
+  c: 'Mailentwurf wird angelegt – senden tun Sie (cc)',
+  d: 'Frist bzw. Termin wird angelegt (cc)',
+  e: 'Entwurf für Reklamation/Widerspruch wird angelegt – senden tun Sie (cc)',
+  f: 'wird zur Kenntnis abgelegt (cc)',
+};
+function sekFreigabeFolge(vorschlag, absender) {
+  const t = SEK_FREIGABE_FOLGE[vorschlag] || 'Auftrag wird ausgeführt (cc)';
+  return ['c', 'e'].includes(vorschlag) && absender ? t.replace(' – senden', ' ' + sekAbsenderText(absender) + ' – senden') : t;
+}
+/* Kurzbezeichnung und Titel nicht zweimal fast gleich untereinander (Owner 08.12.2026). */
+function sekFastGleich(a, b) {
+  const n = (x) => String(x || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
+  const x = n(a), y = n(b);
+  return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
+}
+
 function sekDatum(iso) {
   if (!iso) return '–';
   const [j, m, t] = String(iso).slice(0, 10).split('-');
@@ -103,11 +130,11 @@ function sekFilterleiste(d) {
     return `<option value="${esc(wert)}"${wert === aktuell ? ' selected' : ''}>${esc(text)}</option>`;
   }).join('');
   return `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <div class="filterleiste" style="margin-top:10px">
       <select data-sek-filter="objekt" aria-label="Objekt">${opt(d.filterwerte.objekte, f.objekt, 'alle Objekte')}</select>
       <select data-sek-filter="mandant" aria-label="Mandant">${opt(d.filterwerte.mandanten, f.mandant, 'alle Mandanten')}</select>
       <select data-sek-filter="vorschlag" aria-label="Art">${opt(d.filterwerte.vorschlaege, f.vorschlag, 'alle Arten')}</select>
-      <label style="font-size:13px">Frist bis <input type="date" data-sek-filter="frist_bis" value="${esc(f.frist_bis || '')}"></label>
+      <label class="filterleiste-feld">Frist bis <input type="date" data-sek-filter="frist_bis" value="${esc(f.frist_bis || '')}"></label>
       <select data-sek-filter="wartetage" aria-label="Wartezeit">
         ${[['', 'jede Wartezeit'], ['7', '≥ 7 Tage'], ['14', '≥ 14 Tage'], ['30', '≥ 30 Tage']]
           .map(([w, t]) => `<option value="${w}"${String(f.wartetage || '') === w ? ' selected' : ''}>${t}</option>`).join('')}
@@ -117,7 +144,7 @@ function sekFilterleiste(d) {
            ...(d.filterwerte.personen || []).map((p) => [p.wert, `an ${p.text} (${p.anzahl})`])]
           .map(([w, t]) => `<option value="${esc(w)}"${(f.delegiert || '') === w ? ' selected' : ''}>${esc(t)}</option>`).join('')}
       </select>
-      <input type="search" data-sek-filter="q" placeholder="Suche" value="${esc(f.q || '')}" style="min-width:140px">
+      <input type="search" data-sek-filter="q" placeholder="Suche" aria-label="Suche" value="${esc(f.q || '')}">
     </div>`;
 }
 
@@ -131,14 +158,19 @@ function sekZeile(z) {
     <div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}" style="font-weight:600">${esc(z.kurz || z.kennung)}</a>
-        <span class="wiki-meta">${esc(z.vorschlag)}) ${esc(z.vorschlagText)}${z.absender ? ' · Absender ' + esc(z.absender) : ''}</span>
+        <span class="wiki-meta">${esc(z.vorschlagText)}${['c', 'e'].includes(z.vorschlag) && z.absender ? ' · ' + esc(sekAbsenderText(z.absender)) : ''}</span>
       </div>
-      <div style="margin:2px 0 6px">${esc(z.titel)}</div>
+      ${sekFastGleich(z.kurz, z.titel) ? '' : `<div style="margin:2px 0 4px">${esc(z.titel)}</div>`}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">
+        ${z.objekt ? `<span class="badge" title="Objekt">${esc(z.objekt)}</span>` : z.mandant ? `<span class="badge" title="Mandant">${esc(z.mandant)}</span>` : ''}
+        ${(z.bezuege || []).map((b) => `<span class="badge" title="${esc(SEK_BEZUG_ART[b.art] || b.art)}">${esc(SEK_BEZUG_ART[b.art] || b.art)}: ${esc(b.titel)}</span>`).join('')}
+      </div>
       <div class="wiki-meta" style="display:flex;gap:10px;flex-wrap:wrap">
         ${frist}${z.betrag ? `<span>${esc(sekEuro(z.betrag))}</span>` : ''}<span>seit ${z.wartetage} Tagen unverändert</span>${schritt}
         ${z.delegiert ? `<span class="badge" title="delegiert am ${esc(sekDatum(z.delegiert.seit))}${z.delegiert.benachrichtigt ? ', mit Benachrichtigung' : ', nur Vermerk'}">→ ${esc(z.delegiert.name)}</span>` : ''}
       </div>
-      <div style="margin-top:6px;font-size:13px;white-space:pre-wrap">${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
+      <div style="margin-top:6px;font-size:14px;white-space:pre-wrap"><b>Nächster Schritt:</b> ${esc(String(z.naechsterSchritt || '').slice(0, 280))}${String(z.naechsterSchritt || '').length > 280 ? '…' : ''}</div>
+      ${freigabe ? `<div class="wiki-meta" style="margin-top:4px">Bei „Freigeben“: ${esc(sekFreigabeFolge(z.vorschlag, z.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         ${freigabe}
         ${['offen', 'wartet', 'ruhend'].includes(z.status) ? `<button class="btn" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}" title="Aus der Übersicht nehmen; unter „Erledigt“ jederzeit wieder zu öffnen">Erledigt</button>` : ''}
@@ -256,16 +288,16 @@ function sekZeitleiste(z) {
     ${z.auftragNr ? `<div class="wiki-meta">Auftrag ${esc(z.auftragNr)}</div>` : ''}</li>`;
 }
 
-function sekSchrittKarte(kurz, s, anweisungen = []) {
+function sekSchrittKarte(kurz, s, anweisungen = [], v = {}) {
   const offen = s.status === 'offen' && s.art === 'freigabe';
   return `
     <div class="card" style="padding:12px 14px;border-left:3px solid ${offen ? 'var(--accent,#2563eb)' : 'var(--border,#ddd)'}">
-      <div><b>Schritt ${s.id}: ${s.art === 'freigabe' ? 'Auftrag an cc freigeben (Mailentwurf)' : esc(s.art)}</b>
+      <div><b>${s.art === 'freigabe' ? esc(String(v.naechsterSchritt || 'Auftrag').split(/\n/)[0].slice(0, 140)) + ' (cc)' : esc(s.art)}</b>
         <span class="badge">${esc(SEK_SCHRITT[s.status] || s.status)}</span></div>
       ${offen ? `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-primary" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben</button>
         <button class="btn" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button></div>
-        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Den Absender (bei Kündigung/Vertrag A) und den genauen Auftrag zeigt „Freigeben“.</div>` : ''}
+        ${anweisungen.length ? `<div class="system-hinweis" style="margin-top:8px">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“. Absender und genauen Auftrag zeigt „Freigeben“.</div>` : ''}
         <div id="sekVorschau-${s.id}"></div>` : ''}
     </div>`;
 }
@@ -292,9 +324,9 @@ async function sekDetail(schluessel) {
       <button class="btn" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button></div>
     <div class="card" style="padding:16px">
       <h3 style="font-size:16px;margin:0 0 4px">${esc(kurz)} <span class="badge">${esc(SEK_STATUS[v.status] || v.status)}</span></h3>
-      <div>${esc(v.titel)}</div>
-      <div class="wiki-meta" style="margin-top:4px">${esc(v.objekt || (v.mandant ? 'Mandant ' + v.mandant : 'ohne Objekt'))} · ${esc(v.vorschlag)}) ${esc(v.vorschlagText)}
-        ${v.absender ? ' · Absender ' + esc(v.absender) : ''} · Frist ${esc(sekDatum(v.frist || v.fristAbgelaufen))} · Kennung ${esc(v.kennung)}</div>
+      ${sekFastGleich(kurz, v.titel) ? '' : `<div>${esc(v.titel)}</div>`}
+      <div class="wiki-meta" style="margin-top:4px">${esc(v.objekt || (v.mandant ? 'Mandant ' + v.mandant : 'ohne Objekt'))} · ${esc(v.vorschlagText)}
+        ${['c', 'e'].includes(v.vorschlag) && v.absender ? ' · ' + esc(sekAbsenderText(v.absender)) : ''} · Frist ${esc(sekDatum(v.frist || v.fristAbgelaufen))} · Kennung ${esc(v.kennung)}</div>
       ${v.verweis ? `<div class="system-hinweis">Verweis: ${esc(v.verweis)}</div>` : ''}
       <div style="margin-top:10px"><b>Nächster Schritt</b><div style="white-space:pre-wrap;font-size:14px">${esc(v.naechsterSchritt)}</div></div>
       ${d.schreiben ? `<div class="system-hinweis" style="margin-top:10px">Es geht um: <b>${esc(d.schreiben.titel)}</b>
@@ -306,7 +338,7 @@ async function sekDetail(schluessel) {
     </div>
     ${sekBuchungKarte(v)}
     ${sekVermerkKarte(kurz, v)}
-    ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text))).join('')}
+    ${d.schritte.filter((s) => s.status !== 'erloschen').map((s) => sekSchrittKarte(kurz, s, (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text), v)).join('')}
     <div class="card" style="padding:14px 16px">
       <b>Ihre Notiz</b>
       <textarea id="sekText" rows="3" style="width:100%;margin-top:6px" placeholder="Kommentar (nur Notiz) oder Anweisung an cc (z. B. „Vertrag kündigen“) — eine Anweisung wird erst mit „Freigeben“ und „Freigabe bestätigen“ ausgeführt"></textarea>
@@ -671,7 +703,7 @@ async function sekFreigabeStart(kurz, schritt) {
   ziel.innerHTML = `
     <div style="margin-top:10px;padding:10px;border:1px solid var(--border,#ddd);border-radius:8px">
       <b>Sie geben genau das frei:</b>
-      <div style="font-size:14px;margin-top:4px">Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · Absender ${esc(p.absender || i.absender || 'B')}</div>
+      <div style="font-size:14px;margin-top:4px">Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · ${esc(sekAbsenderText(p.absender || i.absender || 'B'))}</div>
       ${(p.hinweise || []).length ? `<div style="margin:6px 0"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul style="margin:2px 0;padding-left:20px">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
       <div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
