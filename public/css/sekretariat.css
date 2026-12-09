@@ -26,6 +26,7 @@
 .sek-zeile2 { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
 .sek-suche { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: var(--r-chip); padding: 0 6px 0 12px; background: var(--surface); color: var(--muted); min-height: 44px; }
 .sek-suche:focus-within { border-color: var(--accent); }
+.sek-sortierung { min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-chip); background: var(--surface); color: var(--text); padding: 0 10px; font: 500 var(--fs-15)/1.4 var(--font); }
 .sek-suche input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; padding: 0 6px; min-height: 40px; font: 500 var(--fs-15)/1.4 var(--font); color: var(--text); -webkit-appearance: none; appearance: none; outline: none; }
 .sek-meta { margin-left: auto; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); min-width: 0; }
 .sek-meta span:empty { display: none; }

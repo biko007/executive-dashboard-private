@@ -14,6 +14,9 @@
  */
 
 const SEK = { ansicht: 'fuer-sie', filter: {}, csrf: '', daten: null, filterOffen: false, notizArt: 'kommentar' };
+/* Sortierung (Owner 09.12.2026: „die ältesten Vorgänge vorne“) bleibt über Neuladen erhalten; leer = Dringlichkeit. */
+const SEK_SORTIERUNG = [['', 'Dringlichkeit'], ['alt', 'älteste zuerst'], ['neu', 'neueste zuerst']];
+try { const s = localStorage.getItem('sek-sortierung'); if (s === 'alt' || s === 'neu') SEK.filter.sortierung = s; } catch { /* privat: ohne Speicher */ }
 /* Ruhende Vorgänge lassen sich direkt als erledigt markieren (Owner 07.12.2026); der Core nimmt „erledigt“ aus jedem Status an. */
 
 /* Statusfilter in der Reihenfolge der Segmentzeile (Sekretariat v1, 08.12.2026); Einträge mit 0 entfallen. */
@@ -283,7 +286,7 @@ function sekFilterChips(d) {
     if (k === 'delegiert') return w === 'alle' ? 'delegiert' : w === 'keine' ? 'nicht delegiert' : 'an ' + ((d.filterwerte.personen || []).find((p) => p.wert === w) || {}).text;
     return w;
   };
-  return Object.entries(f).filter(([k, w]) => w && k !== 'q').map(([k, w]) =>
+  return Object.entries(f).filter(([k, w]) => w && k !== 'q' && k !== 'sortierung').map(([k, w]) =>
     `<span class="sek-filterchip">${esc(SEK_FILTER_NAMEN[k] || k)}: ${esc(klartext(k, w))}
       <button type="button" data-sek-aktion="filter-weg" data-feld="${esc(k)}" aria-label="Filter ${esc(SEK_FILTER_NAMEN[k] || k)} entfernen">${sekIcon('x')}</button></span>`).join('');
 }
@@ -376,7 +379,8 @@ async function sekListe() {
   /* Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar (Claude-Design 08.12.2026). */
   const segmente = sekSegmente(d.zaehler, SEK.ansicht).map((s) =>
     `<button type="button" class="${s.id === SEK.ansicht ? 'an' : ''}" aria-pressed="${s.id === SEK.ansicht}" data-sek-aktion="ansicht" data-ansicht="${s.id}">${s.text}<b>${s.anzahl}</b></button>`).join('');
-  const anzahlFilter = Object.entries(SEK.filter).filter(([k, w]) => w && k !== 'q').length;
+  const anzahlFilter = Object.entries(SEK.filter).filter(([k, w]) => w && k !== 'q' && k !== 'sortierung').length;
+  const sortierung = SEK.filter.sortierung || '';
   const inhalt = !d.vorgaenge.length ? '<div class="empty">Keine Vorgänge in dieser Ansicht.</div>'
     : SEK.ansicht === 'fuer-sie' ? sekGruppenHtml(d.vorgaenge)
     : `<div class="sek-stapel sek-flach">${d.vorgaenge.map(sekKarte).join('')}</div>`;
@@ -387,9 +391,11 @@ async function sekListe() {
       <div class="sek-zeile2">
         <label class="sek-suche">${sekIcon('search')}<input type="search" data-sek-filter="q" placeholder="Suche in Vorgängen, Absendern, Beträgen …" aria-label="Suche" value="${esc(SEK.filter.q || '')}"></label>
         <button type="button" class="btn sek-btn-umriss" data-sek-aktion="filter" aria-expanded="${SEK.filterOffen}" aria-controls="sekFilterFeld">Filter${anzahlFilter ? ' (' + anzahlFilter + ')' : ''} ${sekIcon('chevron-down')}</button>
+        <select class="sek-sortierung" data-sek-filter="sortierung" aria-label="Sortierung">${SEK_SORTIERUNG
+          .map(([w, t]) => `<option value="${w}"${sortierung === w ? ' selected' : ''}>Sortierung: ${t}</option>`).join('')}</select>
         ${sekFilterChips(d)}
         <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen durchsuchen und mit den Bankumsätzen abgleichen (sonst stündlich um :07). Bankkonten vorher im Bereich Banking aktualisieren.">${sekIcon('refresh-cw')} Aktualisieren</button>
-        <div class="sek-meta"><span id="sekAktualisierenStand" role="status"></span><span>Sortiert nach Dringlichkeit</span><span>Freigaben gelten einmal, für den gezeigten Stand</span></div>
+        <div class="sek-meta"><span id="sekAktualisierenStand" role="status"></span><span>Sortiert nach ${esc((SEK_SORTIERUNG.find(([w]) => w === sortierung) || SEK_SORTIERUNG[0])[1])}</span><span>Freigaben gelten einmal, für den gezeigten Stand</span></div>
       </div>
       ${sekFilterleiste(d)}
     </div>
@@ -1155,6 +1161,7 @@ document.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-sek-filter]');
   if (!el || currentTab !== 'sekretariat') return;
   SEK.filter[el.dataset.sekFilter] = el.value;
+  if (el.dataset.sekFilter === 'sortierung') { try { localStorage.setItem('sek-sortierung', el.value); } catch { /* ohne Speicher */ } }
   sekListe();
 });
 document.addEventListener('input', (ev) => {
