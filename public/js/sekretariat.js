@@ -26,7 +26,7 @@ const SEK_ANSICHTEN = [
 ];
 /* Unterreiter (Sekretariat v1): Vorgänge | Akten | Automatisch gebucht. Deeplink &ansicht=akten / &ansicht=automatik;
    die älteren Adressen &akten= und &akte=… gelten weiter. */
-const SEK_BEREICHE = [['vorgaenge', 'Vorgänge'], ['akten', 'Akten'], ['automatik', 'Automatisch gebucht']];
+const SEK_BEREICHE = [['vorgaenge', 'Vorgänge'], ['zahlungen', 'Zahlungen'], ['akten', 'Akten'], ['automatik', 'Automatisch gebucht']];
 /* Gruppen der Liste „Für Sie“ in fester Reihenfolge; leere entfallen. */
 const SEK_GRUPPEN = [
   ['freigabe', 'Freigabe nötig', 'gold'],
@@ -187,6 +187,7 @@ function sekBereichAusAdresse(p) {
   if (p.get('akte')) return { bereich: 'akte', akte: p.get('akte') };
   if (p.get('akten') !== null || p.get('ansicht') === 'akten') return { bereich: 'akten' };
   if (p.get('ansicht') === 'automatik') return { bereich: 'automatik' };
+  if (p.get('ansicht') === 'zahlungen') return { bereich: 'zahlungen' };
   return { bereich: 'vorgaenge' };
 }
 /** Herkunft eines Verlaufseintrags für die Punktfarbe: cc, Sie, System oder Mail. */
@@ -230,7 +231,7 @@ function sekAdresse(vorgang, akte, bereich) {
   if (vorgang) url.searchParams.set('vorgang', vorgang); else url.searchParams.delete('vorgang');
   if (akte) url.searchParams.set('akte', akte); else url.searchParams.delete('akte');
   url.searchParams.delete('akten');   // ältere Form, wird beim Öffnen noch verstanden
-  if (bereich === 'akten' || bereich === 'automatik') url.searchParams.set('ansicht', bereich); else url.searchParams.delete('ansicht');
+  if (bereich === 'akten' || bereich === 'automatik' || bereich === 'zahlungen') url.searchParams.set('ansicht', bereich); else url.searchParams.delete('ansicht');
   history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
 }
 
@@ -240,6 +241,7 @@ async function loadSekretariat() {
   if (z.bereich === 'akte') return sekAkte(z.akte);
   if (z.bereich === 'akten') return sekAkten();
   if (z.bereich === 'automatik') return sekAutoBuchungen();
+  if (z.bereich === 'zahlungen') return sekZahlungen();
   return sekListe();
 }
 
@@ -838,6 +840,43 @@ async function sekBuchungRueckgaengig(knopf) {
   }
 }
 
+/* Zahlungslauf (Owner 09.12.2026): was Sie überweisen müssen, was abgebucht wird, was zurückkommt, was unklar ist.
+   Nur Anzeige — es wird nichts überwiesen. Bezahltes verschwindet, sobald der Bankumsatz zugeordnet ist. */
+function sekZahlungTabelle(zeilen, mitKonto) {
+  const euro = (n) => n == null ? '–' : n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  return `<table class="sek-zahl-tab" style="width:100%;margin-top:8px"><tr><th>Fällig</th><th>Vorgang</th><th>Empfänger · Zweck</th>${mitKonto ? '<th>Konto</th>' : ''}<th style="text-align:right">Betrag</th></tr>
+    ${zeilen.map((z) => `<tr${z.ueberfaellig ? ' class="sek-spaet"' : ''}>
+      <td>${z.faellig ? esc(sekDatum(z.faellig)) + (z.ueberfaellig ? ' ⚠️' : '') : '–'}</td>
+      <td><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.vorgang)}">${esc(z.kurz || z.titel)}</a></td>
+      <td>${esc(z.empfaenger || '')}${z.zweck ? ' · ' + esc(z.zweck) : ''}${z.frage ? `<div class="wiki-meta">${esc(z.frage)}</div>` : ''}</td>
+      ${mitKonto ? `<td>${z.konto ? '…' + esc(z.konto) : '–'}</td>` : ''}
+      <td style="text-align:right">${euro(z.betrag)}</td></tr>`).join('')}</table>`;
+}
+async function sekZahlungen() {
+  const c = document.getElementById('content');
+  let d;
+  sekAdresse(null, null, 'zahlungen');
+  try { d = await apiFetch('/api/sekretariat/zahlungen'); }
+  catch (e) { c.innerHTML = sekUnternav('zahlungen') + '<div class="empty">Liste nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
+  const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const summe = (l) => l.reduce((a, z) => a + (z.betrag || 0), 0);
+  const block = (titel, liste, hinweis, mitKonto) => `<section class="sek-dkarte"><h3>${titel} <span class="sek-zahl">${liste.length}</span>${liste.length ? ` <span class="wiki-meta">${euro(summe(liste))}</span>` : ''}</h3>
+      <div class="wiki-meta">${hinweis}</div>${liste.length ? sekZahlungTabelle(liste, mitKonto) : '<div class="empty">Nichts offen.</div>'}</section>`;
+  const konten = d.konten.length ? `<section class="sek-dkarte"><h3>Konten</h3><table style="width:100%;margin-top:8px"><tr><th>Konto</th><th style="text-align:right">zu zahlen</th><th style="text-align:right">Kontostand</th><th></th></tr>
+      ${d.konten.map((k) => `<tr><td>${esc(k.name || k.konto)}</td><td style="text-align:right">${euro(k.summe)}</td>
+        <td style="text-align:right">${k.saldo == null ? '–' : euro(k.saldo)}${k.stand ? ` <span class="wiki-meta">Stand ${esc(sekDatum(k.stand))}</span>` : ''}</td>
+        <td>${k.reicht === false ? '⚠️ reicht nicht' : ''}</td></tr>`).join('')}</table></section>` : '';
+  c.innerHTML = `
+    ${sekUnternav('zahlungen')}
+    <div class="sek-dkarte"><b>Diese Woche:</b> ${d.woche.anzahl} Überweisung${d.woche.anzahl === 1 ? '' : 'en'} · ${euro(d.woche.summe)}${d.woche.ueberfaellig ? ` · <span class="sek-spaet">${d.woche.ueberfaellig} überfällig</span>` : ''}
+      <div class="wiki-meta">Nur Anzeige – überwiesen wird nichts. Bezahltes verschwindet, sobald der Bankumsatz zugeordnet ist (stündlich, Konten vorher im Banking abrufen).</div></div>
+    ${block('Selbst überweisen', d.ueberweisen, 'Nach Fälligkeit, überfällige oben.', true)}
+    ${block('Unklar', d.unklar, 'Betrag, Konto oder Art nicht eindeutig – im Vorgang klären (Anweisung oder Erledigt).', false)}
+    ${block('Wird abgebucht', d.abbuchung, 'Lastschrift, Karte, PayPal – nur zur Kontrolle.', true)}
+    ${block('Geld kommt zurück', d.eingang, 'Erstattungen und Gutschriften, die noch ausstehen.', false)}
+    ${konten}`;
+}
+
 async function sekAutoBuchungen() {
   const c = document.getElementById('content');
   let d;
@@ -1115,7 +1154,8 @@ document.addEventListener('click', (ev) => {
   if (a === 'ansicht') { SEK.ansicht = el.dataset.ansicht; sekListe(); }
   else if (a === 'bereich') {
     window.scrollTo(0, 0);
-    if (el.dataset.bereich === 'akten') sekAkten(); else if (el.dataset.bereich === 'automatik') sekAutoBuchungen(); else sekListe();
+    if (el.dataset.bereich === 'akten') sekAkten(); else if (el.dataset.bereich === 'automatik') sekAutoBuchungen();
+    else if (el.dataset.bereich === 'zahlungen') sekZahlungen(); else sekListe();
   }
   else if (a === 'filter') { SEK.filterOffen = !SEK.filterOffen; const f = document.getElementById('sekFilterFeld'); if (f) f.hidden = !SEK.filterOffen; el.setAttribute('aria-expanded', String(SEK.filterOffen)); }
   else if (a === 'filter-weg') { delete SEK.filter[el.dataset.feld]; sekListe(); }
