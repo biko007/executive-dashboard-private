@@ -388,7 +388,7 @@ async function sekListe() {
         <label class="sek-suche">${sekIcon('search')}<input type="search" data-sek-filter="q" placeholder="Suche in Vorgängen, Absendern, Beträgen …" aria-label="Suche" value="${esc(SEK.filter.q || '')}"></label>
         <button type="button" class="btn sek-btn-umriss" data-sek-aktion="filter" aria-expanded="${SEK.filterOffen}" aria-controls="sekFilterFeld">Filter${anzahlFilter ? ' (' + anzahlFilter + ')' : ''} ${sekIcon('chevron-down')}</button>
         ${sekFilterChips(d)}
-        <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen jetzt durchsuchen (sonst stündlich um :07)">${sekIcon('refresh-cw')} Aktualisieren</button>
+        <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen durchsuchen und mit den Bankumsätzen abgleichen (sonst stündlich um :07). Bankkonten vorher im Bereich Banking aktualisieren.">${sekIcon('refresh-cw')} Aktualisieren</button>
         <div class="sek-meta"><span id="sekAktualisierenStand" role="status"></span><span>Sortiert nach Dringlichkeit</span><span>Freigaben gelten einmal, für den gezeigten Stand</span></div>
       </div>
       ${sekFilterleiste(d)}
@@ -440,8 +440,9 @@ async function sekListeErledigt(knopf, art = 'erledigt') {
 }
 
 /* Owner 03.12.2026: „Aktualisieren“ startet den Stundenlauf sofort (alle Postfächer und
-   Ablagen, nur lesend) und lädt die Liste neu, sobald er fertig ist. Banken nicht: dafür
-   „Konten abrufen →“ (Banking, Abgleich je Bank mit pushTAN). */
+   Ablagen, nur lesend) und lädt die Liste neu, sobald er fertig ist. Banken holt er nicht ab (dafür
+   „Konten abrufen →“, Banking, pushTAN); die schon geholten Umsätze gleicht er seit 09.12.2026 mit den
+   Vorgängen ab (zahlungsabgleich.ts). */
 function sekLaufStandText(s) {
   /* Owner 08.12.2026: „Letzter Suchlauf“ (wann zuletzt gesucht wurde) ist etwas anderes als „Neues zuletzt“ im Kopf
      (wann zuletzt wirklich etwas Neues ankam) — beide bleiben, klar beschriftet. */
