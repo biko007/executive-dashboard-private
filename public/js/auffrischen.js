@@ -22,6 +22,15 @@ function auffrischenFaellig(z) {
   return neueInfo || z.jetzt - z.geladenMs >= AUFFRISCHEN_STAND_MS;
 }
 
+/** Neuer Programmstand (Owner 09.12.2026, Befund: Freigabe-Vorschau zeigte in einem seit dem Vortag offenen
+    Tab noch „Mailentwurf“): Hat der Server eine neuere Oberfläche, lädt die ganze Seite neu — mit denselben
+    Schutzregeln wie das Auffrischen (Ruhe, kein Dialog, keine Eingabe). Reine Entscheidung (getestet). */
+function seiteNeuLadenFaellig(z, ersterStand, aktuellerStand) {
+  if (!ersterStand || !aktuellerStand || ersterStand === aktuellerStand) return false;
+  if (!z.sichtbar || z.dialogOffen || z.eingabeFokus) return false;
+  return z.jetzt - z.letzteAktivitaetMs >= AUFFRISCHEN_RUHE_MS;
+}
+
 /** Kopftext (getestet): heute „Neues zuletzt 17:17“, sonst „Neues zuletzt 06.12. 17:17“; Zeiten in Europe/Berlin.
     Beschriftung „Neues zuletzt“ statt „Stand“ (Owner 08.12.2026, Sekretariat v1) — Quelle unverändert. */
 function standText(iso, jetzt) {
@@ -45,6 +54,8 @@ function bereichGeladen() {
 (function auffrischenStarten() {
   if (typeof document === 'undefined') return;
   let neuesteInfoMs = null;
+  let ersterStand = null;      // Oberflächenstand beim Laden der Seite
+  let aktuellerStand = null;   // jüngster vom Server gemeldeter Stand
   let letzteAktivitaetMs = Date.now();
   let verdecktSeit = null;
 
@@ -56,6 +67,7 @@ function bereichGeladen() {
     if (!el || typeof apiFetch !== 'function' || typeof TOKEN === 'undefined' || !TOKEN) return;
     try {
       const d = await apiFetch('/api/stand');
+      if (d && d.oberflaeche) { aktuellerStand = d.oberflaeche; if (!ersterStand) ersterStand = d.oberflaeche; }
       if (!d || !d.stand) return;
       neuesteInfoMs = Date.parse(d.stand);
       el.textContent = standText(d.stand, Date.now());
@@ -77,6 +89,7 @@ function bereichGeladen() {
   async function pruefen() {
     if (document.visibilityState !== 'visible') return;
     await standHolen();
+    if (seiteNeuLadenFaellig(zustand(), ersterStand, aktuellerStand)) { location.reload(); return; }
     if (typeof showTab !== 'function' || typeof currentTab === 'undefined') return;
     if (auffrischenFaellig(zustand())) showTab(currentTab, { verlauf: false });
   }

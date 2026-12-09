@@ -7,7 +7,7 @@ const js = fs.readFileSync(new URL('../public/js/auffrischen.js', import.meta.ur
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const server = fs.readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
 // Ohne document startet nichts; nur die reinen Funktionen werden geladen.
-const { auffrischenFaellig, standText } = new Function(js + '\nreturn { auffrischenFaellig, standText };')();
+const { auffrischenFaellig, standText, seiteNeuLadenFaellig } = new Function(js + '\nreturn { auffrischenFaellig, standText, seiteNeuLadenFaellig };')();
 const MIN = 60_000;
 const basis = { jetzt: 100 * MIN, geladenMs: 95 * MIN, neuesteInfoMs: 80 * MIN, letzteAktivitaetMs: 90 * MIN, sichtbar: true, dialogOffen: false, eingabeFokus: false };
 
@@ -52,4 +52,14 @@ test('Auswahlmenüs: einheitliche Schrift, Größe und Pfeil (Owner 07.12.2026)'
   assert.match(css, /\nselect \{[\s\S]*?font: 500 var\(--fs-15\)\/1\.4 var\(--font\)/);
   assert.match(css, /select\.select, select\.form-select, select\.form-input, select\.filter-select, \.modal select \{[\s\S]*?font: 500 var\(--fs-15\)/);
   assert.doesNotMatch(html, /\.doc-toolbar select \{[^}]*font-size: 13px/);
+});
+
+test('neuer Programmstand: ganze Seite neu laden, nur in Ruhe (Owner 09.12.2026)', () => {
+  assert.equal(seiteNeuLadenFaellig(basis, 'A', 'A'), false);                                  // gleicher Stand
+  assert.equal(seiteNeuLadenFaellig(basis, 'A', 'B'), true);                                   // neu, 10 min ruhig
+  assert.equal(seiteNeuLadenFaellig({ ...basis, letzteAktivitaetMs: 98 * MIN }, 'A', 'B'), false);
+  assert.equal(seiteNeuLadenFaellig({ ...basis, dialogOffen: true }, 'A', 'B'), false);
+  assert.equal(seiteNeuLadenFaellig({ ...basis, eingabeFokus: true }, 'A', 'B'), false);
+  assert.equal(seiteNeuLadenFaellig(basis, null, 'B'), false);
+  assert.match(server, /oberflaeche: OBERFLAECHE_STAND/);
 });

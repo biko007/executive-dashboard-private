@@ -57,3 +57,15 @@ test('Wiedervorlage und Wieder öffnen bleiben beim Vorgang', async () => {
   await ctx.sekEreignis('A', 'aufwecken');
   assert.deepEqual(aufrufe.at(-1), ['detail', 'A']);
 });
+
+// Owner 09.12.2026 (Starlink abc-raum): Karte zeigt die Kurzfassung, nicht den ausführlichen Schritt.
+test('Karte mit Kurzfassung: eine Zeile, keine Nummern aus dem nächsten Schritt', () => {
+  const { ctx } = sandbox();
+  ctx.z = { kurz: 'ABC-Starlink', kennung: 'v-1', titel: 'abc-raum Starlink', vorschlag: 'a', status: 'offen',
+    naechsterSchritt: 'Beleg INV-DF-DEU-5511205 ablegen; Buchungsvorschlag: abc-raum, 50,00 € brutto (42,02 € netto), Konto ACC-3761941',
+    kurzfassung: 'Beleg buchen: abc-raum, Internet (Starlink), 50,00 € brutto', schritt: { id: 7, art: 'freigabe', status: 'offen' }, bezuege: [] };
+  const html = vm.runInContext('sekKarte(z)', ctx);
+  assert.match(html, /Beleg buchen: abc-raum, Internet \(Starlink\), 50,00 € brutto/);
+  assert.doesNotMatch(html, /ACC-3761941|INV-DF|42,02/);
+  assert.match(html, /Freigeben/);
+});

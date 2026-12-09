@@ -192,3 +192,8 @@ details:not([open]) > summary > .ic { transform: rotate(-90deg); }
 /* Owner 08.12.2026: Statusknöpfe im Kopf der Detailseite, rechtsbündig unter dem Schrittkasten. */
 .sek-d-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
 .sek-d-status:empty { display: none; }
+
+/* Kurzfassung (Owner 09.12.2026): eine Zeile mit dem Entscheidenden; Einzelheiten eingeklappt. */
+.sek-kurzfassung { margin-top: 6px; font-size: var(--fs-14, 14px); color: var(--text); overflow-wrap: anywhere; }
+.sek-einzelheiten { margin-top: 6px; font-size: var(--fs-13); color: var(--text-soft); }
+.sek-einzelheiten summary { cursor: pointer; }

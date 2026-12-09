@@ -3144,6 +3144,16 @@ app.get('/api/wiki/pages', requireSession, proxyToCore);
 // Morgen- und Abendbriefing (26.10.2026): nur lesend, Daten aus dem Core.
 /* Stand im Seitenkopf (Owner 07.12.2026): wann kam zuletzt wirklich etwas Neues an — neuer Bankumsatz
    (Import), neue Mail/neues Dokument (vom Sekretariat erfasst), neue Chatnachricht. Nur lesend. */
+/* Oberflächenstand: jüngste Änderung an index.html und public/js beim Start (Neustart nach jeder
+   Auslieferung). Der Browser lädt bei neuem Stand selbst neu (auffrischen.js, Owner 09.12.2026). */
+const OBERFLAECHE_STAND = (() => {
+  try {
+    const pub = path.join(__dirname, 'public');
+    const dateien = [path.join(pub, 'index.html'), ...['js', 'css'].flatMap((d) => fs.readdirSync(path.join(pub, d)).map((f) => path.join(pub, d, f)))];
+    return new Date(Math.max(...dateien.map((f) => fs.statSync(f).mtimeMs))).toISOString();
+  } catch { return null; }
+})();
+
 app.get('/api/stand', requireSession, async (_req, res) => {
   if (!dbPool) return res.status(503).json({ error: 'Datenbank nicht verbunden' });
   try {
@@ -3157,7 +3167,7 @@ app.get('/api/stand', requireSession, async (_req, res) => {
       { name: 'Bank', zeit: r.bank }, { name: 'Mail/Dokument', zeit: r.post }, { name: 'Chat', zeit: r.chat },
     ].map((q) => ({ name: q.name, zeit: q.zeit ? new Date(q.zeit).toISOString() : null }));
     const zeiten = quellen.map((q) => q.zeit).filter(Boolean).sort();
-    res.json({ stand: zeiten.length ? zeiten[zeiten.length - 1] : null, quellen });
+    res.json({ stand: zeiten.length ? zeiten[zeiten.length - 1] : null, quellen, oberflaeche: OBERFLAECHE_STAND });
   } catch (e) {
     console.error(`[dashboard] /api/stand: ${e.message}`);
     res.status(500).json({ error: 'Stand nicht lesbar' });

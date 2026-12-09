@@ -311,7 +311,7 @@ function sekAktionen(z) {
   const freigabe = z.schritt && z.schritt.status === 'offen' && z.schritt.art === 'freigabe';
   return `<div class="sek-k-aktionen">
       ${freigabe ? `<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${kurz}" data-schritt="${z.schritt.id}">Freigeben</button>
-        <span class="sek-folge">${esc(sekFreigabeFolge(z.vorschlag, z.absender))}</span>` : ''}
+        ${z.kurzfassung && ['a', 'b', 'd'].includes(z.vorschlag) ? '' : `<span class="sek-folge">${esc(sekFreigabeFolge(z.vorschlag, z.absender))}</span>`}` : ''}
       <span class="sek-rechts">
         ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
         ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
@@ -322,7 +322,8 @@ function sekAktionen(z) {
 /** Karte eines Vorgangs (Liste „Für Sie“ und alle flachen Ansichten). */
 function sekKarte(z) {
   const ton = sekTon(z);
-  const { schritt, buchung } = sekBuchungTeilen(z);
+  /* Owner 09.12.2026: Kurzfassung statt des ausführlichen Schritts (der bleibt in der Detailansicht unter „Einzelheiten“). */
+  const { schritt, buchung } = z.kurzfassung ? { schritt: '', buchung: '' } : sekBuchungTeilen(z);
   return `
     <article class="sek-karte sek-${ton.ton}">
       ${sekKartenKopf(z)}
@@ -331,6 +332,7 @@ function sekKarte(z) {
       ${schritt ? `<div class="sek-schritt"><div class="sek-clamp"><b>Nächster Schritt (cc):</b> ${esc(schritt)}</div>
         <button type="button" class="sek-mehr" data-sek-aktion="mehr" hidden>mehr</button></div>` : ''}
       ${buchung ? `<div class="sek-buchung"><b>Buchungsvorschlag:</b> ${esc(buchung)}</div>` : ''}
+      ${z.kurzfassung ? `<div class="sek-schritt sek-kurzfassung">${esc(z.kurzfassung)}</div>` : ''}
       ${sekAktionen(z)}
     </article>`;
 }
@@ -532,7 +534,10 @@ function sekSchrittKasten(d, kurz) {
   return `<div class="sek-schrittkasten">
       ${ergebnis ? `<div><b>Ergebnis (cc) · ${esc(fmtDT(ergebnis.zeit))}</b> – ${esc(ergebnis.text || '')}</div>
         <div class="sek-sk-zweit"><b>Nächster Schritt (cc):</b></div>` : '<div><b>Nächster Schritt (cc)</b></div>'}
-      ${sekSchrittHtml(v.naechsterSchritt)}
+      ${v.kurzfassung
+        ? `<div class="sek-kurzfassung">${esc(v.kurzfassung)}</div>
+           <details class="sek-einzelheiten"><summary>Einzelheiten für cc</summary>${sekSchrittHtml(v.naechsterSchritt)}</details>`
+        : sekSchrittHtml(v.naechsterSchritt)}
       ${offen.length ? `<div class="sek-folge">Bei „Freigeben“: ${esc(sekFreigabeFolge(v.vorschlag, v.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
       ${offen.length && anweisungen.length ? `<div class="sek-folge">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“.</div>` : ''}
       ${knoepfe.length ? `<div class="sek-k-aktionen">${knoepfe.join('')}</div>` : ''}
@@ -1013,15 +1018,19 @@ async function sekFreigabeStart(kurz, schritt) {
   SEK.vorschau = { kurz, schritt, token: p.token, body: p.body };
   const i = p.inhalt || {};
   /* Owner 09.12.2026: Freigabe auch für Belege/Fakten/Fristen (Art a/b/d) — dort führt cc den Schritt aus, kein Entwurf. */
-  const entwurf = /NUR Entwurf/.test(p.auftrag || '');
+  const entwurf = typeof p.entwurf === 'boolean' ? p.entwurf : /NUR Entwurf/.test(p.auftrag || '');
+  const was = entwurf ? `Mailentwurf ${sekAbsenderText(p.absender || i.absender || 'B')} – senden Sie selbst` : sekFreigabeFolge(i.vorschlag).replace(/ \(cc\)$/, ' durch cc');
   ziel.innerHTML = `
     <div style="margin-top:10px;padding:10px;border:1px solid var(--border,#ddd);border-radius:8px">
       <b>Sie geben genau das frei:</b>
-      <div style="font-size:14px;margin-top:4px">${entwurf ? `Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · ${esc(sekAbsenderText(p.absender || i.absender || 'B'))}` : `${esc(sekFreigabeFolge(i.vorschlag))} – <b>${esc(i.kurz || i.vorgang)}</b>`}</div>
+      <div style="font-size:14px;margin-top:4px">${esc(was)}</div>
+      ${p.kurzfassung ? `<div style="font-size:14px;margin:6px 0"><b>${esc(p.kurzfassung)}</b></div>` : ''}
       ${(p.hinweise || []).length ? `<div style="margin:6px 0"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul style="margin:2px 0;padding-left:20px">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
-      <div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>
+      ${p.kurzfassung
+        ? `<details><summary>Einzelheiten laut Akte</summary><div style="white-space:pre-wrap;font-size:13px">${esc(i.naechsterSchritt)}</div></details>`
+        : `<div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>`}
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
-      <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Es wird nur ein Entwurf angelegt, nichts gesendet.' : 'cc führt genau diesen Schritt aus – keine Mail, keine Zahlung. Mit sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
+      <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt">Freigabe bestätigen</button>
         <button class="btn" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
