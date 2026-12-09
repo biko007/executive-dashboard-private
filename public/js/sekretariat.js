@@ -1012,14 +1012,16 @@ async function sekFreigabeStart(kurz, schritt) {
   catch (e) { ziel.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
   SEK.vorschau = { kurz, schritt, token: p.token, body: p.body };
   const i = p.inhalt || {};
+  /* Owner 09.12.2026: Freigabe auch für Belege/Fakten/Fristen (Art a/b/d) — dort führt cc den Schritt aus, kein Entwurf. */
+  const entwurf = /NUR Entwurf/.test(p.auftrag || '');
   ziel.innerHTML = `
     <div style="margin-top:10px;padding:10px;border:1px solid var(--border,#ddd);border-radius:8px">
       <b>Sie geben genau das frei:</b>
-      <div style="font-size:14px;margin-top:4px">Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · ${esc(sekAbsenderText(p.absender || i.absender || 'B'))}</div>
+      <div style="font-size:14px;margin-top:4px">${entwurf ? `Mailentwurf zu <b>${esc(i.kurz || i.vorgang)}</b> · ${esc(sekAbsenderText(p.absender || i.absender || 'B'))}` : `${esc(sekFreigabeFolge(i.vorschlag))} – <b>${esc(i.kurz || i.vorgang)}</b>`}</div>
       ${(p.hinweise || []).length ? `<div style="margin:6px 0"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul style="margin:2px 0;padding-left:20px">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
       <div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
-      <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. Es wird nur ein Entwurf angelegt, nichts gesendet.</div>
+      <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Es wird nur ein Entwurf angelegt, nichts gesendet.' : 'cc führt genau diesen Schritt aus – keine Mail, keine Zahlung. Mit sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt">Freigabe bestätigen</button>
         <button class="btn" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
