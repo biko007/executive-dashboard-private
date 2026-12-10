@@ -57,3 +57,11 @@ test('Einzeiler „Zur Kenntnis“ hat „Ruhen lassen“ (Owner 08.12.2026)', (
   assert.match(f, /data-sek-aktion="liste-ruhend"/);
   assert.match(f, /data-sek-aktion="liste-erledigt"/);
 });
+
+test('Zahlungen: Bewegungen ohne Vorgang mit Zuordnen und „Ohne Vorgang“ (Punkt 2, Owner 10.12.2026)', () => {
+  assert.match(js, /apiFetch\('\/api\/sekretariat\/bewegungen'\)/);
+  assert.match(js, /data-sek-aktion="bew-vorgang"/);
+  assert.match(js, /data-sek-aktion="bew-ohne"/);
+  assert.match(js, /a === 'bew-ohne'\) sekBewegungZuordnen\(el, 'ohne'\)/);
+  assert.match(js, /\/api\/sekretariat\/bewegungen\/\$\{id\}\/zuordnen/);
+});

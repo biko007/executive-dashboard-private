@@ -872,6 +872,9 @@ async function sekZahlungen() {
   sekAdresse(null, null, 'zahlungen');
   try { d = await apiFetch('/api/sekretariat/zahlungen'); }
   catch (e) { c.innerHTML = sekUnternav('zahlungen') + '<div class="empty">Liste nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
+  /* Punkt 2 (Owner 10.12.2026): Bewegungen > 100 € ohne Vorgang. Fehler → Hinweis statt Abbruch der Seite. */
+  let bew = null;
+  try { bew = await apiFetch('/api/sekretariat/bewegungen'); } catch { bew = null; }
   const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const summe = (l) => l.reduce((a, z) => a + (z.betrag || 0), 0);
   const block = (titel, liste, hinweis, mitKonto) => `<section class="sek-dkarte"><h3>${titel} <span class="sek-zahl">${liste.length}</span>${liste.length ? ` <span class="wiki-meta">${euro(summe(liste))}</span>` : ''}</h3>
@@ -888,7 +891,42 @@ async function sekZahlungen() {
     ${block('Unklar', d.unklar, 'Betrag, Konto oder Art nicht eindeutig – im Vorgang klären (Anweisung oder Erledigt).', false)}
     ${block('Wird abgebucht', d.abbuchung, 'Lastschrift, Karte, PayPal – nur zur Kontrolle.', true)}
     ${block('Geld kommt zurück', d.eingang, 'Erstattungen und Gutschriften, die noch ausstehen.', false)}
+    ${sekBewegungenBlock(bew, euro)}
     ${konten}`;
+}
+
+/* Punkt 2 (Owner 10.12.2026): Jede Bewegung gehört zu einem Vorgang oder ist ausdrücklich „ohne Vorgang“ (mit Grund). */
+function sekBewegungenBlock(bew, euro) {
+  if (!bew) return '<section class="sek-dkarte"><h3>Bewegungen ohne Vorgang</h3><div class="empty">Liste nicht abrufbar.</div></section>';
+  const z = bew.zaehler || {};
+  const regeln = `Ohne Vorgang per Regel: ${z.kartenausgleich || 0} Kartenausgleich (LSV/Übertrag), ${z['eigene-konten'] || 0} Umbuchungen eigene Konten · ausdrücklich markiert: ${z.markiert || 0}`;
+  const zeilen = bew.offen.map((b) => `<tr>
+      <td>${esc(sekDatum(b.datum))}</td><td>${esc(b.konto)}</td>
+      <td>${esc(b.gegenueber || '–')}<div class="wiki-meta">${esc(b.zweck || '')}</div></td>
+      <td style="text-align:right">${euro(b.betrag)}</td>
+      <td><button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="bew-vorgang" data-bewegung="${Number(b.id)}">Vorgang…</button>
+        <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="bew-ohne" data-bewegung="${Number(b.id)}">Ohne Vorgang…</button>
+        <span class="sek-bew-meldung wiki-meta" role="status"></span></td></tr>`).join('');
+  return `<section class="sek-dkarte"><h3>Bewegungen ohne Vorgang <span class="sek-zahl">${bew.offen.length}</span>${bew.offen.length ? ` <span class="wiki-meta">${euro(bew.summeOffen)}</span>` : ''}</h3>
+      <div class="wiki-meta">Über ${bew.schwelle} €, letzte ${bew.tage} Tage, alle Konten. Einem Vorgang zuordnen oder mit Grund als „ohne Vorgang“ markieren. ${esc(regeln)}</div>
+      ${bew.offen.length ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Konto</th><th>Gegenüber · Zweck</th><th style="text-align:right">Betrag</th><th></th></tr>${zeilen}</table>` : '<div class="empty">Alle Bewegungen zugeordnet.</div>'}</section>`;
+}
+
+async function sekBewegungZuordnen(knopf, art) {
+  const id = Number(knopf.dataset.bewegung);
+  const meldung = knopf.parentElement && knopf.parentElement.querySelector('.sek-bew-meldung');
+  const eingabe = art === 'vorgang'
+    ? window.prompt('Kurzbezeichnung oder Kennung des Vorgangs (z. B. Privat-Flug-YV6ZJL-SWISS):', '')
+    : window.prompt('Warum ohne Vorgang? (kurzer Grund, z. B. „Gehalt Haushaltshilfe“)', '');
+  if (eingabe === null || !eingabe.trim()) return;
+  knopf.disabled = true;
+  try {
+    await sekSchreiben(`/api/sekretariat/bewegungen/${id}/zuordnen`, art === 'vorgang' ? { vorgang: eingabe.trim() } : { grund: eingabe.trim() });
+    await sekZahlungen();
+  } catch (e) {
+    knopf.disabled = false;
+    if (meldung) meldung.textContent = 'Nicht gespeichert: ' + e.message;
+  }
 }
 
 async function sekAutoBuchungen() {
@@ -1197,6 +1235,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
+  else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');
+  else if (a === 'bew-ohne') sekBewegungZuordnen(el, 'ohne');
   else if (a === 'akten') { window.scrollTo(0, 0); sekAkten(); }
   else if (a === 'akte') { window.scrollTo(0, 0); sekAkte(el.dataset.bezug); }
   else if (a === 'akte-mappe') sekAkteMappe(el.dataset.bezug);
