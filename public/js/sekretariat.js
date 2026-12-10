@@ -1148,11 +1148,22 @@ async function sekFreigabeStart(kurz, schritt) {
         : `<div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>`}
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
       <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
+      ${sekPflichtHinweis(p.pflicht)}
       <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt">Freigabe bestätigen</button>
+        <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : 'Freigabe bestätigen'}</button>
         <button class="btn" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
       </div>
     </div>`;
+}
+
+/* Punkt 4 (Owner 10.12.2026): Pflichtdaten (Betrag, Gegenkonto/Quelle, Beleg). Fehlt etwas: Grund sichtbar,
+   „Freigeben“ erst nach ausdrücklicher Bestätigung; der Core prüft die Bestätigung noch einmal. */
+function sekPflichtFehlt(pflicht) { return !!(pflicht && pflicht.fehlt && pflicht.fehlt.length); }
+function sekPflichtHinweis(pflicht) {
+  if (!sekPflichtFehlt(pflicht)) return '';
+  return `<div class="system-hinweis" style="margin-top:8px;color:var(--danger,#b42318)"><b>⚠️ Pflichtdaten fehlen:</b>
+      <ul style="margin:2px 0;padding-left:20px">${pflicht.gruende.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sekPflichtOk"> Ich gebe trotz fehlender Angaben frei</label></div>`;
 }
 
 async function sekFreigabeJetzt(knopf) {
@@ -1222,6 +1233,14 @@ async function sekAblehnen(kurz, schritt) {
 }
 
 // ── Ein Handler für alle Aktionen (Delegation) ──────────────────────────
+
+/* Punkt 4: Bestätigung „trotz fehlender Angaben“ schaltet den Freigabeknopf frei (change statt click: der Klick-Handler
+   verhindert die Standardaktion und damit das Häkchen). */
+document.addEventListener('change', (ev) => {
+  if (!ev.target || ev.target.id !== 'sekPflichtOk') return;
+  const k = document.querySelector('[data-sek-aktion="freigeben-jetzt"]');
+  if (k) k.disabled = !ev.target.checked;
+});
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-sek-aktion]');

@@ -73,3 +73,11 @@ test('Zahlungen: Zahlungsquellen mit Status, abgedeckt bis und Anleitung (Punkt 
   assert.match(js, /<summary>Anleitung<\/summary>/);
   assert.match(js, /\$\{sekQuellenBlock\(quellen\)\}/);
 });
+
+test('Freigabe: fehlende Pflichtdaten sichtbar, Knopf erst nach Bestätigung (Punkt 4, Owner 10.12.2026)', () => {
+  assert.match(js, /function sekPflichtHinweis\(pflicht\)/);
+  assert.match(js, /Pflichtdaten fehlen/);
+  assert.match(js, /data-sek-aktion="freigeben-jetzt"\$\{sekPflichtFehlt\(p\.pflicht\) \? ' disabled' : ''\}/);
+  assert.match(js, /ev\.target\.id !== 'sekPflichtOk'/);
+  assert.match(js, /k\.disabled = !ev\.target\.checked/);
+});
