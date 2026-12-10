@@ -32,7 +32,9 @@ test('Übersicht zeigt Objekt und Bezüge; Filterleiste rund wie die Pillen', ()
 test('Übersicht: „Ruhen lassen“ für offene/wartende Vorgänge (Owner 08.12.2026)', () => {
   assert.match(js, /data-sek-aktion="liste-ruhend"/);
   assert.match(js, /a === 'liste-ruhend'\) sekListeErledigt\(el, 'ruhend'\)/);
-  assert.match(js, /art === 'ruhend' \? 'in der Übersicht ruhen gelassen'/);
+  /* Punkt 1 (Owner 10.12.2026): Ruhen aus der Übersicht fragt Bedingung und Wiedervorlage ab und schickt beide mit. */
+  assert.match(js, /window\.prompt\(`\$\{kurz\} ruhen lassen – worauf wird gewartet\?/);
+  assert.match(js, /\{ art, text, datum: datum \|\| undefined \}/);
 });
 test('„Ruhen lassen“/„Erledigt“ auch bei freigegeben (Kenntnis mit „Ergebnis prüfen“)', () => {
   assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend"/);

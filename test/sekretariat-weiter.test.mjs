@@ -10,13 +10,15 @@ import { fileURLToPath } from 'node:url';
 const js = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public/js/sekretariat.js'), 'utf-8');
 
 /** sekretariat.js in einer Sandbox; Liste A, B, C; nach dem Schreiben fehlt der bearbeitete Vorgang in der Liste. */
-function sandbox() {
+function sandbox(felder = {}) {
   const aufrufe = [];
   const meldung = { textContent: '' };
+  /* Punkt 1 (Owner 10.12.2026): „Ruhen lassen“ braucht Notiz (Bedingung) und Datum (Wiedervorlage). */
+  const feld = (id) => (id in felder ? { value: felder[id], focus() {} } : null);
   let liste = ['A', 'B', 'C'];
   const ctx = vm.createContext({
     window: { scrollTo() {}, addEventListener() {}, location: { search: '' } },
-    document: { getElementById: (id) => (id === 'sekKopfMeldung' || id === 'sekMeldung' ? meldung : null), querySelector: () => null, addEventListener() {} },
+    document: { getElementById: (id) => (id === 'sekKopfMeldung' || id === 'sekMeldung' ? meldung : feld(id)), querySelector: () => null, addEventListener() {} },
     URLSearchParams, console,
     apiFetch: async () => ({ vorgaenge: liste.map((k) => ({ kurz: k })) }),
     esc: (s) => String(s ?? ''),
@@ -31,7 +33,7 @@ function sandbox() {
 
 for (const art of ['erledigt', 'ruhend']) {
   test(`„${art}“ in der Detailansicht → nächster Vorgang`, async () => {
-    const { ctx, aufrufe, meldung } = sandbox();
+    const { ctx, aufrufe, meldung } = sandbox(art === 'ruhend' ? { sekText: 'Kartenumsatz SWISS ~7.561 €', sekDatum: '2027-01-31' } : {});
     await ctx.sekEreignis('A', art);
     assert.deepEqual(aufrufe.at(-1), ['detail', 'B']);
     assert.match(meldung.textContent, /weiter mit dem nächsten Vorgang/);
@@ -68,4 +70,13 @@ test('Karte mit Kurzfassung: eine Zeile, keine Nummern aus dem nächsten Schritt
   assert.match(html, /Beleg buchen: abc-raum, Internet \(Starlink\), 50,00 € brutto/);
   assert.doesNotMatch(html, /ACC-3761941|INV-DF|42,02/);
   assert.match(html, /Freigeben/);
+});
+
+test('„ruhend“ ohne Bedingung oder Datum: nichts geschrieben, Hinweis (Punkt 1, Owner 10.12.2026)', async () => {
+  for (const felder of [{}, { sekText: 'Kartenumsatz SWISS ~7.561 €' }, { sekDatum: '2027-01-31' }]) {
+    const { ctx, aufrufe, meldung } = sandbox(felder);
+    await ctx.sekEreignis('A', 'ruhend');
+    assert.equal(aufrufe.length, 0);
+    assert.match(meldung.textContent, /Bedingung/);
+  }
 });

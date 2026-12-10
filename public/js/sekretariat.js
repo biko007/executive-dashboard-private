@@ -431,14 +431,25 @@ function sekMehrUmschalten(knopf) {
    oben in „Für Sie“ stehen bleiben. Neue Post weckt einen ruhenden Vorgang von selbst (lauf.ts). */
 async function sekListeErledigt(knopf, art = 'erledigt') {
   const kurz = knopf.dataset.vorgang;
+  /* Punkt 1 (Owner 10.12.2026): Ruhen nur mit Bedingung und Wiedervorlage. */
+  let text = 'in der Übersicht als erledigt markiert';
+  let datum;
+  if (art === 'ruhend') {
+    const bedingung = window.prompt(`${kurz} ruhen lassen – worauf wird gewartet? (z. B. „Kartenumsatz SWISS ~7.561 €“)`, '');
+    if (bedingung === null) return;
+    if (bedingung.trim().length < 5) { const m = document.getElementById('sekListeMeldung'); if (m) m.textContent = `${kurz}: Ruhen lassen braucht eine Bedingung.`; return; }
+    const vorschlag = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    datum = window.prompt('Spätestens wieder vorlegen am (JJJJ-MM-TT):', vorschlag);
+    if (datum === null) return;
+    text = bedingung.trim();
+  }
   knopf.disabled = true;
   try {
-    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`,
-      { art, text: art === 'ruhend' ? 'in der Übersicht ruhen gelassen' : 'in der Übersicht als erledigt markiert' });
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
     await sekListe();
     const m = document.getElementById('sekListeMeldung');
     if (m) m.textContent = art === 'ruhend'
-      ? `${kurz} ruht. Neue Post zum Vorgang holt ihn von selbst zurück; sonst: Ansicht „Ruhend“ → Titel anklicken → „Wieder öffnen“.`
+      ? `${kurz} ruht bis ${datum}. Erfüllte Bedingung, neue Post oder das Datum holen ihn von selbst zurück.`
       : `${kurz} ist erledigt. Rückgängig: Ansicht „Erledigt“ → Titel anklicken → „Wieder öffnen“.`;
   } catch (e) {
     knopf.disabled = false;
@@ -592,6 +603,9 @@ async function sekDetail(schluessel) {
       <h2 class="sek-d-titel">${esc(sekTitel(v))}</h2>
       ${sekKontextZeile(v, false)}
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
+      ${v.status === 'ruhend' && v.ruhen ? `<div class="sek-folge">Ruht bis ${esc(sekDatum(v.ruhen.wiedervorlage))} – Bedingung: ${esc(v.ruhen.bedingung)}</div>` : ''}
+      ${v.status === 'ruhend' && !v.ruhen ? `<div class="sek-folge">Ruht ohne Bedingung – bitte „Wieder öffnen“ und mit Bedingung neu ruhen lassen.</div>` : ''}
+      ${v.status !== 'ruhend' && v.geweckt ? `<div class="sek-folge">${esc(v.geweckt.grund)}</div>` : ''}
       ${sekSchrittKasten(d, kurz)}
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
@@ -1113,6 +1127,12 @@ async function sekEreignis(kurz, art) {
   const m = document.getElementById('sekMeldung');
   if ((art === 'kommentar' || art === 'anweisung') && !text.trim()) { if (m) m.textContent = 'Bitte zuerst einen Text eingeben.'; return; }
   if (art === 'wiedervorlage' && !datum) { if (m) m.textContent = 'Bitte ein Datum für die Wiedervorlage wählen.'; return; }
+  /* Punkt 1 (Owner 10.12.2026): Ruhen nur mit Bedingung und Wiedervorlage — sonst kommt der Vorgang nie zurück. */
+  if (art === 'ruhend' && (text.trim().length < 5 || !datum)) {
+    if (m) m.textContent = 'Ruhen lassen braucht zwei Angaben: im Notizfeld die Bedingung (worauf wird gewartet, z. B. „Kartenumsatz SWISS ~7.561 €“) und ein Wiedervorlagedatum.';
+    document.getElementById(text.trim().length < 5 ? 'sekText' : 'sekDatum')?.focus();
+    return;
+  }
   try {
     await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
     if (art === 'erledigt' || art === 'ruhend') {
