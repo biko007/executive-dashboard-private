@@ -65,3 +65,11 @@ test('Zahlungen: Bewegungen ohne Vorgang mit Zuordnen und „Ohne Vorgang“ (Pu
   assert.match(js, /a === 'bew-ohne'\) sekBewegungZuordnen\(el, 'ohne'\)/);
   assert.match(js, /\/api\/sekretariat\/bewegungen\/\$\{id\}\/zuordnen/);
 });
+
+test('Zahlungen: Zahlungsquellen mit Status, abgedeckt bis und Anleitung (Punkt 3, Owner 10.12.2026)', () => {
+  assert.match(js, /apiFetch\('\/api\/banking\/quellen'\)/);
+  assert.match(js, /function sekQuellenBlock\(q\)/);
+  assert.match(js, /faellig: '⏰ fällig'/);
+  assert.match(js, /<summary>Anleitung<\/summary>/);
+  assert.match(js, /\$\{sekQuellenBlock\(quellen\)\}/);
+});

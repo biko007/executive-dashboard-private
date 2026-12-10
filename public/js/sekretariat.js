@@ -875,6 +875,9 @@ async function sekZahlungen() {
   /* Punkt 2 (Owner 10.12.2026): Bewegungen > 100 € ohne Vorgang. Fehler → Hinweis statt Abbruch der Seite. */
   let bew = null;
   try { bew = await apiFetch('/api/sekretariat/bewegungen'); } catch { bew = null; }
+  /* Punkt 3 (Owner 10.12.2026): Zahlungsquellen – angebunden oder als Lücke sichtbar, „fällig“ mit Anleitung. */
+  let quellen = null;
+  try { quellen = await apiFetch('/api/banking/quellen'); } catch { quellen = null; }
   const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const summe = (l) => l.reduce((a, z) => a + (z.betrag || 0), 0);
   const block = (titel, liste, hinweis, mitKonto) => `<section class="sek-dkarte"><h3>${titel} <span class="sek-zahl">${liste.length}</span>${liste.length ? ` <span class="wiki-meta">${euro(summe(liste))}</span>` : ''}</h3>
@@ -892,14 +895,30 @@ async function sekZahlungen() {
     ${block('Wird abgebucht', d.abbuchung, 'Lastschrift, Karte, PayPal – nur zur Kontrolle.', true)}
     ${block('Geld kommt zurück', d.eingang, 'Erstattungen und Gutschriften, die noch ausstehen.', false)}
     ${sekBewegungenBlock(bew, euro)}
+    ${sekQuellenBlock(quellen)}
     ${konten}`;
+}
+
+/* Punkt 3 (Owner 10.12.2026): Quellenregister. Manuelle Quellen alle 14 Tage „fällig“ – Anleitung aufklappbar. */
+const SEK_QUELLEN_STATUS = { ok: '✅ aktuell', faellig: '⏰ fällig', luecke: '⚠️ Lücke', veraltet: '⚠️ veraltet', 'format-offen': '🛠 Import wird gebaut' };
+function sekQuellenBlock(q) {
+  if (!q) return '<section class="sek-dkarte" id="sek-quellen"><h3>Zahlungsquellen</h3><div class="empty">Register nicht abrufbar.</div></section>';
+  const faellig = q.quellen.filter((x) => x.status === 'faellig').length;
+  const zeilen = q.quellen.map((x) => `<tr>
+      <td><b>${esc(x.name)}</b><div class="wiki-meta">${x.art === 'manuell' ? 'manuell (CSV)' : 'automatisch'}</div></td>
+      <td>${x.letzterImport ? esc(sekDatum(x.letzterImport)) : '–'}</td><td>${x.abgedecktBis ? esc(sekDatum(x.abgedecktBis)) : '–'}</td>
+      <td>${esc(SEK_QUELLEN_STATUS[x.status] || x.status)}<div class="wiki-meta">${esc(x.statusText)}</div></td>
+      <td><details><summary>Anleitung</summary><div class="wiki-meta">${esc(x.anleitung)}${x.hinweis ? '<br>' + esc(x.hinweis) : ''}</div></details></td></tr>`).join('');
+  return `<section class="sek-dkarte" id="sek-quellen"><h3>Zahlungsquellen${faellig ? ` <span class="sek-spaet">${faellig} fällig</span>` : ''}</h3>
+      <div class="wiki-meta">Manuelle Quellen: Export als CSV nach Dropbox ${esc(q.ordner)}/ legen – der Stundenlauf importiert doppelt sicher, das Original bleibt liegen. Fällig alle 14 Tage.</div>
+      <table style="width:100%;margin-top:8px"><tr><th>Quelle</th><th>letzter Import</th><th>abgedeckt bis</th><th>Status</th><th></th></tr>${zeilen}</table></section>`;
 }
 
 /* Punkt 2 (Owner 10.12.2026): Jede Bewegung gehört zu einem Vorgang oder ist ausdrücklich „ohne Vorgang“ (mit Grund). */
 function sekBewegungenBlock(bew, euro) {
   if (!bew) return '<section class="sek-dkarte"><h3>Bewegungen ohne Vorgang</h3><div class="empty">Liste nicht abrufbar.</div></section>';
   const z = bew.zaehler || {};
-  const regeln = `Ohne Vorgang per Regel: ${z.kartenausgleich || 0} Kartenausgleich (LSV/Übertrag), ${z['eigene-konten'] || 0} Umbuchungen eigene Konten · ausdrücklich markiert: ${z.markiert || 0}`;
+  const regeln = `Ohne Vorgang per Regel: ${z.kartenausgleich || 0} Kartenausgleich (LSV/Übertrag), ${z['eigene-konten'] || 0} Umbuchungen eigene Konten, ${z['wallet-ausgleich'] || 0} PayPal/Revolut-Ausgleich · ausdrücklich markiert: ${z.markiert || 0}`;
   const zeilen = bew.offen.map((b) => `<tr>
       <td>${esc(sekDatum(b.datum))}</td><td>${esc(b.konto)}</td>
       <td>${esc(b.gegenueber || '–')}<div class="wiki-meta">${esc(b.zweck || '')}</div></td>
