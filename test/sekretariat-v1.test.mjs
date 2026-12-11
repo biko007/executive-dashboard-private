@@ -101,6 +101,7 @@ test('Deeplinks: alte (&vorgang, &akte, &akten=) und neue (&ansicht=akten|automa
   assert.deepEqual(p('tab=sekretariat&akten='), { bereich: 'akten' });
   assert.deepEqual(p('tab=sekretariat&ansicht=akten'), { bereich: 'akten' });
   assert.deepEqual(p('tab=sekretariat&ansicht=automatik'), { bereich: 'automatik' });
+  assert.deepEqual(p('tab=sekretariat&ansicht=privat'), { bereich: 'privat' });
   assert.deepEqual(p('tab=sekretariat'), { bereich: 'vorgaenge' });
   assert.match(fn('function sekAdresse'), /url\.searchParams\.set\('ansicht', bereich\)/);
 });

@@ -26,7 +26,7 @@ const SEK_ANSICHTEN = [
 ];
 /* Unterreiter (Sekretariat v1): Vorgänge | Akten | Automatisch gebucht. Deeplink &ansicht=akten / &ansicht=automatik;
    die älteren Adressen &akten= und &akte=… gelten weiter. */
-const SEK_BEREICHE = [['vorgaenge', 'Vorgänge'], ['zahlungen', 'Zahlungen'], ['akten', 'Akten'], ['automatik', 'Automatisch gebucht']];
+const SEK_BEREICHE = [['vorgaenge', 'Vorgänge'], ['zahlungen', 'Zahlungen'], ['privat', 'Privatausgaben'], ['akten', 'Akten'], ['automatik', 'Automatisch gebucht']];
 /* Gruppen der Liste „Für Sie“ in fester Reihenfolge; leere entfallen. */
 const SEK_GRUPPEN = [
   ['freigabe', 'Freigabe nötig', 'gold'],
@@ -188,6 +188,7 @@ function sekBereichAusAdresse(p) {
   if (p.get('akten') !== null || p.get('ansicht') === 'akten') return { bereich: 'akten' };
   if (p.get('ansicht') === 'automatik') return { bereich: 'automatik' };
   if (p.get('ansicht') === 'zahlungen') return { bereich: 'zahlungen' };
+  if (p.get('ansicht') === 'privat') return { bereich: 'privat' };
   return { bereich: 'vorgaenge' };
 }
 /** Herkunft eines Verlaufseintrags für die Punktfarbe: cc, Sie, System oder Mail. */
@@ -231,7 +232,7 @@ function sekAdresse(vorgang, akte, bereich) {
   if (vorgang) url.searchParams.set('vorgang', vorgang); else url.searchParams.delete('vorgang');
   if (akte) url.searchParams.set('akte', akte); else url.searchParams.delete('akte');
   url.searchParams.delete('akten');   // ältere Form, wird beim Öffnen noch verstanden
-  if (bereich === 'akten' || bereich === 'automatik' || bereich === 'zahlungen') url.searchParams.set('ansicht', bereich); else url.searchParams.delete('ansicht');
+  if (bereich === 'akten' || bereich === 'automatik' || bereich === 'zahlungen' || bereich === 'privat') url.searchParams.set('ansicht', bereich); else url.searchParams.delete('ansicht');
   history.replaceState({ tab: 'sekretariat' }, '', url.pathname + url.search);
 }
 
@@ -242,6 +243,7 @@ async function loadSekretariat() {
   if (z.bereich === 'akten') return sekAkten();
   if (z.bereich === 'automatik') return sekAutoBuchungen();
   if (z.bereich === 'zahlungen') return sekZahlungen();
+  if (z.bereich === 'privat') return sekPrivat();
   return sekListe();
 }
 
@@ -948,6 +950,51 @@ async function sekBewegungZuordnen(knopf, art) {
   }
 }
 
+/* Privatausgaben (Owner 10./11.12.2026): Regelwerk Runde 3, Monatssummen je Kategorie und Burn Rate.
+   Gesundheit (C5) kommt vom Core nur als Summe; Händlerlisten enthalten keine Gesundheitszahlungen. */
+function sekPrivatTabelle(d) {
+  const euro0 = (n) => n == null || n === 0 ? '' : Math.round(-n).toLocaleString('de-DE');
+  const kopf = d.monate.map((m) => `<th style="text-align:right">${esc(m.slice(5))}</th>`).join('');
+  const zeile = (name, monate, summe, fett) => `<tr${fett ? ' style="font-weight:600"' : ''}><td>${esc(name)}</td>${d.monate.map((m) => `<td style="text-align:right">${euro0(monate[m])}</td>`).join('')}<td style="text-align:right">${euro0(summe)}</td></tr>`;
+  return `<div style="overflow-x:auto"><table class="sek-zahl-tab" style="width:100%;margin-top:8px;font-variant-numeric:tabular-nums">
+    <tr><th>Kategorie</th>${kopf}<th style="text-align:right">${esc(String(d.jahr))}</th></tr>
+    ${d.kategorien.map((k) => zeile(k.kategorie, k.monate, k.summe, false)).join('')}
+    ${zeile('Burn Rate (privat)', d.burn.monate, d.burn.summe, true)}</table></div>`;
+}
+async function sekPrivat(jahr) {
+  const c = document.getElementById('content');
+  sekAdresse(null, null, 'privat');
+  const j = jahr || new Date().getFullYear();
+  let d;
+  try { d = await apiFetch('/api/sekretariat/privatausgaben?jahr=' + j); }
+  catch (e) { c.innerHTML = sekUnternav('privat') + '<div class="empty">Privatausgaben nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; return; }
+  const euro = (n) => Math.round(-n).toLocaleString('de-DE') + ' €';
+  const optionen = d.auswahl.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  const unbekannt = d.unbekannt.map((u, i) => `<tr><td>${esc(u.haendler)}</td><td style="text-align:right">${u.anzahl}</td><td style="text-align:right">${euro(u.summe)}</td>
+      <td><select id="sekPrivatKat-${i}" aria-label="Kategorie für ${esc(u.haendler)}"><option value="">Kategorie wählen…</option>${optionen}</select>
+      <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="privat-regel" data-haendler="${esc(u.haendler)}" data-feld="sekPrivatKat-${i}">Regel speichern</button>
+      <span class="sek-privat-meldung wiki-meta" role="status"></span></td></tr>`).join('');
+  const konten = d.konten.map((k) => `${esc(k.name)} ${euro(k.privat)}`).join(' · ');
+  c.innerHTML = `
+    ${sekUnternav('privat')}
+    <section class="sek-dkarte"><h3>Privatausgaben ${esc(String(d.jahr))} <span class="wiki-meta">Burn Rate ${euro(d.burn.summe)} · unklar ${d.sonstigesAnteil.toLocaleString('de-DE')} %</span>
+      <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="privat-jahr" data-jahr="${d.jahr - 1}">← ${d.jahr - 1}</button></h3>
+      <div class="wiki-meta">Regelwerk Runde 3 (20.10.2026), fest nach Händler. Ausgaben positiv in €. Nicht gezählt: Kartenausgleich, Überträge zwischen eigenen Konten, Revolut-Aufladungen; PayPal zählt auf der Bankseite; Erstattungen mindern ihre Kategorie.${d.investition ? ` Investitionen getrennt: ${euro(d.investition)}.` : ''}</div>
+      ${sekPrivatTabelle(d)}
+      <div class="wiki-meta" style="margin-top:6px">Je Konto: ${konten}</div></section>
+    <section class="sek-dkarte"><h3>Unbekannte Händler <span class="sek-zahl">${d.unbekannt.length}</span></h3>
+      <div class="wiki-meta">Die häufigsten Händler unter „Sonstiges/Unklar“. Eine Kategorie hier ändert die Regel für diesen Händler – alle Buchungen, auch künftige.</div>
+      ${d.unbekannt.length ? `<table style="width:100%;margin-top:8px"><tr><th>Händler</th><th style="text-align:right">Buchungen</th><th style="text-align:right">Summe</th><th></th></tr>${unbekannt}</table>` : '<div class="empty">Alles eingeordnet.</div>'}</section>`;
+}
+async function sekPrivatRegel(knopf) {
+  const feld = document.getElementById(knopf.dataset.feld);
+  const meldung = knopf.parentElement && knopf.parentElement.querySelector('.sek-privat-meldung');
+  if (!feld || !feld.value) { if (meldung) meldung.textContent = 'Bitte eine Kategorie wählen.'; return; }
+  knopf.disabled = true;
+  try { await sekSchreiben('/api/sekretariat/privatausgaben/regel', { haendler: knopf.dataset.haendler, kategorie: feld.value }); await sekPrivat(); }
+  catch (e) { knopf.disabled = false; if (meldung) meldung.textContent = 'Nicht gespeichert: ' + e.message; }
+}
+
 async function sekAutoBuchungen() {
   const c = document.getElementById('content');
   let d;
@@ -1251,7 +1298,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bereich') {
     window.scrollTo(0, 0);
     if (el.dataset.bereich === 'akten') sekAkten(); else if (el.dataset.bereich === 'automatik') sekAutoBuchungen();
-    else if (el.dataset.bereich === 'zahlungen') sekZahlungen(); else sekListe();
+    else if (el.dataset.bereich === 'zahlungen') sekZahlungen(); else if (el.dataset.bereich === 'privat') sekPrivat(); else sekListe();
   }
   else if (a === 'filter') { SEK.filterOffen = !SEK.filterOffen; const f = document.getElementById('sekFilterFeld'); if (f) f.hidden = !SEK.filterOffen; el.setAttribute('aria-expanded', String(SEK.filterOffen)); }
   else if (a === 'filter-weg') { delete SEK.filter[el.dataset.feld]; sekListe(); }
@@ -1275,6 +1322,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
   else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');
   else if (a === 'bew-ohne') sekBewegungZuordnen(el, 'ohne');
+  else if (a === 'privat-regel') sekPrivatRegel(el);
+  else if (a === 'privat-jahr') sekPrivat(Number(el.dataset.jahr));
   else if (a === 'akten') { window.scrollTo(0, 0); sekAkten(); }
   else if (a === 'akte') { window.scrollTo(0, 0); sekAkte(el.dataset.bezug); }
   else if (a === 'akte-mappe') sekAkteMappe(el.dataset.bezug);
