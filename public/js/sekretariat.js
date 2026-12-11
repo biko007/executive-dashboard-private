@@ -609,6 +609,7 @@ async function sekDetail(schluessel) {
       ${v.status === 'ruhend' && !v.ruhen ? `<div class="sek-folge">Ruht ohne Bedingung – bitte „Wieder öffnen“ und mit Bedingung neu ruhen lassen.</div>` : ''}
       ${v.status !== 'ruhend' && v.geweckt ? `<div class="sek-folge">${esc(v.geweckt.grund)}</div>` : ''}
       ${sekSchrittKasten(d, kurz)}
+      ${sekFristInfo(d.fristInfo, false)}
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
         ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
@@ -631,11 +632,12 @@ async function sekDetail(schluessel) {
         <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
         <span class="sek-rechts">
           <label class="sek-wv">Wiedervorlage <input type="date" id="sekDatum" min="${sekHeute()}"></label>
+          <label class="sek-wv" title="Gilt für Wiedervorlage und Ruhen lassen"><input type="checkbox" id="sekKalender"> auch im M365-Kalender</label>
           <button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Setzen</button>
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Ruhen lassen:</b> der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
@@ -1171,13 +1173,14 @@ async function sekAkteAendern(el, aktion) {
 
 // ── Freigabe ─────────────────────────────────────────────────────────────
 
-async function sekFreigabeStart(kurz, schritt) {
+async function sekFreigabeStart(kurz, schritt, opt) {
   if (new URLSearchParams(location.search).get('vorgang') !== kurz) await sekDetail(kurz);
   const ziel = document.getElementById('sekVorschau-' + schritt);
   if (!ziel) return;
   ziel.innerHTML = '<div class="spinner">Vorschau…</div>';
   let p;
-  try { p = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/schritte/${schritt}/vorschau`, {}); }
+  /* Kalender-Häkchen (Owner 11.12.2026): neue Vorschau mit { kalender: true } – die Freigabe-Kennung bindet es. */
+  try { p = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/schritte/${schritt}/vorschau`, opt && opt.kalender ? { kalender: true } : {}); }
   catch (e) { ziel.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
   SEK.vorschau = { kurz, schritt, token: p.token, body: p.body };
   const i = p.inhalt || {};
@@ -1193,6 +1196,9 @@ async function sekFreigabeStart(kurz, schritt) {
       ${p.kurzfassung
         ? `<details><summary>Einzelheiten laut Akte</summary><div style="white-space:pre-wrap;font-size:13px">${esc(i.naechsterSchritt)}</div></details>`
         : `<div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>`}
+      ${p.kalenderMoeglich ? `<label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="sekKalenderFreigabe" data-vorgang="${esc(kurz)}" data-schritt="${schritt}"${p.kalender ? ' checked' : ''}> auch im M365-Kalender eintragen</label>
+      <div class="wiki-meta">${p.kalender ? 'cc legt zusätzlich einen Eintrag im Kalender juergen.bickel@ an (Erinnerung 1 Tag vorher).' : 'Ohne Häkchen kein Kalendereintrag – die Frist steht nur im Vorgang.'}</div>` : ''}
+      ${sekFristInfo(p.fristInfo, true)}
       <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
       <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
       ${sekPflichtHinweis(p.pflicht)}
@@ -1211,6 +1217,25 @@ function sekPflichtHinweis(pflicht) {
   return `<div class="system-hinweis" style="margin-top:8px;color:var(--danger,#b42318)"><b>⚠️ Pflichtdaten fehlen:</b>
       <ul style="margin:2px 0;padding-left:20px">${pflicht.gruende.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sekPflichtOk"> Ich gebe trotz fehlender Angaben frei</label></div>`;
+}
+
+/* Owner 11.12.2026 10:42: Bei Fristen sichtbar machen, wo sie stehen, wann erinnert wird und was danach passiert.
+   Daten rechnet der Core fest (sekretariat/fristinfo.ts); hier nur Darstellung. */
+function sekFristZeile(f) {
+  const erin = (f.erinnerungen || []).map((e) => `<li${e.vorbei ? ' style="color:var(--text-muted,#888)"' : ''}>${esc(sekDatum(e.datum))}: ${esc(e.was)}</li>`).join('');
+  return `<div style="margin:4px 0"><b>${esc(sekDatum(f.datum))}</b> – ${esc(f.was)}
+      <div class="wiki-meta">Angelegt ${esc(f.wo)}</div>
+      <ul style="margin:2px 0;padding-left:20px">${erin}</ul>
+      <div class="wiki-meta">${esc(f.danach)}</div></div>`;
+}
+function sekFristInfo(fi, mitAkte) {
+  if (!fi) return '';
+  const teile = [];
+  for (const f of fi.fristen || []) teile.push(sekFristZeile(f));
+  if (fi.akte) teile.push(`<div class="wiki-meta" style="margin-top:4px">${esc(fi.akte.hinweis)}</div>`
+    + (mitAkte ? `<div style="margin-top:4px"><span class="wiki-meta">Nach der Freigabe:</span>${sekFristZeile(fi.akte.beiFreigabe)}</div>` : ''));
+  if (fi.ruhen) teile.push(`<div class="wiki-meta" style="margin-top:4px">${esc(fi.ruhen)}</div>`);
+  return teile.length ? `<div class="sek-fristinfo" style="margin-top:8px"><b>Frist & Erinnerungen</b>${teile.join('')}</div>` : '';
 }
 
 async function sekFreigabeJetzt(knopf) {
@@ -1249,12 +1274,15 @@ async function sekEreignis(kurz, art) {
     return;
   }
   try {
-    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined });
+    const kalender = (art === 'wiedervorlage' || art === 'ruhend') && !!(document.getElementById('sekKalender') || {}).checked;
+    const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined, ...(kalender ? { kalender: true } : {}) });
+    const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
     if (art === 'erledigt' || art === 'ruhend') {
-      await sekWeiterNachAktion(kurz, art === 'erledigt' ? `${kurz} ist erledigt` : `${kurz} ruht`);
+      await sekWeiterNachAktion(kurz, (art === 'erledigt' ? `${kurz} ist erledigt` : `${kurz} ruht`) + kalText);
       return;
     }
     await sekDetail(kurz);
+    if (art === 'wiedervorlage') { const m3 = document.getElementById('sekMeldung'); if (m3) m3.textContent = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText}.`; }
     /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
        Freigabeschritt offen, gleich die Vorschau öffnen — erst „Freigabe bestätigen“ schickt den Auftrag. */
     if (art === 'anweisung') {
@@ -1284,6 +1312,11 @@ async function sekAblehnen(kurz, schritt) {
 /* Punkt 4: Bestätigung „trotz fehlender Angaben“ schaltet den Freigabeknopf frei (change statt click: der Klick-Handler
    verhindert die Standardaktion und damit das Häkchen). */
 document.addEventListener('change', (ev) => {
+  /* Kalender-Häkchen im Freigabefenster: neue Vorschau holen (Kennung gilt nur für den gezeigten Inhalt). */
+  if (ev.target && ev.target.id === 'sekKalenderFreigabe') {
+    sekFreigabeStart(ev.target.dataset.vorgang, Number(ev.target.dataset.schritt), { kalender: ev.target.checked });
+    return;
+  }
   if (!ev.target || ev.target.id !== 'sekPflichtOk') return;
   const k = document.querySelector('[data-sek-aktion="freigeben-jetzt"]');
   if (k) k.disabled = !ev.target.checked;
