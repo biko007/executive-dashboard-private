@@ -21,7 +21,8 @@ try { const s = localStorage.getItem('sek-sortierung'); if (s === 'alt' || s ===
 
 /* Statusfilter in der Reihenfolge der Segmentzeile (Sekretariat v1, 08.12.2026); Einträge mit 0 entfallen. */
 const SEK_ANSICHTEN = [
-  ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
+  /* „Wartet“ (Owner 11.12.2026): wartet mit Termin auf Zahlung/Antwort/Lieferung — nicht in „Für Sie“, nach Termin sortiert. */
+  ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['wartet', 'Wartet'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
   ['ruhend', 'Ruhend'], ['erledigt', 'Erledigt'], ['alle', 'Alle'],
 ];
 /* Unterreiter (Sekretariat v1): Vorgänge | Akten | Automatisch gebucht. Deeplink &ansicht=akten / &ansicht=automatik;
@@ -189,6 +190,9 @@ function sekBereichAusAdresse(p) {
   if (p.get('ansicht') === 'automatik') return { bereich: 'automatik' };
   if (p.get('ansicht') === 'zahlungen') return { bereich: 'zahlungen' };
   if (p.get('ansicht') === 'privat') return { bereich: 'privat' };
+  /* Statusliste aus der Adresse (Briefing-Links &ansicht=wartet bzw. fuer-sie, Owner 11.12.2026). */
+  const liste = p.get('ansicht');
+  if (liste && SEK_ANSICHTEN.some(([id]) => id === liste)) SEK.ansicht = liste;
   return { bereich: 'vorgaenge' };
 }
 /** Herkunft eines Verlaufseintrags für die Punktfarbe: cc, Sie, System oder Mail. */
@@ -339,6 +343,7 @@ function sekKarte(z) {
       ${schritt ? `<div class="sek-schritt"><div class="sek-clamp"><b>Nächster Schritt (cc):</b> ${esc(schritt)}</div>
         <button type="button" class="sek-mehr" data-sek-aktion="mehr" hidden>mehr</button></div>` : ''}
       ${buchung ? `<div class="sek-buchung"><b>Buchungsvorschlag:</b> ${esc(buchung)}</div>` : ''}
+      ${z.warten ? `<div class="sek-folge sek-wartet">⏳ Wartet auf ${esc(z.warten.worauf)} – Termin ${esc(sekDatum(z.warten.termin))}</div>` : ''}
       ${z.kurzfassung ? `<div class="sek-schritt sek-kurzfassung">${esc(z.kurzfassung)}</div>` : ''}
       ${sekAktionen(z)}
     </article>`;
@@ -607,14 +612,16 @@ async function sekDetail(schluessel) {
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
       ${v.status === 'ruhend' && v.ruhen ? `<div class="sek-folge">Ruht bis ${esc(sekDatum(v.ruhen.wiedervorlage))} – Bedingung: ${esc(v.ruhen.bedingung)}</div>` : ''}
       ${v.status === 'ruhend' && !v.ruhen ? `<div class="sek-folge">Ruht ohne Bedingung – bitte „Wieder öffnen“ und mit Bedingung neu ruhen lassen.</div>` : ''}
-      ${v.status !== 'ruhend' && v.geweckt ? `<div class="sek-folge">${esc(v.geweckt.grund)}</div>` : ''}
+      ${v.status === 'wartet' && v.warten ? `<div class="sek-folge">⏳ Wartet auf ${esc(v.warten.worauf)} – Termin ${esc(sekDatum(v.warten.termin))}</div>` : ''}
+      ${!['ruhend', 'wartet'].includes(v.status) && v.geweckt ? `<div class="sek-folge">${esc(v.geweckt.grund)}</div>` : ''}
       ${sekSchrittKasten(d, kurz)}
       ${sekFristInfo(d.fristInfo, false)}
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
+        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wartet" data-vorgang="${esc(kurz)}" title="Wartet auf Zahlung, Antwort oder Lieferung – Notizfeld: worauf, Datum: Termin">Wartet…</button>` : ''}
         ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
-        ${['ruhend', 'erledigt'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+        ${['ruhend', 'erledigt'].includes(v.status) || (v.status === 'wartet' && v.warten) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
     </article>
     ${sekBuchungKarte(v)}
@@ -632,12 +639,12 @@ async function sekDetail(schluessel) {
         <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
         <span class="sek-rechts">
           <label class="sek-wv">Wiedervorlage <input type="date" id="sekDatum" min="${sekHeute()}"></label>
-          <label class="sek-wv" title="Gilt für Wiedervorlage und Ruhen lassen"><input type="checkbox" id="sekKalender"> auch im M365-Kalender</label>
+          <label class="sek-wv" title="Gilt für Wiedervorlage, Wartet und Ruhen lassen"><input type="checkbox" id="sekKalender"> auch im M365-Kalender</label>
           <button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Setzen</button>
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Ruhen lassen:</b> der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); Notizfeld = worauf, Datum = Termin. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
@@ -1235,6 +1242,7 @@ function sekFristInfo(fi, mitAkte) {
   if (fi.akte) teile.push(`<div class="wiki-meta" style="margin-top:4px">${esc(fi.akte.hinweis)}</div>`
     + (mitAkte ? `<div style="margin-top:4px"><span class="wiki-meta">Nach der Freigabe:</span>${sekFristZeile(fi.akte.beiFreigabe)}</div>` : ''));
   if (fi.ruhen) teile.push(`<div class="wiki-meta" style="margin-top:4px">${esc(fi.ruhen)}</div>`);
+  if (fi.warten) teile.push(`<div class="wiki-meta" style="margin-top:4px">${esc(fi.warten)}</div>`);
   return teile.length ? `<div class="sek-fristinfo" style="margin-top:8px"><b>Frist & Erinnerungen</b>${teile.join('')}</div>` : '';
 }
 
@@ -1273,12 +1281,18 @@ async function sekEreignis(kurz, art) {
     document.getElementById(text.trim().length < 5 ? 'sekText' : 'sekDatum')?.focus();
     return;
   }
+  /* „Wartet…“ (Owner 11.12.2026): worauf (Notizfeld) + Termin (Datumsfeld) Pflicht. */
+  if (art === 'wartet' && (text.trim().length < 5 || !datum)) {
+    if (m) m.textContent = 'Wartet braucht zwei Angaben: im Notizfeld, worauf gewartet wird (z. B. „Zahlungseingang Tesla Rückerstattung 2.500 €“), und im Datumsfeld den Termin, bis wann spätestens nachgesehen wird.';
+    document.getElementById(text.trim().length < 5 ? 'sekText' : 'sekDatum')?.focus();
+    return;
+  }
   try {
-    const kalender = (art === 'wiedervorlage' || art === 'ruhend') && !!(document.getElementById('sekKalender') || {}).checked;
+    const kalender = (art === 'wiedervorlage' || art === 'ruhend' || art === 'wartet') && !!(document.getElementById('sekKalender') || {}).checked;
     const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined, ...(kalender ? { kalender: true } : {}) });
     const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
-    if (art === 'erledigt' || art === 'ruhend') {
-      await sekWeiterNachAktion(kurz, (art === 'erledigt' ? `${kurz} ist erledigt` : `${kurz} ruht`) + kalText);
+    if (art === 'erledigt' || art === 'ruhend' || art === 'wartet') {
+      await sekWeiterNachAktion(kurz, (art === 'erledigt' ? `${kurz} ist erledigt` : art === 'wartet' ? `${kurz} wartet bis ${sekDatum(datum)}` : `${kurz} ruht`) + kalText);
       return;
     }
     await sekDetail(kurz);

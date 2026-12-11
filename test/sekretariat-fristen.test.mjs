@@ -36,10 +36,21 @@ test('Häkchen im Freigabefenster: holt neue Vorschau mit { kalender: true }, St
   assert.match(js, /ev\.target\.id === 'sekKalenderFreigabe'\) \{\n\s+sekFreigabeStart\(ev\.target\.dataset\.vorgang, Number\(ev\.target\.dataset\.schritt\), \{ kalender: ev\.target\.checked \}\);/);
 });
 
-test('Wiedervorlage/Ruhen: Häkchen geht nur bei diesen Arten mit', () => {
+test('Wiedervorlage/Ruhen/Wartet: Häkchen geht nur bei diesen Arten mit', () => {
   const e = fn('async function sekEreignis');
-  assert.match(e, /\(art === 'wiedervorlage' \|\| art === 'ruhend'\) && !!\(document\.getElementById\('sekKalender'\)/);
+  assert.match(e, /\(art === 'wiedervorlage' \|\| art === 'ruhend' \|\| art === 'wartet'\) && !!\(document\.getElementById\('sekKalender'\)/);
   assert.match(e, /\.\.\.\(kalender \? \{ kalender: true \} : \{\}\)/);
   assert.match(js, /<input type="checkbox" id="sekKalender"> auch im M365-Kalender/);
-  assert.match(js, /<b>Ruhen lassen:<\/b> der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist/);
+  assert.match(js, /<b>Ruhen lassen:<\/b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist/);
+});
+
+// „wartet“ mit Termin (Owner 11.12.2026 10:49): eigene Liste, Knopf „Wartet…“, Anzeige worauf/Termin.
+test('Wartet: eigene Liste nach „In Arbeit“, Deeplink, Knopf und Pflichtangaben', () => {
+  assert.match(js, /\['in-arbeit', 'In Arbeit'\], \['wartet', 'Wartet'\]/);
+  assert.match(fn('function sekBereichAusAdresse'), /SEK_ANSICHTEN\.some\(\(\[id\]\) => id === liste\)\) SEK\.ansicht = liste/);
+  assert.match(js, /data-art="wartet"[^>]*>Wartet…<\/button>/);
+  const e = fn('async function sekEreignis');
+  assert.match(e, /art === 'wartet' && \(text\.trim\(\)\.length < 5 \|\| !datum\)/);
+  assert.match(fn('function sekKarte(z)'), /⏳ Wartet auf \$\{esc\(z\.warten\.worauf\)\} – Termin \$\{esc\(sekDatum\(z\.warten\.termin\)\)\}/);
+  assert.match(fristInfo({ fristen: [], akte: null, ruhen: null, warten: 'Wartet auf „Tesla“ – Termin 22.12.2026.' }, false), /Wartet auf „Tesla“/);
 });
