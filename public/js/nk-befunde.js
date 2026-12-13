@@ -340,6 +340,12 @@ const NK_BEFUNDE = {
     schritt: 'Heizkostenbuchungen für das Jahr erfassen.',
     ziel: 'ausgaben',
   },
+  KOSTENART_KI_UNSICHER: {
+    titel: 'Kostenart einer automatischen Buchung unsicher',
+    ursache: 'Die Belegautomatik konnte die Kostenart nicht sicher bestimmen und hat die Rechnung deshalb als nicht umlagefähig gebucht.',
+    auswirkung: 'Ist die Kostenart umlagefähig, fehlt der Betrag in der Abrechnung an die Mieter.',
+    schritt: 'Die genannten Buchungen im Objekt öffnen und die Kostenart bestätigen oder korrigieren; danach entfällt der Hinweis.',
+  },
   ESTIMATED_AREA_OVER_25_PERCENT: {
     titel: 'Wohnfläche bei mehr als einem Viertel der Einheiten unbekannt',
     ursache: 'Bei den genannten Einheiten ist keine Wohnfläche erfasst; der Anteil liegt über 25 Prozent.',

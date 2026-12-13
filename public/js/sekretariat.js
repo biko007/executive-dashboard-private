@@ -673,6 +673,7 @@ async function sekDetail(schluessel) {
         ${['ruhend', 'erledigt'].includes(v.status) || (v.status === 'wartet' && v.warten) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
     </article>
+    ${sekZahlungVorschlagKarte(v)}
     ${sekBuchungKarte(v)}
     ${sekVermerkKarte(kurz, v)}
     <section class="sek-dkarte">${sekBezugZeile(kurz, d.bezuege || [])}</section>
@@ -900,6 +901,39 @@ function sekBuchungKarte(v) {
     </section>`;
 }
 
+/* Beinahe-Treffer (Owner 13.12.2026, Baustein 3): Ein Bankumsatz passt in mindestens 3 von 4 Merkmalen, aber nicht
+   sicher. Zugeordnet wird erst nach „Ja“; „Nein“ schlägt diesen Umsatz nie wieder vor. */
+function sekZahlungVorschlagKarte(v) {
+  const z = v.zahlungVorschlag;
+  if (!z || v.zahlung) return '';
+  const betrag = Math.abs(Number(z.betrag)).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const kurz = v.kurz || v.kennung;
+  return `
+    <section class="sek-dkarte">
+      <b>💶 Zahlung gefunden?</b>
+      <div style="margin-top:6px">${esc(sekDatum(z.datum))} · ${esc(betrag)} · ${esc(z.gegenueber || '–')} <span class="wiki-meta">(${esc(z.konto || '')})</span></div>
+      <div class="wiki-meta">Passt: ${esc((z.merkmale || []).join(', '))}. Nicht sicher genug für eine automatische Zuordnung.</div>
+      <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+        <button class="btn" data-sek-aktion="zahlung-ja" data-vorgang="${esc(kurz)}">Ja, das ist die Zahlung</button>
+        <button class="btn btn-ghost" data-sek-aktion="zahlung-nein" data-vorgang="${esc(kurz)}">Nein</button>
+        <span class="sek-zv-meldung wiki-meta" role="status"></span></div>
+    </section>`;
+}
+
+async function sekZahlungVorschlag(knopf, ja) {
+  const kurz = knopf.dataset.vorgang;
+  const m = knopf.parentElement.querySelector('.sek-zv-meldung');
+  knopf.parentElement.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  try {
+    await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/zahlungsvorschlag`, { ja });
+    if (m) m.textContent = ja ? 'Zugeordnet.' : 'Abgelehnt – wird nicht wieder vorgeschlagen.';
+    await sekDetail(kurz);
+  } catch (e) {
+    knopf.parentElement.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    if (m) m.textContent = 'Nicht gespeichert: ' + e.message;
+  }
+}
+
 async function sekBuchungRueckgaengig(knopf) {
   const id = Number(knopf.dataset.buchung);
   if (!confirm(`Automatische Buchung #${id} zurücknehmen? Sie wird archiviert (nicht gelöscht) und nicht erneut automatisch gebucht.`)) return;
@@ -981,7 +1015,7 @@ function sekBewegungenBlock(bew, euro) {
   const regeln = `Ohne Vorgang per Regel: ${z.kartenausgleich || 0} Kartenausgleich (LSV/Übertrag), ${z['eigene-konten'] || 0} Umbuchungen eigene Konten, ${z['wallet-ausgleich'] || 0} PayPal/Revolut-Ausgleich · ausdrücklich markiert: ${z.markiert || 0}`;
   const zeilen = bew.offen.map((b) => `<tr>
       <td>${esc(sekDatum(b.datum))}</td><td>${esc(b.konto)}</td>
-      <td>${esc(b.gegenueber || '–')}<div class="wiki-meta">${esc(b.zweck || '')}</div></td>
+      <td>${esc(b.gegenueber || '–')}<div class="wiki-meta">${esc(b.zweck || '')}</div>${b.vermutung ? `<div class="wiki-meta">↪ passt wohl zu <b>${esc(b.vermutung.kurz || b.vermutung.vorgang)}</b> (${esc(b.vermutung.merkmale.join(', '))})</div>` : ''}</td>
       <td style="text-align:right">${euro(b.betrag)}</td>
       <td><button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="bew-vorgang" data-bewegung="${Number(b.id)}">Vorgang…</button>
         <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="bew-ohne" data-bewegung="${Number(b.id)}">Ohne Vorgang…</button>
@@ -1431,6 +1465,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bezug-entfernen') sekBezugEntfernen(el.dataset.vorgang, el.dataset.bezug);
   else if (a === 'vermerk') sekVermerk(el.dataset.vorgang);
   else if (a === 'buchung-rueckgaengig') sekBuchungRueckgaengig(el);
+  else if (a === 'zahlung-ja') sekZahlungVorschlag(el, true);
+  else if (a === 'zahlung-nein') sekZahlungVorschlag(el, false);
   else if (a === 'auto-buchungen') { window.scrollTo(0, 0); sekAutoBuchungen(); }
   else if (a === 'original') sekOriginal(el);
   else if (a === 'anhang') sekDateiOeffnen(el.dataset.element, Number(el.dataset.nr));
