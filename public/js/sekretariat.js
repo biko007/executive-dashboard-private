@@ -254,8 +254,57 @@ async function loadSekretariat() {
 /** Unterreiter-Zeile über Liste, Akten und „Automatisch gebucht“ (wie die Snow-Unterreiter). */
 function sekUnternav(aktiv) {
   return `<nav class="sek-unternav" aria-label="Sekretariat">${SEK_BEREICHE.map(([id, text]) =>
-    `<button type="button" data-sek-aktion="bereich" data-bereich="${id}" aria-pressed="${id === aktiv}">${text}</button>`).join('')}</nav>`;
+    `<button type="button" data-sek-aktion="bereich" data-bereich="${id}" aria-pressed="${id === aktiv}">${text}</button>`).join('')}
+    <button type="button" class="sek-hd-knopf" data-sek-aktion="hansdampf" aria-expanded="${SEK.hdOffen ? 'true' : 'false'}" aria-controls="sekHansDampf" title="Allgemeiner Auftrag an Hans Dampf, nicht an einen einzelnen Vorgang gebunden">${sekIcon('pencil')} Hans Dampf</button></nav>` + sekHansDampfFeld();
 }
+
+/* Feld „Hans Dampf“ (Owner 13.12.2026): allgemeiner Auftrag ohne Vorgang, unauffällig oben im Sekretariat.
+   Der Core legt ihn in die Prompt-Inbox (QUELLE: Dashboard-Owner) — wie eine Anweisung am Terminal,
+   aber ohne Programmänderungen; Mail und Zahlung bleiben ausgeschlossen. Entwurf und Offen-Zustand
+   überstehen das Neuzeichnen der Liste (SEK.hdText / SEK.hdOffen). */
+function sekHansDampfFeld() {
+  return `<div id="sekHansDampf" class="sek-hd"${SEK.hdOffen ? '' : ' hidden'}>
+    <label for="sekHdText" class="sek-hd-titel">Auftrag an Hans Dampf – gilt allgemein, nicht nur für einen Vorgang</label>
+    <textarea id="sekHdText" rows="3" maxlength="4000" placeholder="z. B. Keine der Kfz-Versicherungen kündigen, alle weiterlaufen lassen.">${esc(SEK.hdText || '')}</textarea>
+    <div class="sek-hd-fuss">
+      <span class="sek-meta">Geht als Auftrag an cc, Herkunft „Dashboard-Owner“. Keine Programmänderungen, keine Mail, keine Zahlung. Das Ergebnis kommt als Report und in Telegram.</span>
+      <span id="sekHdStand" class="sek-meta" role="status">${esc(SEK.hdStand || '')}</span>
+      <button type="button" class="btn sek-btn-primaer" data-sek-aktion="hansdampf-senden">Übergeben</button>
+    </div>
+  </div>`;
+}
+
+function sekHansDampfUmschalten(knopf) {
+  const feld = document.getElementById('sekHansDampf');
+  if (!feld) return;
+  SEK.hdOffen = feld.hidden;
+  feld.hidden = !SEK.hdOffen;
+  knopf.setAttribute('aria-expanded', SEK.hdOffen ? 'true' : 'false');
+  if (SEK.hdOffen) document.getElementById('sekHdText')?.focus();
+}
+
+async function sekHansDampfSenden(knopf) {
+  const feld = document.getElementById('sekHdText');
+  const stand = document.getElementById('sekHdStand');
+  const text = (feld?.value || '').trim();
+  if (!text) { if (stand) stand.textContent = 'Bitte zuerst den Auftrag schreiben.'; feld?.focus(); return; }
+  knopf.disabled = true;
+  if (stand) stand.textContent = 'Wird übergeben …';
+  try {
+    const r = await sekSchreiben('/api/sekretariat/hans-dampf', { text });
+    SEK.hdText = '';
+    if (feld) feld.value = '';
+    SEK.hdStand = `Übergeben (${r.auftrag}) – das Ergebnis kommt als Report.`;
+  } catch (e) {
+    SEK.hdStand = 'Nicht übergeben: ' + (e.message || 'Fehler');
+  } finally {
+    knopf.disabled = false;
+    const st = document.getElementById('sekHdStand');
+    if (st) st.textContent = SEK.hdStand;
+  }
+}
+/* Entwurf mitschreiben, damit ein Neuzeichnen (Aktualisieren, Filter) den Text nicht verliert. */
+document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 'sekHdText') SEK.hdText = ev.target.value; });
 
 // ── Liste ────────────────────────────────────────────────────────────────
 
@@ -1359,6 +1408,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'zurueck') sekListe();
   else if (a === 'naechster') sekNaechster(el);
   else if (a === 'aktualisieren') sekAktualisieren(el);
+  else if (a === 'hansdampf') sekHansDampfUmschalten(el);
+  else if (a === 'hansdampf-senden') sekHansDampfSenden(el);
   else if (a === 'konten') showTab('banking');
   else if (a === 'freigeben-start') sekFreigabeStart(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'freigeben-jetzt') sekFreigabeJetzt(el);

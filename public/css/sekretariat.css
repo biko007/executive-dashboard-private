@@ -198,3 +198,12 @@ details:not([open]) > summary > .ic { transform: rotate(-90deg); }
 .sek-kurzfassung { margin-top: 6px; font-size: var(--fs-14, 14px); color: var(--text); overflow-wrap: anywhere; }
 .sek-einzelheiten { margin-top: 6px; font-size: var(--fs-13); color: var(--text-soft); }
 .sek-einzelheiten summary { cursor: pointer; }
+
+/* Feld „Hans Dampf“ (Owner 13.12.2026): unauffällig rechts in der Unternavigation, aufgeklappt eine schlichte Karte. */
+.sek-unternav .sek-hd-knopf { margin-left: auto; border-color: transparent; background: transparent; font-weight: 500; color: var(--text-2, #666); }
+.sek-unternav .sek-hd-knopf[aria-expanded="true"] { color: var(--text); border-color: var(--border); }
+.sek-hd { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 10px 12px; margin: -4px 0 12px; }
+.sek-hd-titel { display: block; font-size: var(--fs-13); font-weight: 600; margin-bottom: 6px; }
+.sek-hd textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--border); border-radius: 8px; resize: vertical; min-height: 64px; background: var(--surface); color: var(--text); }
+.sek-hd-fuss { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.sek-hd-fuss .sek-meta { flex: 1 1 240px; }
