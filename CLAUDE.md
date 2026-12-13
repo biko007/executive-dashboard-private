@@ -1,5 +1,7 @@
 # Executive Dashboard — CLAUDE.md
 
+**Nach `/clear` zuerst:** `../executive-agent/docs/SYSTEMHANDBUCH.md` Kapitel 1–4 und die jüngste Übergabe `../executive-agent/docs/projekt/cc-Uebergabe-<datum>.md` (Lesereihenfolge: `executive-agent/CLAUDE.md` §0). Der Stand unten ist historisch.
+
 **Stand: 2026-05-17**
 
 ## Stand 2026-05-17
