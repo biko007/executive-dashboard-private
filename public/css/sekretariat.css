@@ -200,7 +200,8 @@ details:not([open]) > summary > .ic { transform: rotate(-90deg); }
 .sek-einzelheiten summary { cursor: pointer; }
 
 /* Feld „Hans Dampf“ (Owner 13.12.2026): unauffällig rechts in der Unternavigation, aufgeklappt eine schlichte Karte. */
-.sek-unternav .sek-hd-knopf { margin-left: auto; border-color: transparent; background: transparent; font-weight: 500; color: var(--text-2, #666); }
+/* sticky rechts: Auf dem Handy wischt die Leiste seitlich; der Knopf bleibt trotzdem sichtbar. */
+.sek-unternav .sek-hd-knopf { margin-left: auto; position: sticky; right: 0; border-color: var(--border); background: var(--surface); font-weight: 500; color: var(--text-2, #666); }
 .sek-unternav .sek-hd-knopf[aria-expanded="true"] { color: var(--text); border-color: var(--border); }
 .sek-hd { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 10px 12px; margin: -4px 0 12px; }
 .sek-hd-titel { display: block; font-size: var(--fs-13); font-weight: 600; margin-bottom: 6px; }
