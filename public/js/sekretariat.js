@@ -110,6 +110,11 @@ function sekGruppe(z) {
 }
 /** Farbton und Badge einer Karte — in allen Ansichten gleich, damit ein Vorgang überall gleich aussieht. */
 function sekTon(z) {
+  /* Owner 14.12.2026: Nach „Wartet…“ zeigt die Marke sofort „Wartet: <worauf> bis <Termin>“, nie mehr „Wartet auf Ihre Freigabe“. */
+  if (z.status === 'wartet' && z.warten && z.warten.termin) {
+    const w = String(z.warten.worauf || '');
+    return { ton: 'neutral', text: `Wartet: ${w.length > 60 ? w.slice(0, 59) + '…' : w} bis ${sekDatum(z.warten.termin)}` };
+  }
   if (z.vorschlag === 'f') return { ton: 'sand', text: 'Zur Kenntnis' };
   if (z.schritt && z.schritt.art === 'freigabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Wartet auf Ihre Freigabe' };
   if (z.schritt && z.schritt.status === 'pruefen') return { ton: 'blau', text: 'Ergebnis prüfen' };
@@ -667,11 +672,12 @@ async function sekDetail(schluessel) {
       ${sekFristInfo(d.fristInfo, false)}
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
-        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wartet" data-vorgang="${esc(kurz)}" title="Wartet auf Zahlung, Antwort oder Lieferung – Notizfeld: worauf, Datum: Termin">Wartet…</button>` : ''}
+        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen" data-art="wartet" data-vorgang="${esc(kurz)}" aria-controls="sekWartenBox" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
         ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
         ${['ruhend', 'erledigt'].includes(v.status) || (v.status === 'wartet' && v.warten) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
+      ${offen || v.status === 'freigegeben' ? sekWartenBox(kurz, v) : ''}
     </article>
     ${sekZahlungVorschlagKarte(v)}
     ${sekBuchungKarte(v)}
@@ -694,7 +700,7 @@ async function sekDetail(schluessel) {
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); Notizfeld = worauf, Datum = Termin. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
@@ -1352,6 +1358,51 @@ async function sekFreigabeJetzt(knopf) {
 
 // ── Ereignisse ───────────────────────────────────────────────────────────
 
+/* „Wartet…“ (Owner 14.12.2026: „Wenn ich auf ‚Wartet …‘ klicke, springt er runter zu ‚Ihre Notizen‘ … ‚Wartet‘ ändert keinen
+   Status“). Eigener kleiner Dialog direkt am Knopf: Worauf (Pflicht) + Termin + „Auf wartet setzen“ — ein Schritt, kein
+   Umweg über das Notizfeld. Vorbelegt aus einer angekündigten Lastschrift/Zahlung (gleiche Wörter wie warten.ts). */
+function sekWartenVorschlag(v) {
+  const p = v && v.zahlungsplan;
+  const heute = sekHeute();
+  const termin = p && /^\d{4}-\d{2}-\d{2}/.test(String(p.faellig || '')) && String(p.faellig).slice(0, 10) > heute ? String(p.faellig).slice(0, 10) : '';
+  if (v && v.warten) return { worauf: v.warten.worauf || '', termin: v.warten.termin || termin };
+  if (p && p.art === 'lastschrift') return { worauf: `Lastschrift ${p.empfaenger || ''}`.trim(), termin };
+  if (p && p.art === 'erstattung') return { worauf: `Zahlung ${p.empfaenger || ''}`.trim(), termin };
+  return { worauf: '', termin };
+}
+function sekWartenBox(kurz, v) {
+  const w = sekWartenVorschlag(v);
+  const morgen = new Date(Date.parse(sekHeute() + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  return `<div id="sekWartenBox" class="sek-dkarte sek-warten-box" hidden>
+      <label class="sek-wv">Worauf <input type="text" id="sekWartenWorauf" class="input" maxlength="500" value="${esc(w.worauf)}"
+        placeholder="z. B. Lastschrift Zisch-Frisch, Antwort Hausverwaltung"></label>
+      <label class="sek-wv">Termin <input type="date" id="sekWartenTermin" min="${morgen}" value="${esc(w.termin)}"></label>
+      <label class="sek-wv"><input type="checkbox" id="sekWartenKalender"> auch im M365-Kalender</label>
+      <button class="btn sek-btn-primaer" data-sek-aktion="wartet-setzen" data-vorgang="${esc(kurz)}">Auf wartet setzen</button>
+      <button class="btn sek-btn-leise" data-sek-aktion="wartet-oeffnen">Abbrechen</button>
+      <div id="sekWartenMeldung" class="wiki-meta" role="status"></div>
+    </div>`;
+}
+function sekWartenOeffnen() {
+  const box = document.getElementById('sekWartenBox');
+  if (!box) return;
+  box.hidden = !box.hidden;
+  if (!box.hidden) { const f = document.getElementById('sekWartenWorauf'); if (f) f.focus(); }
+}
+async function sekWartenSetzen(kurz) {
+  const worauf = String((document.getElementById('sekWartenWorauf') || {}).value || '').trim();
+  const termin = String((document.getElementById('sekWartenTermin') || {}).value || '');
+  const kalender = !!(document.getElementById('sekWartenKalender') || {}).checked;
+  const m = document.getElementById('sekWartenMeldung');
+  if (worauf.length < 5) { if (m) m.textContent = 'Bitte eintragen, worauf gewartet wird (mindestens 5 Zeichen).'; document.getElementById('sekWartenWorauf')?.focus(); return; }
+  if (!termin) { if (m) m.textContent = 'Bitte einen Termin wählen: bis wann spätestens nachgesehen wird.'; document.getElementById('sekWartenTermin')?.focus(); return; }
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'wartet', text: worauf, datum: termin, ...(kalender ? { kalender: true } : {}) });
+    const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
+    await sekWeiterNachAktion(kurz, `${kurz} wartet: ${worauf} bis ${sekDatum(termin)}${kalText}`);
+  } catch (e) { if (m) m.textContent = 'Nicht gesetzt: ' + e.message; }
+}
+
 async function sekEreignis(kurz, art) {
   const text = (document.getElementById('sekText') || {}).value || '';
   const datum = (document.getElementById('sekDatum') || {}).value || '';
@@ -1450,6 +1501,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'freigeben-abbrechen') { SEK.vorschau = null; const z = document.getElementById('sekVorschau-' + el.dataset.schritt); if (z) z.innerHTML = ''; }
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
+  else if (a === 'wartet-oeffnen') sekWartenOeffnen();
+  else if (a === 'wartet-setzen') sekWartenSetzen(el.dataset.vorgang);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
   else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');

@@ -48,7 +48,7 @@ test('Wiedervorlage/Ruhen/Wartet: Häkchen geht nur bei diesen Arten mit', () =>
 test('Wartet: eigene Liste nach „In Arbeit“, Deeplink, Knopf und Pflichtangaben', () => {
   assert.match(js, /\['in-arbeit', 'In Arbeit'\], \['wartet', 'Wartet'\]/);
   assert.match(fn('function sekBereichAusAdresse'), /SEK_ANSICHTEN\.some\(\(\[id\]\) => id === liste\)\) SEK\.ansicht = liste/);
-  assert.match(js, /data-art="wartet"[^>]*>Wartet…<\/button>/);
+  assert.match(js, /data-art="wartet"[^>]*>Wartet…<\/button>/);   // seit 14.12.: öffnet den eigenen Kasten (sekretariat-wartet-knopf.test.mjs)
   const e = fn('async function sekEreignis');
   assert.match(e, /art === 'wartet' && \(text\.trim\(\)\.length < 5 \|\| !datum\)/);
   assert.match(fn('function sekKarte(z)'), /⏳ Wartet auf \$\{esc\(z\.warten\.worauf\)\} – Termin \$\{esc\(sekDatum\(z\.warten\.termin\)\)\}/);
