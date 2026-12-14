@@ -916,6 +916,9 @@ function sekBuchungKarte(v) {
       ${b.status === 'gebucht' && b.buchungId && b.betrag != null ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
         <button class="btn" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.buchungId)}">Buchung rückgängig</button>
         <span class="sek-buchung-meldung wiki-meta" role="status">Buchung #${Number(b.buchungId)} · erscheint in der Nebenkostenabrechnung</span></div>` : ''}
+      ${b.status === 'offen' && b.vorschlag ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
+        <button class="btn" data-sek-aktion="buchung-bestaetigen" data-vorgang="${esc(v.kurz || v.kennung)}">Buchen</button>
+        <span class="sek-buchung-meldung wiki-meta" role="status">Vorschlag · wird erst mit „Buchen“ gebucht, danach „Rückgängig“ möglich</span></div>` : ''}
     </section>`;
 }
 
@@ -949,6 +952,23 @@ async function sekZahlungVorschlag(knopf, ja) {
   } catch (e) {
     knopf.parentElement.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     if (m) m.textContent = 'Nicht gespeichert: ' + e.message;
+  }
+}
+
+/* Variante A (Umbau Stufe 7, Owner 14.12.2026): Buchungsvorschlag bestätigen. Der Server prüft neu (Doppelbuchung,
+   NK-Jahr, zurückgenommen) und bucht wie die Automatik; danach steht die Buchung in „Automatisch gebucht“. */
+async function sekBuchungBestaetigen(knopf) {
+  const kurz = knopf.dataset.vorgang;
+  knopf.disabled = true;
+  const m = knopf.parentElement.querySelector('.sek-buchung-meldung');
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/buchung-bestaetigen`, {});
+    await sekDetail(kurz);
+    const m2 = document.querySelector('.sek-buchung-meldung');
+    if (m2) m2.textContent = `Gebucht (#${Number(r.buchungId)}).`;
+  } catch (e) {
+    knopf.disabled = false;
+    if (m) m.textContent = 'Nicht gebucht: ' + e.message;
   }
 }
 
@@ -1120,6 +1140,20 @@ async function sekAutoBuchungen() {
       <td style="text-align:right">${euro(b.betrag)}${b.zurueckgenommen ? ' <span class="wiki-meta">zurückgenommen</span>'
         : ` <button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.id)}">Rückgängig</button><span class="sek-buchung-meldung wiki-meta" role="status"></span>`}</td>
     </tr>`).join('');
+  /* Variante A (Stufe 7): automatisch geschlossene Vorgänge der letzten 60 Tage, mit „Wieder öffnen“. */
+  const schluesse = d.schluesse || [];
+  const akteurText = { schlussregel: 'feste Regel', zahlungsabgleich: 'Zahlungseingang', aktenpruefung: 'Aktenprüfung', kalender: 'Kalender', rueckmeldung: 'Report' };
+  const schlussZeilen = schluesse.map((x) => {
+    const [akteur, ...rest] = String(x.text || '').split(': ');
+    const kurz = x.kurz || x.vorgang;
+    return `<tr${x.status === 'erledigt' ? '' : ' style="opacity:.5"'}>
+      <td>${esc(fmtDT(x.zeit))}</td>
+      <td><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(kurz)}">${esc(kurz)}</a> <span class="wiki-meta">${esc(x.titel)}</span></td>
+      <td>${esc(akteurText[akteur] || akteur)}${rest.length ? ' <span class="wiki-meta">' + esc(rest.join(': ')) + '</span>' : ''}</td>
+      <td style="text-align:right">${x.status === 'erledigt'
+        ? `<button class="btn btn-ghost" style="padding:0 6px;min-height:0" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>`
+        : `<span class="wiki-meta">jetzt ${esc(x.status)}</span>`}</td></tr>`;
+  }).join('');
   /* Sekretariat v1: eigener Unterreiter; „Konten abrufen“ steht hier statt im Listenkopf. Inhalt unverändert. */
   c.innerHTML = `
     ${sekUnternav('automatik')}
@@ -1128,6 +1162,9 @@ async function sekAutoBuchungen() {
         <button class="btn sek-btn-umriss" data-sek-aktion="konten" title="Zum Banking: „Abgleich jetzt…“ je Bank (mit pushTAN)">Konten abrufen →</button></div>
       ${d.buchungen.length ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Objekt</th><th>Lieferant · Rechnung</th><th>Kostenart</th><th style="text-align:right">Betrag</th></tr>${zeilen}</table>`
         : '<div class="empty">Noch nichts automatisch gebucht.</div>'}
+      <div class="sek-auto-kopf" style="margin-top:14px"><span><b>Automatisch geschlossen</b> <span class="wiki-meta">letzte 60 Tage · nur unter 10.000 € und ohne Ihre Entscheidung in den letzten 24 h</span></span></div>
+      ${schluesse.length ? `<table style="width:100%;margin-top:8px"><tr><th>Zeit</th><th>Vorgang</th><th>Grund</th><th></th></tr>${schlussZeilen}</table>`
+        : '<div class="empty">Noch nichts automatisch geschlossen.</div>'}
       <div class="system-hinweis" style="margin-top:8px">Den Abschluss der Nebenkostenabrechnung machen weiterhin Sie. Umlagefähige Posten sehen Sie dort mit Kennzeichnung; nicht umlagefähige (Reparaturen, „Kostenart prüfen“) erscheinen nur hier.</div>
     </div>`;
 }
@@ -1530,6 +1567,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'bezug-entfernen') sekBezugEntfernen(el.dataset.vorgang, el.dataset.bezug);
   else if (a === 'vermerk') sekVermerk(el.dataset.vorgang);
   else if (a === 'buchung-rueckgaengig') sekBuchungRueckgaengig(el);
+  else if (a === 'buchung-bestaetigen') sekBuchungBestaetigen(el);
   else if (a === 'zahlung-ja') sekZahlungVorschlag(el, true);
   else if (a === 'zahlung-nein') sekZahlungVorschlag(el, false);
   else if (a === 'auto-buchungen') { window.scrollTo(0, 0); sekAutoBuchungen(); }
