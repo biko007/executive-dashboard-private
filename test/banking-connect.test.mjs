@@ -234,12 +234,12 @@ test('Inhaber: Gesellschaften alphabetisch, dann privat, Immobilien, offen; Darl
   const k = (id, ownerName, displayName, bal, accountType) => ({ id, ownerName, displayName, currentBalance: bal, currency: 'EUR', accountType, status: 'active' });
   const g = bankingNachInhaber([
     k(1, 'La Perla GmbH', 'Darlehen …4413', -620444.85, 'darlehen'),
-    k(2, 'Jürgen Bickel', 'Immobilien Bickel — Mietkonto', 83122.19),
+    k(7, 'Jürgen Bickel', 'KSK · JB · Miete & Privat · 9268', 83122.19),
     k(3, 'La Perla GmbH', 'La Perla GmbH — Geschäftsgiro', 11213.34),
-    k(4, null, 'Stromkonto MG24 (…8621)', 1612.61),
+    k(41, null, 'KSK · JB · Mieterstrom MG24 · 8621', 1612.61),
     k(5, 'Sängerheim Holding GmbH', 'Sängerheim', 17173.71),
     k(6, 'bikolino GmbH', 'bikolino', 3944.49),
-    k(7, 'Jürgen Bickel (zahlt)', 'Kreditkarte …6411 (Claudia, zahlt Owner)', -705.74),
+    k(137, 'Jürgen Bickel (zahlt)', 'VOBA · Claudia · Visa · 6411', -705.74),
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(g.map(x => x.inhaber))), ['bikolino GmbH', 'La Perla GmbH', 'Sängerheim Holding GmbH', 'Jürgen Bickel privat', 'Jürgen Bickel – Immobilien', 'Zuordnung offen']);
   const lp = g.find(x => x.inhaber === 'La Perla GmbH');
@@ -247,7 +247,7 @@ test('Inhaber: Gesellschaften alphabetisch, dann privat, Immobilien, offen; Darl
   assert.match(lp.summeText, /11\.213,34/);
   assert.doesNotMatch(lp.summeText, /620/);
   assert.match(lp.darlehenText, /-620\.444,85/);
-  assert.deepEqual(JSON.parse(JSON.stringify(g.find(x => x.inhaber === 'Jürgen Bickel privat').konten.map(a => a.id))), [7]);
+  assert.deepEqual(JSON.parse(JSON.stringify(g.find(x => x.inhaber === 'Jürgen Bickel privat').konten.map(a => a.id))), [137]);
 });
 
 test('Inhaber wird nie aus der Bezeichnung geraten: leerer Inhaber = Zuordnung offen', () => {
@@ -259,7 +259,9 @@ test('Inhaber wird nie aus der Bezeichnung geraten: leerer Inhaber = Zuordnung o
 test('Inhaber in Bank-Schreibweise: Jürgen-Varianten → privat, Firmen ohne Groß-/Kleinschreibung zusammen', () => {
   const { bankingNachInhaber, bankingInhaberGruppe } = ladeInhaber();
   assert.equal(bankingInhaberGruppe({ ownerName: 'BICKEL, JUERGEN', displayName: 'Giro' }), 'Jürgen Bickel privat');
-  assert.equal(bankingInhaberGruppe({ ownerName: 'Herrn Jürgen Bickel', displayName: 'Stromkonto N24' }), 'Jürgen Bickel – Immobilien');
+  assert.equal(bankingInhaberGruppe({ id: 6, ownerName: 'Herrn Jürgen Bickel', displayName: 'KSK · JB · Mieterstrom MG24 · 8621' }), 'Jürgen Bickel – Immobilien');
+  // Immobilien nach Konto-ID, nie nach Bezeichnung (Owner 14.12.2026: Konten umbenannt)
+  assert.equal(bankingInhaberGruppe({ id: 107, ownerName: 'Jürgen Bickel', displayName: 'Mietkonto' }), 'Jürgen Bickel privat');
   assert.equal(bankingInhaberGruppe({ ownerName: 'Claudia Link / Jürgen Bickel', displayName: 'Karte' }), 'Claudia Link / Jürgen Bickel');
   const g = bankingNachInhaber([
     { id: 1, ownerName: 'La Perla GmbH', currentBalance: 1, currency: 'EUR' },
@@ -272,6 +274,6 @@ test('Inhaber in Bank-Schreibweise: Jürgen-Varianten → privat, Firmen ohne Gr
 
 test('KSK-Schreibweise „Bickel / Jürgen“ ist Jürgen Bickel (Stromkonto → Immobilien)', () => {
   const { bankingInhaberGruppe } = ladeInhaber();
-  assert.equal(bankingInhaberGruppe({ ownerName: 'Bickel / Jürgen', displayName: 'Stromkonto MG24 (…8621)' }), 'Jürgen Bickel – Immobilien');
+  assert.equal(bankingInhaberGruppe({ id: 6, ownerName: 'Bickel / Jürgen', displayName: 'KSK · JB · Mieterstrom MG24 · 8621' }), 'Jürgen Bickel – Immobilien');
   assert.equal(bankingInhaberGruppe({ ownerName: 'Bickel / Jürgen', displayName: 'Giro' }), 'Jürgen Bickel privat');
 });

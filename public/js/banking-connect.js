@@ -151,13 +151,16 @@ function istDarlehen(acct) {
    `ownerName` (banking_accounts.owner_name: FinTS-Stammdaten oder vom Owner
    gesetzt) — er wird NIE aus Bezeichnung oder Kontonummer geraten. Ohne Inhaber
    steht ein Konto unter „Zuordnung offen", bis der Owner entscheidet.
-   Einzige Ableitung aus der Bezeichnung: Ist der Inhaber Jürgen Bickel und heißt
-   das Konto Mietkonto/Immobilien/Stromkonto, steht es in der Untergruppe
-   „Jürgen Bickel – Immobilien" (Owner-Vorgabe); alles andere von ihm, auch
-   Claudias Karte mit dem Zusatz „(zahlt)", unter „Jürgen Bickel privat". */
+   Ist der Inhaber Jürgen Bickel und ist es eines seiner Immobilienkonten (nach
+   Konto-ID, nicht nach Bezeichnung — Owner 14.12.2026: alle Konten umbenannt),
+   steht es in der Untergruppe „Jürgen Bickel – Immobilien" (Owner-Vorgabe); alles
+   andere von ihm, auch Claudias Karte mit dem Zusatz „(zahlt)", unter
+   „Jürgen Bickel privat". */
 const BANK_INHABER_OFFEN = 'Zuordnung offen';
 const BANK_JB_PRIVAT = 'Jürgen Bickel privat';
 const BANK_JB_IMMO = 'Jürgen Bickel – Immobilien';
+/* banking_accounts.id: 6 = KSK · JB · Mieterstrom MG24 · 8621, 7 = KSK · JB · Miete & Privat · 9268. */
+const BANK_JB_IMMO_KONTEN = [6, 7];
 
 /* Banken liefern den Inhaber in eigener Schreibweise („BICKEL, JUERGEN“,
    „Herrn Jürgen Bickel“, Großbuchstaben). Für den Vergleich wird normalisiert:
@@ -182,7 +185,7 @@ function bankingInhaberGruppe(acct) {
   const inhaber = String(acct.ownerName || '').trim();
   if (!inhaber) return BANK_INHABER_OFFEN;
   if (bankingIstJuergen(inhaber)) {
-    return /immobilien|mietkonto|stromkonto/i.test(String(acct.displayName || '')) ? BANK_JB_IMMO : BANK_JB_PRIVAT;
+    return BANK_JB_IMMO_KONTEN.includes(Number(acct.id)) ? BANK_JB_IMMO : BANK_JB_PRIVAT;
   }
   return inhaber;
 }
