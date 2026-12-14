@@ -27,3 +27,12 @@ test('alle Statusknöpfe gehen über sekDarf', () => {
     for (const m of js.matchAll(new RegExp(`\\$\\{([^}]*?)\\? \`<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="${art}"`, 'g'))) assert.match(m[1], /^sekDarf\(d, /);
   }
 });
+
+test('Stufe 3: Marke für „Entwurf senden“ und „Was stattdessen?“, kein Freigabeknopf dafür', () => {
+  const a2 = js.indexOf('function sekTon');
+  const sekDatum = (x) => x;
+  const sekTon = new Function('sekDatum', 'SEK_STATUS', js.slice(a2, js.indexOf('\n}\n', a2) + 2) + '\nreturn sekTon;')(sekDatum, {});
+  assert.equal(sekTon({ status: 'offen', schritt: { art: 'aufgabe', status: 'offen' } }).text, 'Entwurf erstellt – bitte senden');
+  assert.equal(sekTon({ status: 'offen', schritt: { art: 'rueckfrage', status: 'offen' } }).text, 'Was stattdessen?');
+  assert.match(js, /const offen = schritte\.filter\(\(s\) => s\.status === 'offen' && s\.art === 'freigabe'\);/);
+});

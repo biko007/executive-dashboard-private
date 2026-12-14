@@ -122,6 +122,9 @@ function sekTon(z) {
     return { ton: 'neutral', text: `Wartet: ${w.length > 60 ? w.slice(0, 59) + '…' : w} bis ${sekDatum(z.warten.termin)}` };
   }
   if (z.vorschlag === 'f') return { ton: 'sand', text: 'Zur Kenntnis' };
+  /* Umbau Stufe 3: Owner-Aufgabe nach gefundenem Entwurf und Rückfrage nach Ablehnen (Core: anzeigeVon). */
+  if (z.schritt && z.schritt.art === 'aufgabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Entwurf erstellt – bitte senden' };
+  if (z.schritt && z.schritt.art === 'rueckfrage' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Was stattdessen?' };
   if (z.schritt && z.schritt.art === 'freigabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Wartet auf Ihre Freigabe' };
   if (z.schritt && z.schritt.status === 'pruefen') return { ton: 'blau', text: 'Ergebnis prüfen' };
   if (z.status === 'freigegeben' || (z.schritt && z.schritt.status === 'uebergeben')) return { ton: 'neutral', text: 'In Arbeit (cc)' };
@@ -626,6 +629,8 @@ function sekSchrittKasten(d, kurz) {
            <details class="sek-einzelheiten"><summary>Einzelheiten für cc</summary>${sekSchrittHtml(v.naechsterSchritt)}</details>`
         : sekSchrittHtml(v.naechsterSchritt)}
       ${offen.length ? `<div class="sek-folge">Bei „Freigeben“: ${esc(sekFreigabeFolge(v.vorschlag, v.absender))}. Vorher zeigt ein Fenster den genauen Auftrag.</div>` : ''}
+      ${schritte.some((s) => s.status === 'offen' && s.art === 'aufgabe') ? '<div class="sek-folge">Der Entwurf liegt im Postfach. Senden Sie ihn dort; der Versand wird erkannt und der Vorgang wartet dann auf Antwort. Nicht senden? Dann „Erledigt“.</div>' : ''}
+      ${schritte.some((s) => s.status === 'offen' && s.art === 'rueckfrage') ? '<div class="sek-folge">Vorschlag abgelehnt. Ein neuer Vorschlag kommt aus der nächsten Prüfung – oder Sie geben unten eine Anweisung.</div>' : ''}
       ${offen.length && anweisungen.length ? `<div class="sek-folge">Ihre Anweisung ${anweisungen.map((a) => '„' + esc(a) + '“').join(', ')} geht mit in den Auftrag und hat Vorrang vor „Nächster Schritt“.</div>` : ''}
       ${knoepfe.length ? `<div class="sek-k-aktionen">${knoepfe.join('')}</div>` : ''}
       ${offen.map((s) => `<div id="sekVorschau-${s.id}"></div>`).join('')}
