@@ -675,7 +675,8 @@ async function sekDetail(schluessel) {
         ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen" data-art="wartet" data-vorgang="${esc(kurz)}" aria-controls="sekWartenBox" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
         ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
         ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
-        ${['ruhend', 'erledigt'].includes(v.status) || (v.status === 'wartet' && v.warten) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+        <!-- Owner 14.12.2026 12:28 („Ja“, Abnahmekriterium 5 „Kein Vorgang geht verloren“): auch abgelegt und wartet ohne Termin (Altbestand) wieder zu öffnen. -->
+        ${['ruhend', 'erledigt', 'abgelegt', 'wartet'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
       ${offen || v.status === 'freigegeben' ? sekWartenBox(kurz, v) : ''}
     </article>

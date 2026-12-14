@@ -31,9 +31,10 @@ test('Tabellen werden gerendert', () => {
   assert.match(r.html, /<table>[\s\S]*<td>1<\/td>/);
 });
 
-test('das echte Handbuch rendert: drei Schaubilder, Kapitel 1–8 im Inhaltsverzeichnis', { skip: !fs.existsSync(HANDBUCH_PFAD) }, () => {
+test('das echte Handbuch rendert: vier Schaubilder, Kapitel 1–8 im Inhaltsverzeichnis', { skip: !fs.existsSync(HANDBUCH_PFAD) }, () => {
   const r = ladeHandbuch();
-  assert.equal(r.mermaid, 3);
+  /* Seit 14.12.2026 vier: Übergangstabelle Vorgangsstatus (Handbuch 4.2a, Umbauplan Stufe 1) — wie systemhandbuch.test.ts im executive-agent. */
+  assert.equal(r.mermaid, 4);
   assert.ok(r.toc.filter((t) => t.ebene === 2).length >= 9);
   assert.match(r.titel, /Systemhandbuch/);
 });
