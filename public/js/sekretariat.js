@@ -36,6 +36,12 @@ const SEK_GRUPPEN = [
 ];
 /* Ein- und Ausfilter der Filterleiste (aufgeklappt unter „Filter“), mit Klartext für die aktiven Chips. */
 const SEK_FILTER_NAMEN = { objekt: 'Objekt', mandant: 'Mandant', vorschlag: 'Art', frist_bis: 'Frist bis', wartetage: 'Wartezeit', delegiert: 'Delegation' };
+/* Umbau Stufe 2 (14.12.2026): Statusknöpfe nur bei erlaubtem Übergang. Die Erlaubnis kommt aus der Übergangstabelle
+   des Core (`aktionen` in Liste und Detail); fehlt sie (alter Core), gilt die bisherige Statusliste. */
+function sekDarf(obj, aktion, bisher) {
+  const a = obj && obj.aktionen;
+  return a && typeof a[aktion] === 'boolean' ? bisher && a[aktion] : bisher;
+}
 const SEK_STATUS = { offen: 'offen', wartet: 'wartet', ruhend: 'ruhend', freigegeben: 'freigegeben – cc arbeitet', erledigt: 'erledigt', abgelegt: 'abgelegt' };
 const SEK_SCHRITT = { offen: 'wartet auf Ihre Freigabe', freigegeben: 'freigegeben', uebergeben: 'an cc übergeben', pruefen: 'Ergebnis prüfen', erledigt: 'erledigt', abgelehnt: 'abgelehnt', erloschen: 'erloschen' };
 const SEK_EREIGNIS = { kommentar: 'Kommentar', anweisung: 'Anweisung', entscheidung: 'Entscheidung', freigabe: 'Freigabe', ablehnung: 'Ablehnung',
@@ -378,8 +384,8 @@ function sekAktionen(z) {
       ${freigabe ? `<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${kurz}" data-schritt="${z.schritt.id}">Freigeben</button>
         ${z.kurzfassung && ['a', 'b', 'd'].includes(z.vorschlag) ? '' : `<span class="sek-folge">${esc(sekFreigabeFolge(z.vorschlag, z.absender))}</span>`}` : ''}
       <span class="sek-rechts">
-        ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
-        ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
+        ${sekDarf(z, 'ruhend', ['offen', 'wartet', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
+        ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
       </span>
     </div>`;
 }
@@ -412,8 +418,8 @@ function sekEinzeiler(z) {
       <a href="#" class="sek-z-titel" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a>
       ${z.betrag ? `<span class="sek-betrag">${esc(sekEuro(z.betrag))}</span>` : ''}
       <span class="sek-z-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
-      ${['offen', 'wartet', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}">Ruhen lassen</button>` : ''}
-      ${['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}">Erledigt</button>` : ''}
+      ${sekDarf(z, 'ruhend', ['offen', 'wartet', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}">Ruhen lassen</button>` : ''}
+      ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}">Erledigt</button>` : ''}
     </div>`;
 }
 
@@ -672,11 +678,11 @@ async function sekDetail(schluessel) {
       ${sekFristInfo(d.fristInfo, false)}
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
-        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen" data-art="wartet" data-vorgang="${esc(kurz)}" aria-controls="sekWartenBox" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
-        ${offen || v.status === 'freigegeben' ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
-        ${offen || ['ruhend', 'freigegeben'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
+        ${sekDarf(d, 'wartet', offen || v.status === 'freigegeben') ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen" data-art="wartet" data-vorgang="${esc(kurz)}" aria-controls="sekWartenBox" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
+        ${sekDarf(d, 'ruhend', offen || v.status === 'freigegeben') ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+        ${sekDarf(d, 'erledigt', offen || ['ruhend', 'freigegeben'].includes(v.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
         <!-- Owner 14.12.2026 12:28 („Ja“, Abnahmekriterium 5 „Kein Vorgang geht verloren“): auch abgelegt und wartet ohne Termin (Altbestand) wieder zu öffnen. -->
-        ${['ruhend', 'erledigt', 'abgelegt', 'wartet'].includes(v.status) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
+        ${sekDarf(d, 'aufwecken', ['ruhend', 'erledigt', 'abgelegt', 'wartet'].includes(v.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
       ${offen || v.status === 'freigegeben' ? sekWartenBox(kurz, v) : ''}
     </article>

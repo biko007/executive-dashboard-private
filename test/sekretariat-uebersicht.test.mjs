@@ -37,8 +37,8 @@ test('Übersicht: „Ruhen lassen“ für offene/wartende Vorgänge (Owner 08.12
   assert.match(js, /\{ art, text, datum: datum \|\| undefined \}/);
 });
 test('„Ruhen lassen“/„Erledigt“ auch bei freigegeben (Kenntnis mit „Ergebnis prüfen“)', () => {
-  assert.match(js, /\['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend"/);
-  assert.match(js, /\['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt"/);
+  assert.match(js, /sekDarf\(z, 'ruhend', \['offen', 'wartet', 'freigegeben'\]\.includes\(z\.status\)\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend"/);
+  assert.match(js, /sekDarf\(z, 'erledigt', \['offen', 'wartet', 'ruhend', 'freigegeben'\]\.includes\(z\.status\)\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt"/);
 });
 test('Hinweis unter den Knöpfen; Notizfeld und Eingaben in Seitenschrift (Owner 08.12.2026)', () => {
   assert.match(js, /const SEK_KNOPF_HINWEIS = '<b>Ruhen lassen:<\/b>/);
