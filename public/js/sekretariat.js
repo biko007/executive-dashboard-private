@@ -996,7 +996,7 @@ function sekZahlungTabelle(zeilen, mitKonto, konten) {
   return `<table class="sek-zahl-tab" style="width:100%;margin-top:8px"><tr><th>Fällig</th><th>Vorgang</th><th>Empfänger · Zweck</th>${mitKonto ? '<th>Konto</th>' : ''}<th style="text-align:right">Betrag</th></tr>
     ${zeilen.map((z) => `<tr${z.ueberfaellig ? ' class="sek-spaet"' : ''}>
       <td>${z.faellig ? esc(sekDatum(z.faellig)) + (z.ueberfaellig ? ' ⚠️' : '') : '–'}</td>
-      <td><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.vorgang)}">${esc(z.kurz || z.titel)}</a></td>
+      <td>${z.vorgang ? `<a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.vorgang)}">${esc(z.kurz || z.titel)}</a>` : `<span class="wiki-meta">${z.ausBank === 'karte' ? 'Kartenabrechnung' : 'aus Bank, wiederkehrend'}</span>`}</td>
       <td>${esc(z.empfaenger || '')}${z.zweck ? ' · ' + esc(z.zweck) : ''}${z.frage ? `<div class="wiki-meta">${esc(z.frage)}</div>` : ''}</td>
       ${mitKonto ? `<td>${z.konto ? esc(kontoName(z.konto)) : '–'}</td>` : ''}
       <td style="text-align:right">${euro(z.betrag)}</td></tr>`).join('')}</table>`;
@@ -1028,6 +1028,7 @@ async function sekZahlungen() {
     ${block('Selbst überweisen', d.ueberweisen, 'Nach Fälligkeit, überfällige oben.', true)}
     ${block('Unklar', d.unklar, 'Betrag, Konto oder Art nicht eindeutig – im Vorgang klären (Anweisung oder Erledigt).', false)}
     ${block('Wird abgebucht', d.abbuchung, 'Lastschrift, Karte, PayPal – nur zur Kontrolle.', true)}
+    ${block('Erwartet aus der Bank', d.wiederkehrend || [], 'Ohne Vorgang: wiederkehrende Lastschriften und Daueraufträge (mind. 3 Monate, fester Tag) und Kartenabrechnungen (Kartensaldo) – hochgerechnet aus den Bankumsätzen.', true)}
     ${block('Geld kommt zurück', d.eingang, 'Erstattungen und Gutschriften, die noch ausstehen.', false)}
     ${sekBewegungenBlock(bew, euro)}
     ${sekQuellenBlock(quellen)}

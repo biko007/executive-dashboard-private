@@ -29,6 +29,8 @@ function liqZeilen(d, zeitraum, tage) {
   const alle = [
     ...d.ueberweisen.map((z) => ({ ...z, unklar: false })),
     ...d.abbuchung.map((z) => ({ ...z, unklar: false })),
+    /* Owner 15.12.2026: wiederkehrende Abbuchungen und Kartenabrechnungen ohne Vorgang, aus den Bankumsätzen hochgerechnet. */
+    ...(d.wiederkehrend || []).map((z) => ({ ...z, unklar: false })),
     ...d.unklar.filter((z) => z.art === 'ueberweisen' && z.betrag != null).map((z) => ({ ...z, unklar: true })),
   ];
   return alle.filter((z) => zeitraum === 'alle' || !z.faellig || z.faellig <= bis);
@@ -64,13 +66,13 @@ function liqTabelle(zeilen, z, konten) {
   const kopf = [['faellig', 'Fällig'], ['konto', 'Konto'], ['empfaenger', 'Empfänger · Zweck'], ['objekt', 'Objekt'], ['art', 'Art'], ['betrag', 'Betrag']]
     .map(([k, t]) => `<th${k === 'betrag' ? ' style="text-align:right"' : ''}><a href="#" data-liq-sort="${k}">${t}${z.sort === k ? (z.ab ? ' ▲' : ' ▼') : ''}</a></th>`).join('') + '<th>Vorgang</th>';
   const zeile = (r) => `<tr${r.ueberfaellig ? ' class="sek-spaet"' : ''}>
-      <td>${esc(liqDatum(r.faellig))}${r.ueberfaellig ? ' ⚠️' : ''}</td>
+      <td>${esc(liqDatum(r.faellig))}${r.ueberfaellig ? ' ⚠️' : ''}${r.faelligAusFrist ? ' <span class="wiki-meta">Frist</span>' : ''}</td>
       <td>${r.konto ? esc(liqKontoName(r.konto, konten, true)) + (r.kontoVermutet ? ' <span class="wiki-meta">vermutet</span>' : '') : '<span class="wiki-meta">offen</span>'}</td>
       <td>${esc(r.empfaenger || '–')}${r.zweck ? ' · ' + esc(r.zweck) : ''}${r.unklar ? `<div class="wiki-meta">⚠ unklar: ${esc(r.frage || '')}</div>` : ''}</td>
       <td>${esc(r.objekt || '–')}</td>
-      <td>${esc(LIQ_ART[r.art] || r.art)}</td>
+      <td>${esc(r.ausBank === 'karte' ? 'Kartenabrechnung' : r.ausBank ? 'wiederkehrend' : (LIQ_ART[r.art] || r.art))}</td>
       <td style="text-align:right">${liqEuro(r.betrag)}</td>
-      <td><a href="/dashboard/?tab=sekretariat&amp;vorgang=${encodeURIComponent(r.vorgang)}">${esc(r.kurz || r.titel)}</a></td></tr>`;
+      <td>${r.vorgang ? `<a href="/dashboard/?tab=sekretariat&amp;vorgang=${encodeURIComponent(r.vorgang)}">${esc(r.kurz || r.titel)}</a>` : `<span class="wiki-meta">aus Bank</span>`}</td></tr>`;
   const sortiert = [...zeilen].sort(liqVergleich(z.sort, z.ab));
   if (!z.gruppiert) return `<table style="width:100%;margin-top:8px"><tr>${kopf}</tr>${sortiert.map(zeile).join('')}</table>`;
   const gruppen = new Map();
@@ -105,7 +107,7 @@ function liqZeichnen(c, d) {
   const wahl = (wert, text) => `<button type="button" class="btn ${liqZustand.zeitraum === wert ? '' : 'btn-ghost'}" data-liq-zeitraum="${wert}">${text}</button>`;
   c.innerHTML = `<section class="sek-dkarte"><h2>Liquidität</h2>
       <div><b>${zeilen.length} Zahlung${zeilen.length === 1 ? '' : 'en'} · ${liqEuro(summe)}</b>${faellig.length ? ` · <span class="sek-spaet">${faellig.length} fällig/überfällig · ${liqEuro(faellig.reduce((a, r) => a + (r.betrag || 0), 0))}</span>` : ''}</div>
-      <div class="wiki-meta">Stand ${esc(liqDatum(d.stand))} · nur Anzeige, überwiesen wird nichts · Bezahltes fällt heraus, sobald der Bankumsatz zugeordnet ist · „vermutet“ = Konto der letzten Zahlung an diesen Empfänger (gleicher Inhaber)</div>
+      <div class="wiki-meta">Stand ${esc(liqDatum(d.stand))} · nur Anzeige, überwiesen wird nichts · Bezahltes fällt heraus, sobald der Bankumsatz zugeordnet ist · „vermutet“ = Konto der letzten Zahlung an diesen Empfänger (gleicher Inhaber) · „wiederkehrend“/„Kartenabrechnung“ = ohne Vorgang aus den Bankumsätzen hochgerechnet · „Frist“ = Fälligkeit aus der Frist des Vorgangs</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${wahl('kurz', `fällig + ${LIQ_TAGE} Tage`)}${wahl('alle', 'alle offenen')}
         <label style="margin-left:12px"><input type="checkbox" data-liq-gruppiert${liqZustand.gruppiert ? ' checked' : ''}> je Konto gruppieren</label></div>
       ${zeilen.length ? liqTabelle(zeilen, liqZustand, d.konten || []) : '<div class="empty">Keine Zahlungen im Zeitraum.</div>'}

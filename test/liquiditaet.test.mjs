@@ -60,3 +60,17 @@ test('Kontoname statt „…Endziffern“ (Owner 15.12.2026): Kopf voller Name, 
   assert.ok(!h.includes('…9268'), 'keine doppelte Endziffer');
   assert.match(h, /<td>Miete &amp; Privat · 9268 <span class="wiki-meta">vermutet<\/span>/);
 });
+
+test('Bankzeilen (Owner 15.12.2026): wiederkehrend und Kartenabrechnung ohne Vorgang, Frist-Kennzeichen', () => {
+  const bank = [
+    { vorgang: '', kurz: null, titel: 'wiederkehrend', objekt: null, art: 'lastschrift', betrag: 1762.97, empfaenger: 'AOK Baden-Wuerttemberg', faellig: '2026-12-26', ueberfaellig: false, konto: '4305', zweck: 'wiederkehrend, 4 Monate', frage: null, ausBank: 'wiederkehrend' },
+    { vorgang: '', kurz: null, titel: 'Kartenabrechnung', objekt: null, art: 'karte', betrag: 8667.87, empfaenger: 'Kartenabrechnung Visa', faellig: '2027-01-04', ueberfaellig: false, konto: '0001', zweck: 'ca.', frage: null, ausBank: 'karte' },
+  ];
+  const dd = { ...d, wiederkehrend: bank, abbuchung: [zeile('d', '2026-12-17', 85.45, '0028', { art: 'lastschrift', faelligAusFrist: true })] };
+  assert.deepEqual(f.liqZeilen(dd, 'kurz', 14).map((z) => z.empfaenger).filter((e) => !e.startsWith('E ')), ['AOK Baden-Wuerttemberg']);
+  const h = f.liqTabelle(f.liqZeilen(dd, 'alle', 14), { sort: 'faellig', ab: true, gruppiert: false }, []);
+  assert.match(h, /<td>wiederkehrend<\/td>/);
+  assert.match(h, /<td>Kartenabrechnung<\/td>/);
+  assert.match(h, /<span class="wiki-meta">aus Bank<\/span>/);
+  assert.match(h, /17\.12\.2026 <span class="wiki-meta">Frist<\/span>/);
+});
