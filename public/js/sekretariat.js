@@ -283,6 +283,7 @@ function sekHansDampfFeld() {
     <div class="sek-hd-fuss">
       <span class="sek-meta">Geht als Auftrag an cc, Herkunft „Dashboard-Owner“. Keine Programmänderungen, keine Mail, keine Zahlung. Das Ergebnis kommt als Report und in Telegram.</span>
       <span id="sekHdStand" class="sek-meta" role="status">${esc(SEK.hdStand || '')}</span>
+      <span id="sekHdKosten" class="sek-meta" title="Gesprächskosten Hans Dampf (Telegram), selbst gerechnet nach Preisliste">${esc(SEK.hdKosten || '')}</span>
       <button type="button" class="btn sek-btn-primaer" data-sek-aktion="hansdampf-senden">Übergeben</button>
     </div>
   </div>`;
@@ -294,7 +295,19 @@ function sekHansDampfUmschalten(knopf) {
   SEK.hdOffen = feld.hidden;
   feld.hidden = !SEK.hdOffen;
   knopf.setAttribute('aria-expanded', SEK.hdOffen ? 'true' : 'false');
-  if (SEK.hdOffen) document.getElementById('sekHdText')?.focus();
+  if (SEK.hdOffen) { document.getElementById('sekHdText')?.focus(); sekHansDampfKosten(); }
+}
+
+/* Kostenspalte (Bauauftrag 15.12.2026, Punkt 9): heute / 7 / 30 Tage, API oder Abo. Fehler bleiben still. */
+async function sekHansDampfKosten() {
+  try {
+    const k = await apiFetch('/api/sekretariat/hans-dampf-kosten');
+    const usd = (x) => (Number(x) || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+    const abo = (k.abrechnung && k.abrechnung.abo) > 0 ? ` (davon Abo-Gegenwert ${usd(k.abrechnung.abo)})` : '';
+    SEK.hdKosten = `Gespräch: heute ${usd(k.heute)} · 7 Tage ${usd(k.tage7)} · 30 Tage ${usd(k.tage30)}${abo}`;
+    const el = document.getElementById('sekHdKosten');
+    if (el) el.textContent = SEK.hdKosten;
+  } catch { /* Anzeige ist Beiwerk */ }
 }
 
 async function sekHansDampfSenden(knopf) {
