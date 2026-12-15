@@ -1013,7 +1013,6 @@ function showApp() {
 const DASHBOARD_TABS = [
   { id: 'heute',      label: 'Heute',           icon: 'sun' },
   { id: 'sekretariat', label: 'Sekretariat',    kurz: 'Sekr.',     icon: 'list-checks' },
-  { id: 'liquiditaet', label: 'Liquidität',     kurz: 'Liqui.',    icon: 'activity' },   /* Owner 13.12.2026: fällige Zahlungen je Konto */
   { id: 'health',     label: 'Gesundheit',      icon: 'heart-pulse' },
   { id: 'trips',      label: 'Reisen',          icon: 'plane' },
   { id: 'snow',       label: 'Snow Monitor',    kurz: 'Snow',      icon: 'snowflake' },
@@ -1030,6 +1029,7 @@ const DASHBOARD_TABS = [
   { id: 'agents',     label: 'Automatisierung', kurz: 'Automatik', icon: 'refresh-cw' },
   { id: 'status',     label: 'Status',          icon: 'plug' },
   { id: 'system',     label: 'System',          icon: 'info' },
+  { id: 'liquiditaet', label: 'Liquidität',     kurz: 'Liqui.',    icon: 'activity' },   /* Owner 13.12.2026: fällige Zahlungen je Konto; 15.12.2026 „button ans ende des menus setzen“ */
 ].filter(t => !(t.id === 'trading' && window.DASHBOARD_FLAGS?.tradingPausiert)); /* Trading pausiert (Owner 29.11.2026): Reiter aus, Code bleibt */
 const DASHBOARD_TAB_IDS = DASHBOARD_TABS.map(t => t.id);
 

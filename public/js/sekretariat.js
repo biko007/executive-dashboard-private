@@ -988,14 +988,17 @@ async function sekBuchungRueckgaengig(knopf) {
 
 /* Zahlungslauf (Owner 09.12.2026): was Sie überweisen müssen, was abgebucht wird, was zurückkommt, was unklar ist.
    Nur Anzeige — es wird nichts überwiesen. Bezahltes verschwindet, sobald der Bankumsatz zugeordnet ist. */
-function sekZahlungTabelle(zeilen, mitKonto) {
+function sekZahlungTabelle(zeilen, mitKonto, konten) {
+  /* Kontoname statt „…Endziffern“ (Owner 15.12.2026); ohne Bank und Inhaber, z. B. „Miete & Privat · 9268“. */
+  const kontoName = (ende) => { const k = (konten || []).find((x) => x.konto === '…' + ende); const t = k && k.name ? String(k.name).split(' · ') : null;
+    return t ? (t.length >= 4 ? t.slice(2).join(' · ') : k.name) : '…' + ende; };
   const euro = (n) => n == null ? '–' : n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   return `<table class="sek-zahl-tab" style="width:100%;margin-top:8px"><tr><th>Fällig</th><th>Vorgang</th><th>Empfänger · Zweck</th>${mitKonto ? '<th>Konto</th>' : ''}<th style="text-align:right">Betrag</th></tr>
     ${zeilen.map((z) => `<tr${z.ueberfaellig ? ' class="sek-spaet"' : ''}>
       <td>${z.faellig ? esc(sekDatum(z.faellig)) + (z.ueberfaellig ? ' ⚠️' : '') : '–'}</td>
       <td><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.vorgang)}">${esc(z.kurz || z.titel)}</a></td>
       <td>${esc(z.empfaenger || '')}${z.zweck ? ' · ' + esc(z.zweck) : ''}${z.frage ? `<div class="wiki-meta">${esc(z.frage)}</div>` : ''}</td>
-      ${mitKonto ? `<td>${z.konto ? '…' + esc(z.konto) : '–'}</td>` : ''}
+      ${mitKonto ? `<td>${z.konto ? esc(kontoName(z.konto)) : '–'}</td>` : ''}
       <td style="text-align:right">${euro(z.betrag)}</td></tr>`).join('')}</table>`;
 }
 async function sekZahlungen() {
@@ -1013,7 +1016,7 @@ async function sekZahlungen() {
   const euro = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const summe = (l) => l.reduce((a, z) => a + (z.betrag || 0), 0);
   const block = (titel, liste, hinweis, mitKonto) => `<section class="sek-dkarte"><h3>${titel} <span class="sek-zahl">${liste.length}</span>${liste.length ? ` <span class="wiki-meta">${euro(summe(liste))}</span>` : ''}</h3>
-      <div class="wiki-meta">${hinweis}</div>${liste.length ? sekZahlungTabelle(liste, mitKonto) : '<div class="empty">Nichts offen.</div>'}</section>`;
+      <div class="wiki-meta">${hinweis}</div>${liste.length ? sekZahlungTabelle(liste, mitKonto, d.konten) : '<div class="empty">Nichts offen.</div>'}</section>`;
   const konten = d.konten.length ? `<section class="sek-dkarte"><h3>Konten</h3><table style="width:100%;margin-top:8px"><tr><th>Konto</th><th style="text-align:right">zu zahlen</th><th style="text-align:right">Kontostand</th><th></th></tr>
       ${d.konten.map((k) => `<tr><td>${esc(k.name || k.konto)}</td><td style="text-align:right">${euro(k.summe)}</td>
         <td style="text-align:right">${k.saldo == null ? '–' : euro(k.saldo)}${k.stand ? ` <span class="wiki-meta">Stand ${esc(sekDatum(k.stand))}</span>` : ''}</td>

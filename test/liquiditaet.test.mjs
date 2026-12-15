@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const js = fs.readFileSync(new URL('../public/js/liquiditaet.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const f = new Function('esc', js + '\nreturn { liqZeilen, liqTabelle, LIQ_TAGE };')(esc);
+const f = new Function('esc', js + '\nreturn { liqZeilen, liqTabelle, LIQ_TAGE, liqKontoName };')(esc);
 
 const zeile = (vorgang, faellig, betrag, konto, extra = {}) => ({ vorgang, kurz: vorgang, titel: vorgang, objekt: 'MG24', art: 'ueberweisen', betrag, empfaenger: 'E ' + vorgang,
   faellig, ueberfaellig: !!faellig && faellig < '2026-12-13', konto, zweck: null, frage: null, ...extra });
@@ -26,10 +26,10 @@ test('Zeitraum „kurz“: fällig + 14 Tage; unklare Überweisungen nur mit Bet
 
 test('gruppiert: Kopf je Konto mit Summe, Kontostand und Warnung; „Konto offen“ zuletzt; vermutet markiert', () => {
   const h = f.liqTabelle(f.liqZeilen(d, 'kurz', 14), { sort: 'faellig', ab: true, gruppiert: true }, d.konten);
-  const i0028 = h.indexOf('…0028'), i9268 = h.indexOf('<b>…9268'), offen = h.indexOf('Konto offen');
+  const i0028 = h.indexOf('…0028'), i9268 = h.indexOf('<b>Mietkonto'), offen = h.indexOf('Konto offen');
   assert.ok(i0028 > 0 && i9268 > i0028 && offen > i9268, 'Reihenfolge der Gruppen');
-  assert.match(h, /<b>…9268 Mietkonto<\/b> · 1 Zahlung · <b>531,63 €<\/b> · Kontostand 500,00 € \(10\.12\.2026\) · <span class="sek-spaet">⚠️ reicht nicht<\/span>/);
-  assert.match(h, /…9268 <span class="wiki-meta">vermutet<\/span>/);
+  assert.match(h, /<b>Mietkonto<\/b> · 1 Zahlung · <b>531,63 €<\/b> · Kontostand 500,00 € \(10\.12\.2026\) · <span class="sek-spaet">⚠️ reicht nicht<\/span>/);
+  assert.match(h, /<td>Mietkonto <span class="wiki-meta">vermutet<\/span>/);
   assert.match(h, /⚠ unklar: Verein oder privat\?/);
   assert.match(h, /href="\/dashboard\/\?tab=sekretariat&amp;vorgang=a"/);
 });
@@ -48,4 +48,15 @@ test('Reiter verdrahtet, nur lesend (kein Schreibaufruf)', () => {
   assert.match(html, /<script defer src="\/dashboard\/js\/liquiditaet\.js"><\/script>/);
   assert.match(js, /apiFetch\('\/api\/sekretariat\/zahlungen'\)/);
   assert.doesNotMatch(js, /sekSchreiben|method:\s*'POST'|fetch\([^)]*POST/);
+});
+
+test('Kontoname statt „…Endziffern“ (Owner 15.12.2026): Kopf voller Name, Spalte kurz, ohne Namen „…0028“', () => {
+  const konten = [{ konto: '…9268', name: 'KSK · JB · Miete & Privat · 9268', summe: 0, saldo: null, stand: null }];
+  assert.equal(f.liqKontoName('9268', konten, false), 'KSK · JB · Miete & Privat · 9268');
+  assert.equal(f.liqKontoName('9268', konten, true), 'Miete & Privat · 9268');
+  assert.equal(f.liqKontoName('0028', konten, true), '…0028');
+  const h = f.liqTabelle(f.liqZeilen({ ...d, konten }, 'kurz', 14), { sort: 'faellig', ab: true, gruppiert: true }, konten);
+  assert.match(h, /<b>KSK · JB · Miete &amp; Privat · 9268<\/b>/);
+  assert.ok(!h.includes('…9268'), 'keine doppelte Endziffer');
+  assert.match(h, /<td>Miete &amp; Privat · 9268 <span class="wiki-meta">vermutet<\/span>/);
 });

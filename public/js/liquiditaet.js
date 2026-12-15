@@ -50,13 +50,22 @@ function liqVergleich(sort, ab) {
   };
 }
 
+/** Kontoname statt „…Endziffern“ (Owner 15.12.2026, Umbenennung 14.12.: „KSK · JB · Miete & Privat · 9268“ trägt die Ziffern schon).
+    kurz: ohne Bank und Inhaber („Miete & Privat · 9268“). Ohne bekannten Namen bleibt „…9268“. */
+function liqKontoName(ende, konten, kurz) {
+  const info = (konten || []).find((x) => x.konto === '…' + ende);
+  if (!info || !info.name) return '…' + ende;
+  const teile = String(info.name).split(' · ');
+  return kurz && teile.length >= 4 ? teile.slice(2).join(' · ') : info.name;
+}
+
 /** Tabelle (rein, getestet). Gruppiert: je Konto ein Kopf mit Summe und Kontostand, „Konto offen“ zuletzt. */
 function liqTabelle(zeilen, z, konten) {
   const kopf = [['faellig', 'Fällig'], ['konto', 'Konto'], ['empfaenger', 'Empfänger · Zweck'], ['objekt', 'Objekt'], ['art', 'Art'], ['betrag', 'Betrag']]
     .map(([k, t]) => `<th${k === 'betrag' ? ' style="text-align:right"' : ''}><a href="#" data-liq-sort="${k}">${t}${z.sort === k ? (z.ab ? ' ▲' : ' ▼') : ''}</a></th>`).join('') + '<th>Vorgang</th>';
   const zeile = (r) => `<tr${r.ueberfaellig ? ' class="sek-spaet"' : ''}>
       <td>${esc(liqDatum(r.faellig))}${r.ueberfaellig ? ' ⚠️' : ''}</td>
-      <td>${r.konto ? '…' + esc(r.konto) + (r.kontoVermutet ? ' <span class="wiki-meta">vermutet</span>' : '') : '<span class="wiki-meta">offen</span>'}</td>
+      <td>${r.konto ? esc(liqKontoName(r.konto, konten, true)) + (r.kontoVermutet ? ' <span class="wiki-meta">vermutet</span>' : '') : '<span class="wiki-meta">offen</span>'}</td>
       <td>${esc(r.empfaenger || '–')}${r.zweck ? ' · ' + esc(r.zweck) : ''}${r.unklar ? `<div class="wiki-meta">⚠ unklar: ${esc(r.frage || '')}</div>` : ''}</td>
       <td>${esc(r.objekt || '–')}</td>
       <td>${esc(LIQ_ART[r.art] || r.art)}</td>
@@ -76,7 +85,7 @@ function liqTabelle(zeilen, z, konten) {
     const summe = liste.reduce((a, r) => a + (r.betrag || 0), 0);
     const info = konten.find((x) => x.konto === '…' + k);
     const saldo = info && info.saldo != null ? ` · Kontostand ${liqEuro(info.saldo)}${info.stand ? ' (' + esc(liqDatum(info.stand)) + ')' : ''}${info.saldo < summe ? ' · <span class="sek-spaet">⚠️ reicht nicht</span>' : ''}` : '';
-    const name = k ? `…${esc(k)}${info && info.name ? ' ' + esc(info.name) : ''}` : 'Konto offen – im Vorgang festlegen';
+    const name = k ? esc(liqKontoName(k, konten, false)) : 'Konto offen – im Vorgang festlegen';
     return `<tr style="background:var(--surface-2,#f3f4f6)"><td colspan="7"><b>${name}</b> · ${liste.length} Zahlung${liste.length === 1 ? '' : 'en'} · <b>${liqEuro(summe)}</b>${saldo}</td></tr>${liste.map(zeile).join('')}`;
   }).join('')}</table>`;
 }
