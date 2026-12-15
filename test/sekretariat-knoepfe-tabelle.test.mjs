@@ -20,7 +20,7 @@ test('ohne aktionen (alter Core): bisherige Liste', () => {
   assert.equal(sekDarf(null, 'ruhend', false), false);
 });
 test('alle Statusknöpfe gehen über sekDarf', () => {
-  for (const art of ['liste-ruhend', 'liste-erledigt']) {
+  for (const art of ['liste-ruhend', 'liste-erledigt', 'liste-zurueckholen']) {
     for (const m of js.matchAll(new RegExp(`\\$\\{([^}]*?)\\? \`<button class="btn sek-btn-umriss" data-sek-aktion="${art}"`, 'g'))) assert.match(m[1], /^sekDarf\(z, /);
   }
   for (const art of ['ruhend', 'erledigt', 'aufwecken']) {

@@ -23,7 +23,8 @@ try { const s = localStorage.getItem('sek-sortierung'); if (s === 'alt' || s ===
 const SEK_ANSICHTEN = [
   /* „Wartet“ (Owner 11.12.2026): wartet mit Termin auf Zahlung/Antwort/Lieferung — nicht in „Für Sie“, nach Termin sortiert. */
   ['fuer-sie', 'Für Sie'], ['in-arbeit', 'In Arbeit'], ['wartet', 'Wartet'], ['weitere', 'Weitere offen'], ['kenntnis', 'Kenntnis'],
-  ['ruhend', 'Ruhend'], ['erledigt', 'Erledigt'], ['alle', 'Alle'],
+  /* Owner 15.12.2026: Wiedervorlage = ruht bis zum Datum; hier geht nichts verloren und alles ist zurückholbar. */
+  ['ruhend', 'Ruhend (Wiedervorlage)'], ['erledigt', 'Erledigt'], ['alle', 'Alle'],
 ];
 /* Unterreiter (Sekretariat v1): Vorgänge | Akten | Automatisch gebucht. Deeplink &ansicht=akten / &ansicht=automatik;
    die älteren Adressen &akten= und &akte=… gelten weiter. */
@@ -121,6 +122,8 @@ function sekTon(z) {
     const w = String(z.warten.worauf || '');
     return { ton: 'neutral', text: `Wartet: ${w.length > 60 ? w.slice(0, 59) + '…' : w} bis ${sekDatum(z.warten.termin)}` };
   }
+  /* Owner 15.12.2026: ruhend zeigt nie „Wartet auf Ihre Freigabe“, sondern das Datum. */
+  if (z.status === 'ruhend') return { ton: 'neutral', text: z.ruhen && z.ruhen.bis ? `${z.ruhen.art === 'wiedervorlage' ? 'Wiedervorlage' : 'Ruht bis'} ${sekDatum(z.ruhen.bis)}` : 'Ruht' };
   if (z.vorschlag === 'f') return { ton: 'sand', text: 'Zur Kenntnis' };
   /* Umbau Stufe 3: Owner-Aufgabe nach gefundenem Entwurf und Rückfrage nach Ablehnen (Core: anzeigeVon). */
   if (z.schritt && z.schritt.art === 'aufgabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Entwurf erstellt – bitte senden' };
@@ -402,6 +405,7 @@ function sekAktionen(z) {
       <span class="sek-rechts">
         ${sekDarf(z, 'ruhend', ['offen', 'wartet', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
         ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
+        ${sekDarf(z, 'aufwecken', z.status === 'ruhend') ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-zurueckholen" data-vorgang="${kurz}">Zurückholen</button>` : ''}
       </span>
     </div>`;
 }
@@ -436,6 +440,7 @@ function sekEinzeiler(z) {
       <span class="sek-z-frist${frist.spaet ? ' sek-spaet' : ''}">${esc(frist.text)}</span>
       ${sekDarf(z, 'ruhend', ['offen', 'wartet', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${esc(z.kurz || z.kennung)}">Ruhen lassen</button>` : ''}
       ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${esc(z.kurz || z.kennung)}">Erledigt</button>` : ''}
+      ${sekDarf(z, 'aufwecken', z.status === 'ruhend') ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-zurueckholen" data-vorgang="${esc(z.kurz || z.kennung)}">Zurückholen</button>` : ''}
     </div>`;
 }
 
@@ -688,7 +693,8 @@ async function sekDetail(schluessel) {
       <h2 class="sek-d-titel">${esc(sekTitel(v))}</h2>
       ${sekKontextZeile(v, false)}
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
-      ${v.status === 'ruhend' && v.ruhen ? `<div class="sek-folge">Ruht bis ${esc(sekDatum(v.ruhen.wiedervorlage))} – Bedingung: ${esc(v.ruhen.bedingung)}</div>` : ''}
+      ${v.status === 'ruhend' && v.ruhen && v.ruhen.art === 'wiedervorlage' ? `<div class="sek-folge">Wiedervorlage ${esc(sekDatum(v.ruhen.wiedervorlage))} – ruht bis dahin. Ein neuer Fakt (neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung) holt ihn sofort zurück.</div>` : ''}
+      ${v.status === 'ruhend' && v.ruhen && v.ruhen.art !== 'wiedervorlage' ? `<div class="sek-folge">Ruht bis ${esc(sekDatum(v.ruhen.wiedervorlage))} – Bedingung: ${esc(v.ruhen.bedingung)}</div>` : ''}
       ${v.status === 'ruhend' && !v.ruhen ? `<div class="sek-folge">Ruht ohne Bedingung – bitte „Wieder öffnen“ und mit Bedingung neu ruhen lassen.</div>` : ''}
       ${v.status === 'wartet' && v.warten ? `<div class="sek-folge">⏳ Wartet auf ${esc(v.warten.worauf)} – Termin ${esc(sekDatum(v.warten.termin))}</div>` : ''}
       ${!['ruhend', 'wartet'].includes(v.status) && v.geweckt ? `<div class="sek-folge">${esc(v.geweckt.grund)}</div>` : ''}
@@ -725,7 +731,7 @@ async function sekDetail(schluessel) {
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> das Datum wird Frist und erscheint im Briefing; der Status bleibt. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum (nicht in „Für Sie“, nicht im Briefing) und erscheint dann wieder normal; ein neuer Fakt – neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung – holt ihn sofort zurück. Nur eine harte Frist vor dem Datum erscheint als „ruht, aber Frist“. Liste: „Ruhend (Wiedervorlage)“, dort „Zurückholen“. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
@@ -1491,12 +1497,17 @@ async function sekEreignis(kurz, art) {
     const kalender = (art === 'wiedervorlage' || art === 'ruhend' || art === 'wartet') && !!(document.getElementById('sekKalender') || {}).checked;
     const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art, text, datum: datum || undefined, ...(kalender ? { kalender: true } : {}) });
     const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
+    /* Owner 15.12.2026: Eine Wiedervorlage lässt den Vorgang ruhen — er verschwindet aus der Liste, also weiter zum nächsten. */
+    if (art === 'wiedervorlage' && r && r.status === 'ruhend') {
+      await sekWeiterNachAktion(kurz, `${kurz}: Wiedervorlage ${sekDatum(datum)} – ruht bis dahin${kalText}`);
+      return;
+    }
     if (art === 'erledigt' || art === 'ruhend' || art === 'wartet') {
       await sekWeiterNachAktion(kurz, (art === 'erledigt' ? `${kurz} ist erledigt` : art === 'wartet' ? `${kurz} wartet bis ${sekDatum(datum)}` : `${kurz} ruht`) + kalText);
       return;
     }
     await sekDetail(kurz);
-    if (art === 'wiedervorlage') { const m3 = document.getElementById('sekMeldung'); if (m3) m3.textContent = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText}.`; }
+    if (art === 'wiedervorlage') { const m3 = document.getElementById('sekMeldung'); if (m3) m3.textContent = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText} – der Vorgang ruht bis dahin.`; }
     /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
        Freigabeschritt offen, gleich die Vorschau öffnen — erst „Freigabe bestätigen“ schickt den Auftrag. */
     if (art === 'anweisung') {
@@ -1571,6 +1582,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'wartet-setzen') sekWartenSetzen(el.dataset.vorgang);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
+  /* Owner 15.12.2026: ruhende Vorgänge (Wiedervorlage) direkt aus der Liste zurückholen (= Aufwecken). */
+  else if (a === 'liste-zurueckholen') sekEreignis(el.dataset.vorgang, 'aufwecken');
   else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');
   else if (a === 'bew-ohne') sekBewegungZuordnen(el, 'ohne');
   else if (a === 'privat-regel') sekPrivatRegel(el);

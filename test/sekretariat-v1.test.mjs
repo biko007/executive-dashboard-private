@@ -53,7 +53,7 @@ test('Relative Frist: heute, morgen, in n Tagen, gestern/seit n Tagen überfäll
 
 test('Statusfilter: Einträge mit 0 entfallen, die gewählte Ansicht bleibt; Reihenfolge wie Vorgabe', () => {
   const z = { 'fuer-sie': 6, 'in-arbeit': 0, weitere: 176, kenntnis: 2, ruhend: 9, erledigt: 100, alle: 293 };
-  assert.deepEqual(h.sekSegmente(z, 'fuer-sie').map((s) => s.text), ['Für Sie', 'Weitere offen', 'Kenntnis', 'Ruhend', 'Erledigt', 'Alle']);
+  assert.deepEqual(h.sekSegmente(z, 'fuer-sie').map((s) => s.text), ['Für Sie', 'Weitere offen', 'Kenntnis', 'Ruhend (Wiedervorlage)', 'Erledigt', 'Alle']);
   assert.ok(h.sekSegmente({ ...z, 'in-arbeit': 1 }, 'fuer-sie').some((s) => s.id === 'in-arbeit'));   // erscheint bei > 0 wieder
   assert.ok(h.sekSegmente({ ...z, kenntnis: 0 }, 'kenntnis').some((s) => s.id === 'kenntnis'));
 });
