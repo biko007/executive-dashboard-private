@@ -800,12 +800,22 @@ function heuteTagesbogenLesen(kopf) {
     const auf = kurz ? kurz[1] : mondZeile ? (/Aufgang (\d{1,2}:\d\d)/.exec(mondZeile) || [])[1] || '' : '';
     const unter = kurz ? kurz[2] : mondZeile ? (/Untergang (\d{1,2}:\d\d)/.exec(mondZeile) || [])[1] || '' : '';
     if (mondZeile && !auf && !unter) return null;
+    /* Owner-Befund 16.12.2026 („Wo ist der Mond?“): Hat der Tag nur ein
+       Mondereignis, nennt der Agent das fehlende aus dem Nachbartag —
+       „Untergang 00:15 (morgen)“ bzw. „Aufgang 23:36 (gestern)“. Dann ist
+       die Bahn eine über Mitternacht hinausreichende Bahn (Minuten < 0 oder
+       > 1440), gezeichnet und auf das Tagesfenster beschnitten. */
+    const unterMorgen = !!mondZeile && /Untergang \d{1,2}:\d\d \(morgen\)/.test(mondZeile);
+    const aufGestern = !!mondZeile && /Aufgang \d{1,2}:\d\d \(gestern\)/.test(mondZeile);
     const p = phase ? phase.text : '';
     const m = { phase: p, prozent: phase ? phase.prozent : null,
       richtung: /abnehm|letztes viertel/i.test(p) ? 'abnehmend' : /zunehm|erstes viertel/i.test(p) ? 'zunehmend' : '',
-      aufText: auf, unterText: unter, auf: minuten(auf), unter: minuten(unter), bahn: false };
-    /* Eine Bahn nur, wenn der Mond an diesem Tag auf- und danach untergeht
-       und die Phase bekannt ist (sie bestimmt die Sichel). */
+      aufText: auf + (aufGestern ? ' (gestern)' : ''), unterText: unter + (unterMorgen ? ' (morgen)' : ''),
+      auf: minuten(auf), unter: minuten(unter), bahn: false };
+    if (aufGestern && m.auf !== null) m.auf -= 24 * 60;
+    if (unterMorgen && m.unter !== null) m.unter += 24 * 60;
+    /* Eine Bahn nur, wenn der Mond auf- und danach untergeht und die Phase
+       bekannt ist (sie bestimmt die Sichel). */
     m.bahn = m.auf !== null && m.unter !== null && m.auf < m.unter && m.prozent !== null;
     /* CP1-10: Untergang vor dem Aufgang = der Mond ist um Mitternacht oben
        (gestern aufgegangen) und geht heute spät wieder auf. */
@@ -842,6 +852,10 @@ function heuteTagesbogenGeometrie(d, jetzt) {
   const ueberNacht = !!(d.mond && d.mond.ueberNacht);
   let winA = Math.min(d.sonneAuf, mitMond ? d.mond.auf : Infinity) - 30;
   let winE = Math.max(d.sonneUnter, mitMond ? d.mond.unter : -Infinity) + 30;
+  /* Bahn über Mitternacht (Aufgang gestern oder Untergang morgen): Fenster auf
+     den Tag 00:00–24:00 begrenzt, die Bahn wird beschnitten (clipPath). */
+  const mondBeschnitten = mitMond && (d.mond.auf < 0 || d.mond.unter > 24 * 60);
+  if (mondBeschnitten) { winA = Math.max(winA, 0); winE = Math.min(winE, 24 * 60); }
   if (ueberNacht) {
     /* CP1-10, nur an Tagen mit spätem Mondaufgang: Fenster ab 00:00 (der Mond
        ist um Mitternacht oben) bis Mondaufgang + 30 min, höchstens 24:00.
@@ -868,6 +882,12 @@ function heuteTagesbogenGeometrie(d, jetzt) {
     g.mondOben = jetzt >= d.mond.auf && jetzt <= d.mond.unter;
     g.pM = heuteTagesbogenPunkt(g.M, g.uM);
     g.mondPfad = heuteTagesbogenMondPfad(d.mond.prozent / 100, d.mond.richtung === 'abnehmend');
+    if (mondBeschnitten) {
+      g.mondBeschnitten = true;
+      /* Startpunkt der Gleitbewegung: wo die Bahn ins Fenster eintritt. */
+      const c = Math.max(-1, Math.min(1, (20 - g.M.cx) / g.M.rx));
+      g.uMStart = Math.min(g.uM, Math.max(0, 1 - Math.acos(c) / Math.PI));
+    }
   }
   if (ueberNacht) {
     /* Zwei Bögen gleicher Dauer: der von gestern (Aufgang − 24 h bis
@@ -1009,15 +1029,18 @@ function heuteTagesbogenKnoten(d, jetzt) {
     p.style.setProperty('--rest', String(Math.round(1000 - u * 1000)));
     return p;
   };
-  if (g.M) {
-    svg.append(heuteSvg('path', { class: 'tb-mond-rest', d: g.M.d, fill: 'none', 'stroke-width': 1.6, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: '.7' }),
-      bahnFertig('tb-mond-fertig', g.M, g.uM, 2.4, { opacity: '.9' }));
-  }
-  if (g.mondBoegen) {
+  if (g.mondBoegen || g.mondBeschnitten) {
     /* CP1-10: Mondbahn über Mitternacht, auf das Zeitfenster beschnitten. */
     const clip = heuteSvg('clipPath', { id: 'tbMondFenster' });
     clip.appendChild(heuteSvg('rect', { x: 20, y: -14, width: 560, height: 156 }));
     defs.appendChild(clip);
+  }
+  if (g.M) {
+    const fenster = g.mondBeschnitten ? { 'clip-path': 'url(#tbMondFenster)' } : {};
+    svg.append(heuteSvg('path', Object.assign({ class: 'tb-mond-rest', d: g.M.d, fill: 'none', 'stroke-width': 1.6, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: '.7' }, fenster)),
+      bahnFertig('tb-mond-fertig', g.M, g.uM, 2.4, Object.assign({ opacity: '.9' }, fenster)));
+  }
+  if (g.mondBoegen) {
     for (const b of g.mondBoegen) {
       svg.append(heuteSvg('path', { class: 'tb-mond-rest', d: b.d, fill: 'none', 'stroke-width': 1.6, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: '.7', 'clip-path': 'url(#tbMondFenster)' }),
         bahnFertig('tb-mond-fertig', b, b.u, 2.4, { opacity: '.9', 'clip-path': 'url(#tbMondFenster)' }));
@@ -1034,8 +1057,10 @@ function heuteTagesbogenKnoten(d, jetzt) {
     for (const x of g.mondMarken) marken.appendChild(heuteSvg('circle', { class: 'tb-marke-mond', cx: x.toFixed(1), cy: 118, r: 3 }));
   }
   if (g.M) {
-    marken.append(heuteSvg('circle', { class: 'tb-marke-mond', cx: g.M.x1.toFixed(1), cy: 118, r: 3 }),
-      heuteSvg('circle', { class: 'tb-marke-mond', cx: g.M.x2.toFixed(1), cy: 118, r: 3 }));
+    /* Marken nur innerhalb des Fensters (bei beschnittener Bahn liegt ein Ende außerhalb). */
+    for (const x of [g.M.x1, g.M.x2]) {
+      if (x >= 19.5 && x <= 580.5) marken.appendChild(heuteSvg('circle', { class: 'tb-marke-mond', cx: x.toFixed(1), cy: 118, r: 3 }));
+    }
   }
   svg.appendChild(marken);
 
@@ -1059,7 +1084,7 @@ function heuteTagesbogenKnoten(d, jetzt) {
     svg.appendChild(mond);
     return mond;
   };
-  if (g.M) setze(mondScheibe(), g.M, g.uM, g.mondOben);
+  if (g.M) setze(mondScheibe(), g.M, g.uM, g.mondOben, g.uMStart);
   /* Über Mitternacht: Scheibe nur, wenn der Mond oben ist. */
   if (g.mondBoegen && g.mondAktiv) setze(mondScheibe(), g.mondAktiv, g.mondAktiv.u, true, g.mondAktiv.uStart);
   const sonne = heuteSvg('g', { class: 'koerper tb-sonne' });

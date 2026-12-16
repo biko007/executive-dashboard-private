@@ -679,3 +679,49 @@ test('Tagesbogen liest die Kopfzeilen, die der Agent für das Telegram-Bild erze
   const reise = lesen(['Montag, 30. November 2026 — 07:00 Uhr', 'Vancouver (Ortszeit, MEZ −9 h)', 'Sonne Aufgang 07:40 · Untergang 16:20', 'Abnehmender Mond (60%)']);
   assert.equal(reise.ortZusatz, 'MEZ −9 h');
 });
+
+// ── Owner-Befund 16.12.2026 („Wo ist der Mond?“): Mond über dem Horizont wird immer gezeichnet ──
+/* Mondzeilen genau so, wie der Agent sie seit 16.12.2026 schreibt (ortszeit.ts,
+   mondZeitenTeile; Tuttlingen, Dezember 2026). Der Tag mit nur einem Ereignis
+   trägt das fehlende aus dem Nachbartag mit „(morgen)“ bzw. „(gestern)“. */
+const MOND_FAELLE = [
+  // [Datum, Wochentag, Mondzeile im Telegram-Text, Phase, Aufgang min, Untergang min (Ortstag, ggf. < 0 / > 1440)]
+  ['15. Dezember 2026', 'Dienstag', '🌙 Aufgang 11:49  ·  Untergang 23:05', 'Zunehmende Sichel (34%)', 709, 1385],
+  ['16. Dezember 2026', 'Mittwoch', '🌙 Aufgang 12:04  ·  Untergang 00:15 (morgen)', 'Erstes Viertel (42%)', 724, 1455],
+  ['17. Dezember 2026', 'Donnerstag', '🌙 Aufgang 12:20  ·  Untergang 00:15', 'Erstes Viertel (54%)', 740, 15],
+  ['30. Dezember 2026', 'Mittwoch', '🌙 Aufgang 23:36 (gestern)  ·  Untergang 11:42', 'Abnehmender Mond (85%)', -24, 702],
+];
+const mondText = ([datum, tag, zeile, phase]) =>
+  `<b>📅 ${tag}, ${datum} — 07:00 Uhr</b>\n📍 Tuttlingen\n☀️ Aufgang 08:05  •  Untergang 16:35\n🌔 ${phase}\n${zeile}\n\n<b>🌤 Wetter — Tuttlingen</b>\nJetzt: 2°C`;
+/* Ist der Mond zur Minute t (0…1439) über dem Horizont? Bahnen gestern/heute/morgen. */
+const mondObenSoll = (auf, unter, t) => {
+  if (auf < unter) return t >= auf && t <= unter;
+  return t <= unter || t >= auf;   // über Mitternacht (CP1-10): gestern auf, heute unter, heute wieder auf
+};
+
+test('Mond über dem Horizont → Mondscheibe sichtbar, Bahn gezeichnet (Morgen- und Abendansicht)', () => {
+  for (const fall of MOND_FAELLE) {
+    const [datum, , , , auf, unter] = fall;
+    const g = gliedern(mondText(fall));
+    const d = lesen(g.kopf);
+    assert.ok(d && d.mond, datum + ': Kopf nicht gelesen');
+    assert.deepEqual([d.mond.auf, d.mond.unter], [auf, unter], datum + ': Mondzeiten');
+    assert.ok(d.mond.bahn || d.mond.ueberNacht, datum + ': keine Mondbahn');
+    const abend = bau.heuteTagesbogenAbend(['Abendbriefing — ' + fall[1] + ', ' + datum], g.kopf, '21:00');
+    for (let t = 0; t < 1440; t += 15) {
+      const soll = mondObenSoll(auf, unter, t);
+      for (const [ansicht, daten] of [['morgen', d], ['abend', abend]]) {
+        const k = bau.heuteTagesbogenKnoten(daten, t);
+        const sichtbar = mitKlasse(k, 'tb-mond').filter(s => s.style.display !== 'none');
+        assert.equal(sichtbar.length, soll ? 1 : 0, `${datum} ${ansicht} ${t} min: Mond ${soll ? 'fehlt' : 'zu viel'}`);
+        assert.ok(mitKlasse(k, 'tb-mond-fertig').length >= 1, `${datum} ${ansicht}: Mondbahn fehlt`);
+      }
+    }
+  }
+  // Der Fall vom 16.12. um 12:57: Mond oben, Bahn beschnitten, Legende nennt den Untergang morgen.
+  const k = bau.heuteTagesbogenKnoten(lesen(gliedern(mondText(MOND_FAELLE[1])).kopf), 12 * 60 + 57);
+  assert.match(k.textContent, /Mond 12:04 – 00:15 \(morgen\) · Erstes Viertel · 42 %/);
+  const g = bau.heuteTagesbogenGeometrie(lesen(gliedern(mondText(MOND_FAELLE[1])).kopf), 12 * 60 + 57);
+  assert.deepEqual([g.winE, g.mondOben, g.mondBeschnitten], [1440, true, true]);
+  assert.ok(g.M.x2 > 580 && g.pM.x > 20 && g.pM.x < 580, 'Bahn über den Rand, Scheibe im Fenster');
+});
