@@ -10,7 +10,7 @@ const js = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)
 // Owner 08.12.2026: zusätzlich bei „freigegeben“ (Kenntnis-Vorgang mit „Ergebnis prüfen“ blieb sonst oben in „Für Sie“).
 test('Detail: „Erledigt“ auch bei ruhend/freigegeben, „Ruhen lassen“ bei offen/wartet/freigegeben', () => {
   assert.match(js, /\$\{sekDarf\(d, 'erledigt', offen \|\| \['ruhend', 'freigegeben'\]\.includes\(v\.status\)\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt"/);
-  assert.match(js, /\$\{sekDarf\(d, 'ruhend', offen \|\| v\.status === 'freigegeben'\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend"/);
+  assert.match(js, /\$\{sekDarf\(d, 'ruhend', offen \|\| v\.status === 'freigegeben'\) \? `<button class="btn sek-btn-umriss" data-sek-aktion="ruhen-oeffnen" data-art="ruhend"/);
 });
 
 test('Liste: Knopf „Erledigt“ auch für ruhende Vorgänge, nicht für erledigte', () => {

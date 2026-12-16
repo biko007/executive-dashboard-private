@@ -703,12 +703,14 @@ async function sekDetail(schluessel) {
       <!-- Owner 08.12.2026: „Erledigt“ war rechts in der Notizzeile nicht zu finden; der Status gehört in den Kopf. -->
       <div class="sek-d-status">
         ${sekDarf(d, 'wartet', offen || v.status === 'freigegeben') ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen" data-art="wartet" data-vorgang="${esc(kurz)}" aria-controls="sekWartenBox" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
-        ${sekDarf(d, 'ruhend', offen || v.status === 'freigegeben') ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="ruhend" data-vorgang="${esc(kurz)}">Ruhen lassen</button>` : ''}
+        <!-- Owner 16.12.2026 21:4x: „Wenn man auf ruhend klickt springt der cursor automatisch in die Kommentare. Den gibt man dann ab und
+             speichert. Aber damit will man eigentlich das ruhend speichern.“ → eigener Kasten am Knopf wie „Wartet…“ (14.12.2026). -->
+        ${sekDarf(d, 'ruhend', offen || v.status === 'freigegeben') ? `<button class="btn sek-btn-umriss" data-sek-aktion="ruhen-oeffnen" data-art="ruhend" data-vorgang="${esc(kurz)}" aria-controls="sekRuhenBox" title="Bewusst zurückstellen: Bedingung und Datum im Kasten">Ruhen lassen…</button>` : ''}
         ${sekDarf(d, 'erledigt', offen || ['ruhend', 'freigegeben'].includes(v.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}">Erledigt</button>` : ''}
         <!-- Owner 14.12.2026 12:28 („Ja“, Abnahmekriterium 5 „Kein Vorgang geht verloren“): auch abgelegt und wartet ohne Termin (Altbestand) wieder zu öffnen. -->
         ${sekDarf(d, 'aufwecken', ['ruhend', 'erledigt', 'abgelegt', 'wartet'].includes(v.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="aufwecken" data-vorgang="${esc(kurz)}">Wieder öffnen</button>` : ''}
       </div>
-      ${offen || v.status === 'freigegeben' ? sekWartenBox(kurz, v) : ''}
+      ${offen || v.status === 'freigegeben' ? sekWartenBox(kurz, v) + sekRuhenBox(kurz) : ''}
     </article>
     ${sekZahlungVorschlagKarte(v)}
     ${sekBuchungKarte(v)}
@@ -731,7 +733,7 @@ async function sekDetail(schluessel) {
         </span>
       </div>
       <div id="sekMeldung" class="wiki-meta" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum (nicht in „Für Sie“, nicht im Briefing) und erscheint dann wieder normal; ein neuer Fakt – neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung – holt ihn sofort zurück. Nur eine harte Frist vor dem Datum erscheint als „ruht, aber Frist“. Liste: „Ruhend (Wiedervorlage)“, dort „Zurückholen“. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. <b>Kalender</b> nur mit Häkchen.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum (nicht in „Für Sie“, nicht im Briefing) und erscheint dann wieder normal; ein neuer Fakt – neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung – holt ihn sofort zurück. Nur eine harte Frist vor dem Datum erscheint als „ruht, aber Frist“. Liste: „Ruhend (Wiedervorlage)“, dort „Zurückholen“. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. Eingetragen wird im Kasten am Knopf „Ruhen lassen…“ („Worauf / warum“ und Datum); dieser Text ist die Begründung und holt den Vorgang nicht zurück, ein späterer Kommentar oder eine Anweisung von Ihnen schon. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
@@ -1475,6 +1477,46 @@ async function sekWartenSetzen(kurz) {
   } catch (e) { if (m) m.textContent = 'Nicht gesetzt: ' + e.message; }
 }
 
+/* „Ruhen lassen…“ (Owner 16.12.2026): Bedingung + Datum im eigenen Kasten, ein Klick setzt „ruhend“. Der Text ist die
+   Begründung des Ruhens, kein Kommentar — er weckt nicht und stößt keine Einzelprüfung an. */
+function sekRuhenBox(kurz) {
+  const morgen = new Date(Date.parse(sekHeute() + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  return `<div id="sekRuhenBox" class="sek-dkarte sek-warten-box" hidden>
+      <label class="sek-wv">Worauf / warum <input type="text" id="sekRuhenBedingung" class="input" maxlength="500"
+        placeholder="z. B. Januarmiete Rettenbacher – erhöhte Nebenkosten prüfen"></label>
+      <label class="sek-wv">Spätestens wieder am <input type="date" id="sekRuhenDatum" min="${morgen}"></label>
+      <label class="sek-wv"><input type="checkbox" id="sekRuhenKalender"> auch im M365-Kalender</label>
+      <button class="btn sek-btn-primaer" data-sek-aktion="ruhen-setzen" data-vorgang="${esc(kurz)}">Ruhen lassen</button>
+      <button class="btn sek-btn-leise" data-sek-aktion="ruhen-oeffnen">Abbrechen</button>
+      <div id="sekRuhenMeldung" class="wiki-meta" role="status"></div>
+    </div>`;
+}
+function sekRuhenOeffnen() {
+  const box = document.getElementById('sekRuhenBox');
+  if (!box) return;
+  box.hidden = !box.hidden;
+  if (!box.hidden) {
+    /* Steht schon Text im Notizfeld, ist er die Begründung — übernehmen statt neu tippen lassen. */
+    const notiz = document.getElementById('sekText'); const f = document.getElementById('sekRuhenBedingung');
+    if (f && notiz && notiz.value && !f.value) f.value = notiz.value.trim();
+    if (f) f.focus();
+  }
+}
+async function sekRuhenSetzen(kurz) {
+  const bedingung = String((document.getElementById('sekRuhenBedingung') || {}).value || '').trim();
+  const datum = String((document.getElementById('sekRuhenDatum') || {}).value || '');
+  const kalender = !!(document.getElementById('sekRuhenKalender') || {}).checked;
+  const m = document.getElementById('sekRuhenMeldung');
+  if (bedingung.length < 5) { if (m) m.textContent = 'Bitte eintragen, worauf gewartet wird oder warum (mindestens 5 Zeichen).'; document.getElementById('sekRuhenBedingung')?.focus(); return; }
+  if (!datum) { if (m) m.textContent = 'Bitte ein Datum wählen: spätestens dann ist der Vorgang wieder da.'; document.getElementById('sekRuhenDatum')?.focus(); return; }
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'ruhend', text: bedingung, datum, ...(kalender ? { kalender: true } : {}) });
+    const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
+    const notiz = document.getElementById('sekText'); if (notiz && notiz.value.trim() === bedingung) notiz.value = '';
+    await sekWeiterNachAktion(kurz, `${kurz} ruht bis ${sekDatum(datum)}: ${bedingung}${kalText}`);
+  } catch (e) { if (m) m.textContent = 'Nicht gesetzt: ' + e.message; }
+}
+
 async function sekEreignis(kurz, art) {
   const text = (document.getElementById('sekText') || {}).value || '';
   const datum = (document.getElementById('sekDatum') || {}).value || '';
@@ -1580,6 +1622,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'wartet-oeffnen') sekWartenOeffnen();
   else if (a === 'wartet-setzen') sekWartenSetzen(el.dataset.vorgang);
+  else if (a === 'ruhen-oeffnen') sekRuhenOeffnen();
+  else if (a === 'ruhen-setzen') sekRuhenSetzen(el.dataset.vorgang);
   else if (a === 'liste-erledigt') sekListeErledigt(el);
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
   /* Owner 15.12.2026: ruhende Vorgänge (Wiedervorlage) direkt aus der Liste zurückholen (= Aufwecken). */
