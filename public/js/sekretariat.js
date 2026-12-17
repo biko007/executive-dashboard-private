@@ -732,20 +732,27 @@ async function sekDetail(schluessel) {
     <section class="sek-dkarte">${sekDelegationZeile(kurz, v.delegiert, d.personen || [])}</section>
     <section class="sek-dkarte">
       <h3>Ihre Notiz</h3>
-      <div class="sek-umschalter" role="group" aria-label="Art der Notiz">
-        <button type="button" data-sek-aktion="notiz-art" data-art="kommentar" aria-pressed="${SEK.notizArt !== 'anweisung'}">Kommentar</button>
-        <button type="button" data-sek-aktion="notiz-art" data-art="anweisung" aria-pressed="${SEK.notizArt === 'anweisung'}">Anweisung an cc</button>
+      <div class="sek-formular">
+        <div class="sek-f-zeile"><span class="sek-f-label" id="sekNotizArtLabel">Art</span>
+          <div class="sek-umschalter" role="group" aria-labelledby="sekNotizArtLabel">
+            <button type="button" data-sek-aktion="notiz-art" data-art="kommentar" aria-pressed="${SEK.notizArt !== 'anweisung'}">Kommentar</button>
+            <button type="button" data-sek-aktion="notiz-art" data-art="anweisung" aria-pressed="${SEK.notizArt === 'anweisung'}">Anweisung an cc</button>
+          </div></div>
+        <div class="sek-f-zeile"><label class="sek-f-label" for="sekText">Text</label>
+          <textarea id="sekText" class="textarea" rows="3" placeholder="Kommentar bleibt eine Notiz für Sie. Eine Anweisung geht in den nächsten Auftrag an cc – erst mit „Freigeben“ und „Freigabe bestätigen“."></textarea></div>
+        <div class="sek-f-knoepfe">
+          <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
+        </div>
       </div>
-      <textarea id="sekText" class="textarea" rows="3" placeholder="Kommentar bleibt eine Notiz für Sie. Eine Anweisung geht in den nächsten Auftrag an cc – erst mit „Freigeben“ und „Freigabe bestätigen“."></textarea>
-      <div class="sek-notizzeile">
-        <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
-        <span class="sek-rechts">
-          <label class="sek-wv">Wiedervorlage <input type="date" id="sekDatum" min="${sekHeute()}"></label>
-          <label class="sek-wv" title="Gilt für Wiedervorlage, Wartet und Ruhen lassen"><input type="checkbox" id="sekKalender"> auch im M365-Kalender</label>
+      <div class="sek-notizzeile"><div class="sek-formular">
+        <div class="sek-f-zeile"><label class="sek-f-label" for="sekDatum">Wiedervorlage</label>
+          <input type="date" id="sekDatum" min="${sekHeute()}" class="input sek-f-schmal"></div>
+        <div class="sek-f-voll"><label class="sek-f-haken" title="Gilt für Wiedervorlage, Wartet und Ruhen lassen"><input type="checkbox" id="sekKalender"> auch im M365-Kalender</label></div>
+        <div class="sek-f-knoepfe">
           <button class="btn sek-btn-umriss" data-sek-aktion="ereignis" data-art="wiedervorlage" data-vorgang="${esc(kurz)}">Setzen</button>
-        </span>
-      </div>
-      <div id="sekMeldung" class="wiki-meta" role="status"></div>
+        </div>
+      </div></div>
+      <div id="sekMeldung" class="sek-f-meldung" role="status"></div>
       <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum (nicht in „Für Sie“, nicht im Briefing) und erscheint dann wieder normal; ein neuer Fakt – neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung – holt ihn sofort zurück. Nur eine harte Frist vor dem Datum erscheint als „ruht, aber Frist“. Liste: „Ruhend (Wiedervorlage)“, dort „Zurückholen“. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. Eingetragen wird im Kasten am Knopf „Ruhen lassen…“ („Worauf / warum“ und Datum); dieser Text ist die Begründung und holt den Vorgang nicht zurück, ein späterer Kommentar oder eine Anweisung von Ihnen schon. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
@@ -845,7 +852,7 @@ function sekDelegationZeile(kurz, del, personen) {
   return `<h3>Delegieren <small>Vermerk für Sie, auf Wunsch Mailentwurf an die Person (Absender Hans Dampf, Sie in BCC – senden Sie selbst)</small></h3>
     <div class="sek-chips">${personen.map((p) =>
       `<button type="button" class="sek-chip" data-sek-aktion="delegieren" data-vorgang="${esc(kurz)}" data-an="${esc(p.wert)}">${sekIcon('mail')}${esc(p.text)}</button>`).join('')}</div>
-    <label class="sek-haken"><input type="checkbox" id="sekDelegMail"> zusätzlich Mailentwurf an die Person anlegen</label>
+    <label class="sek-f-haken sek-haken"><input type="checkbox" id="sekDelegMail"> zusätzlich Mailentwurf an die Person anlegen</label>
     <div id="sekDelegationMeldung" class="wiki-meta" role="status"></div>`;
 }
 
@@ -872,13 +879,17 @@ function sekBezugZeile(kurz, bezuege) {
   return `
     <h3>Bezüge <small>Geschichte je Bezug unter „Akten“</small></h3>
     <div class="sek-chips">${chips || '<span class="wiki-meta">noch keine</span>'}</div>
-    <div class="sek-zuordnen">
-      <select id="sekBezugArt" aria-label="Art des Bezugs">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select>
-      <input id="sekBezugTitel" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen …" aria-label="Bezug">
+    <div class="sek-zuordnen sek-formular">
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekBezugArt">Art</label>
+        <select id="sekBezugArt" class="select">${SEK_BEZUG_ARTEN.map(([a]) => `<option value="${a}"${a === 'thema' ? ' selected' : ''}>${SEK_BEZUG_ART[a]}</option>`).join('')}</select></div>
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekBezugTitel">Bezug</label>
+        <input id="sekBezugTitel" class="input" list="sekBezugListe" placeholder="Bezug wählen oder neu benennen …"></div>
       <datalist id="sekBezugListe"></datalist>
-      <button class="btn sek-btn-umriss" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
+      <div class="sek-f-knoepfe">
+        <button class="btn sek-btn-umriss" data-sek-aktion="bezug-zuordnen" data-vorgang="${esc(kurz)}">Zuordnen</button>
+      </div>
     </div>
-    <div id="sekBezugMeldung" class="wiki-meta" role="status"></div>`;
+    <div id="sekBezugMeldung" class="sek-f-meldung" role="status"></div>`;
 }
 
 /** Vorschläge für das Eingabefeld: bekannte Bezüge der gewählten Art (einmal je Ansicht geladen). */
@@ -921,16 +932,16 @@ function sekVermerkKarte(kurz, v) {
     return `
     <section class="sek-dkarte">
       <b>Früherer Abschlussvermerk</b> <span class="wiki-meta">${a.quelle === 'owner' ? 'von Ihnen' : 'von der KI'}, ${esc(fmtDT(a.zeit))} · gilt nicht mehr: Vorgang ${w ? 'am ' + esc(fmtDT(w.zeit)) + ' durch neue Post ' : ''}wieder geöffnet</span>
-      <div class="wiki-meta" style="white-space:pre-wrap;margin-top:6px">${esc(a.text)}</div>
-      <div class="wiki-meta" style="margin-top:6px">${a.quelle === 'owner' ? 'Ihr Text bleibt; nach dem Erledigen hier anpassen.' : 'Ein neuer Vermerk entsteht im Stundenlauf, sobald der Vorgang wieder erledigt ist.'}</div>
+      <div class="sek-f-hilfe sek-dialog-text sek-abstand">${esc(a.text)}</div>
+      <div class="sek-f-hilfe sek-abstand">${a.quelle === 'owner' ? 'Ihr Text bleibt; nach dem Erledigen hier anpassen.' : 'Ein neuer Vermerk entsteht im Stundenlauf, sobald der Vorgang wieder erledigt ist.'}</div>
     </section>`;
   }
   return `
     <section class="sek-dkarte">
       <b>Abschlussvermerk</b> <span class="wiki-meta">${a ? (a.quelle === 'owner' ? 'von Ihnen' : 'von der KI aus der Akte') + ', ' + esc(fmtDT(a.zeit)) : 'wird im nächsten Stundenlauf erzeugt'}</span>
-      <textarea id="sekVermerk" class="textarea" rows="3" style="margin-top:6px;min-height:88px" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
-      <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
-        <button class="btn" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
+      <textarea id="sekVermerk" class="textarea sek-abstand" rows="3" aria-label="Abschlussvermerk" placeholder="Was war, Ergebnis, Kosten, Folgetermin">${esc(a ? a.text : '')}</textarea>
+      <div class="sek-aktionszeile">
+        <button class="btn sek-btn-umriss" data-sek-aktion="vermerk" data-vorgang="${esc(kurz)}">Vermerk speichern</button>
         <span id="sekVermerkMeldung" class="wiki-meta" role="status">Ein von Ihnen gespeicherter Vermerk wird nie automatisch überschrieben.</span>
       </div>
     </section>`;
@@ -941,17 +952,17 @@ function sekVermerkKarte(kurz, v) {
 function sekBuchungKarte(v) {
   const b = v.buchung;
   if (!b) return '';
-  const farbe = b.status === 'gebucht' ? '' : ' style="color:var(--text-muted)"';
+  const farbe = b.status === 'gebucht' ? '' : ' sek-f-hilfe';
   return `
     <section class="sek-dkarte">
       <b>🧾 Beleg</b> <span class="wiki-meta">Belegautomatik, ${esc(fmtDT(b.zeit))}</span>
-      <div${farbe} style="margin-top:6px">${esc(b.text)}</div>
-      ${b.ablage ? `<div class="wiki-meta" style="margin-top:4px">SharePoint: ${esc(b.ablage)}</div>` : ''}
-      ${b.status === 'gebucht' && b.buchungId && b.betrag != null ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
-        <button class="btn" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.buchungId)}">Buchung rückgängig</button>
+      <div class="sek-abstand${farbe}">${esc(b.text)}</div>
+      ${b.ablage ? `<div class="sek-f-hilfe sek-abstand">SharePoint: ${esc(b.ablage)}</div>` : ''}
+      ${b.status === 'gebucht' && b.buchungId && b.betrag != null ? `<div class="sek-aktionszeile">
+        <button class="btn sek-btn-umriss" data-sek-aktion="buchung-rueckgaengig" data-buchung="${Number(b.buchungId)}">Buchung rückgängig</button>
         <span class="sek-buchung-meldung wiki-meta" role="status">Buchung #${Number(b.buchungId)} · erscheint in der Nebenkostenabrechnung</span></div>` : ''}
-      ${b.status === 'offen' && b.vorschlag ? `<div style="display:flex;gap:8px;margin-top:6px;align-items:center">
-        <button class="btn" data-sek-aktion="buchung-bestaetigen" data-vorgang="${esc(v.kurz || v.kennung)}">Buchen</button>
+      ${b.status === 'offen' && b.vorschlag ? `<div class="sek-aktionszeile">
+        <button class="btn sek-btn-umriss" data-sek-aktion="buchung-bestaetigen" data-vorgang="${esc(v.kurz || v.kennung)}">Buchen</button>
         <span class="sek-buchung-meldung wiki-meta" role="status">Vorschlag · wird erst mit „Buchen“ gebucht, danach „Rückgängig“ möglich</span></div>` : ''}
     </section>`;
 }
@@ -966,10 +977,10 @@ function sekZahlungVorschlagKarte(v) {
   return `
     <section class="sek-dkarte">
       <b>💶 Zahlung gefunden?</b>
-      <div style="margin-top:6px">${esc(sekDatum(z.datum))} · ${esc(betrag)} · ${esc(z.gegenueber || '–')} <span class="wiki-meta">(${esc(z.konto || '')})</span></div>
+      <div class="sek-abstand">${esc(sekDatum(z.datum))} · ${esc(betrag)} · ${esc(z.gegenueber || '–')} <span class="wiki-meta">(${esc(z.konto || '')})</span></div>
       <div class="wiki-meta">Passt: ${esc((z.merkmale || []).join(', '))}. Nicht sicher genug für eine automatische Zuordnung.</div>
-      <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
-        <button class="btn" data-sek-aktion="zahlung-ja" data-vorgang="${esc(kurz)}">Ja, das ist die Zahlung</button>
+      <div class="sek-aktionszeile">
+        <button class="btn sek-btn-umriss" data-sek-aktion="zahlung-ja" data-vorgang="${esc(kurz)}">Ja, das ist die Zahlung</button>
         <button class="btn btn-ghost" data-sek-aktion="zahlung-nein" data-vorgang="${esc(kurz)}">Nein</button>
         <span class="sek-zv-meldung wiki-meta" role="status"></span></div>
     </section>`;
@@ -1371,23 +1382,23 @@ async function sekFreigabeStart(kurz, schritt, opt) {
   const entwurf = typeof p.entwurf === 'boolean' ? p.entwurf : /NUR Entwurf/.test(p.auftrag || '');
   const was = entwurf ? `Mailentwurf ${sekAbsenderText(p.absender || i.absender || 'B')} – senden Sie selbst` : sekFreigabeFolge(i.vorschlag).replace(/ \(cc\)$/, ' durch cc');
   ziel.innerHTML = `
-    <div style="margin-top:10px;padding:10px;border:1px solid var(--border,#ddd);border-radius:8px">
+    <div class="sek-dialog">
       <b>Sie geben genau das frei:</b>
-      <div style="font-size:14px;margin-top:4px">${esc(was)}</div>
-      ${p.kurzfassung ? `<div style="font-size:14px;margin:6px 0"><b>${esc(p.kurzfassung)}</b></div>` : ''}
-      ${(p.hinweise || []).length ? `<div style="margin:6px 0"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul style="margin:2px 0;padding-left:20px">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
+      <div class="sek-dialog-was">${esc(was)}</div>
+      ${p.kurzfassung ? `<div class="sek-dialog-absatz"><b>${esc(p.kurzfassung)}</b></div>` : ''}
+      ${(p.hinweise || []).length ? `<div class="sek-dialog-absatz"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul class="sek-dialog-liste">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
       ${p.kurzfassung
-        ? `<details><summary>Einzelheiten laut Akte</summary><div style="white-space:pre-wrap;font-size:13px">${esc(i.naechsterSchritt)}</div></details>`
-        : `<div style="white-space:pre-wrap;font-size:14px;margin:6px 0"><span class="wiki-meta">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>`}
-      ${p.kalenderMoeglich ? `<label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="sekKalenderFreigabe" data-vorgang="${esc(kurz)}" data-schritt="${schritt}"${p.kalender ? ' checked' : ''}> auch im M365-Kalender eintragen</label>
-      <div class="wiki-meta">${p.kalender ? 'cc legt zusätzlich einen Eintrag im Kalender juergen.bickel@ an (Erinnerung 1 Tag vorher).' : 'Ohne Häkchen kein Kalendereintrag – die Frist steht nur im Vorgang.'}</div>` : ''}
+        ? `<details><summary>Einzelheiten laut Akte</summary><div class="sek-dialog-text sek-dialog-klein">${esc(i.naechsterSchritt)}</div></details>`
+        : `<div class="sek-dialog-text sek-dialog-absatz"><span class="sek-f-hilfe">Laut Akte:</span> ${esc(i.naechsterSchritt)}</div>`}
+      ${p.kalenderMoeglich ? `<label class="sek-f-haken"><input type="checkbox" id="sekKalenderFreigabe" data-vorgang="${esc(kurz)}" data-schritt="${schritt}"${p.kalender ? ' checked' : ''}> auch im M365-Kalender eintragen</label>
+      <div class="sek-f-hilfe">${p.kalender ? 'cc legt zusätzlich einen Eintrag im Kalender juergen.bickel@ an (Erinnerung 1 Tag vorher).' : 'Ohne Häkchen kein Kalendereintrag – die Frist steht nur im Vorgang.'}</div>` : ''}
       ${sekFristInfo(p.fristInfo, true)}
-      <details><summary>Auftrag an cc ansehen</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(p.auftrag)}</pre></details>
-      <div class="wiki-meta">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
+      <details><summary>Auftrag an cc ansehen</summary><pre class="sek-dialog-text sek-dialog-auftrag">${esc(p.auftrag)}</pre></details>
+      <div class="sek-f-hilfe">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
       ${sekPflichtHinweis(p.pflicht)}
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn btn-primary" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : 'Freigabe bestätigen'}</button>
-        <button class="btn" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
+      <div class="sek-f-knoepfe">
+        <button class="btn sek-btn-primaer" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : 'Freigabe bestätigen'}</button>
+        <button class="btn sek-btn-umriss" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
       </div>
     </div>`;
 }
@@ -1397,15 +1408,15 @@ async function sekFreigabeStart(kurz, schritt, opt) {
 function sekPflichtFehlt(pflicht) { return !!(pflicht && pflicht.fehlt && pflicht.fehlt.length); }
 function sekPflichtHinweis(pflicht) {
   if (!sekPflichtFehlt(pflicht)) return '';
-  return `<div class="system-hinweis" style="margin-top:8px;color:var(--danger,#b42318)"><b>⚠️ Pflichtdaten fehlen:</b>
-      <ul style="margin:2px 0;padding-left:20px">${pflicht.gruende.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sekPflichtOk"> Ich gebe trotz fehlender Angaben frei</label></div>`;
+  return `<div class="system-hinweis sek-pflicht"><b>⚠️ Pflichtdaten fehlen:</b>
+      <ul class="sek-dialog-liste">${pflicht.gruende.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+      <label class="sek-f-haken"><input type="checkbox" id="sekPflichtOk"> Ich gebe trotz fehlender Angaben frei</label></div>`;
 }
 
 /* Owner 11.12.2026 10:42: Bei Fristen sichtbar machen, wo sie stehen, wann erinnert wird und was danach passiert.
    Daten rechnet der Core fest (sekretariat/fristinfo.ts); hier nur Darstellung. */
 function sekFristZeile(f) {
-  const erin = (f.erinnerungen || []).map((e) => `<li${e.vorbei ? ' style="color:var(--text-muted,#888)"' : ''}>${esc(sekDatum(e.datum))}: ${esc(e.was)}</li>`).join('');
+  const erin = (f.erinnerungen || []).map((e) => `<li${e.vorbei ? ' class="sek-vorbei"' : ''}>${esc(sekDatum(e.datum))}: ${esc(e.was)}</li>`).join('');
   return `<div style="margin:4px 0"><b>${esc(sekDatum(f.datum))}</b> – ${esc(f.was)}
       <div class="wiki-meta">Angelegt ${esc(f.wo)}</div>
       <ul style="margin:2px 0;padding-left:20px">${erin}</ul>
@@ -1463,15 +1474,20 @@ function sekWartenVorschlag(v) {
 function sekWartenBox(kurz, v) {
   const w = sekWartenVorschlag(v);
   const morgen = new Date(Date.parse(sekHeute() + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
-  return `<div id="sekWartenBox" class="sek-dkarte sek-warten-box" hidden>
-      <label class="sek-wv">Worauf <input type="text" id="sekWartenWorauf" class="input" maxlength="500" value="${esc(w.worauf)}"
-        placeholder="z. B. Lastschrift Zisch-Frisch, Antwort Hausverwaltung"></label>
-      <label class="sek-wv">Termin <input type="date" id="sekWartenTermin" min="${morgen}" value="${esc(w.termin)}"></label>
-      ${w.hinweis ? `<div class="wiki-meta" id="sekWartenHinweis">${esc(w.hinweis)}</div>` : ''}
-      <label class="sek-wv"><input type="checkbox" id="sekWartenKalender"> auch im M365-Kalender</label>
-      <button class="btn sek-btn-primaer" data-sek-aktion="wartet-setzen" data-vorgang="${esc(kurz)}">Auf wartet setzen</button>
-      <button class="btn sek-btn-leise" data-sek-aktion="wartet-oeffnen">Abbrechen</button>
-      <div id="sekWartenMeldung" class="wiki-meta" role="status"></div>
+  /* Formularraster (Owner-Befund 17.12.2026 „Wora/uf“): Label über dem Feld, ab 640 px Labelspalte + Feldspalte (.sek-formular). */
+  return `<div id="sekWartenBox" class="sek-warten-box sek-formular" hidden>
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekWartenWorauf">Worauf</label>
+        <input type="text" id="sekWartenWorauf" class="input" maxlength="500" value="${esc(w.worauf)}"
+        placeholder="z. B. Lastschrift Zisch-Frisch, Antwort Hausverwaltung"></div>
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekWartenTermin">Termin</label>
+        <input type="date" id="sekWartenTermin" min="${morgen}" value="${esc(w.termin)}" class="input sek-f-schmal"></div>
+      ${w.hinweis ? `<div class="sek-f-voll sek-f-hilfe" id="sekWartenHinweis">${esc(w.hinweis)}</div>` : ''}
+      <div class="sek-f-voll"><label class="sek-f-haken"><input type="checkbox" id="sekWartenKalender"> auch im M365-Kalender</label></div>
+      <div class="sek-f-knoepfe">
+        <button class="btn sek-btn-primaer" data-sek-aktion="wartet-setzen" data-vorgang="${esc(kurz)}">Auf wartet setzen</button>
+        <button class="btn sek-btn-umriss" data-sek-aktion="wartet-oeffnen">Abbrechen</button>
+      </div>
+      <div id="sekWartenMeldung" class="sek-f-meldung" role="status"></div>
     </div>`;
 }
 function sekWartenOeffnen() {
@@ -1498,14 +1514,18 @@ async function sekWartenSetzen(kurz) {
    Begründung des Ruhens, kein Kommentar — er weckt nicht und stößt keine Einzelprüfung an. */
 function sekRuhenBox(kurz) {
   const morgen = new Date(Date.parse(sekHeute() + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
-  return `<div id="sekRuhenBox" class="sek-dkarte sek-warten-box" hidden>
-      <label class="sek-wv">Worauf / warum <input type="text" id="sekRuhenBedingung" class="input" maxlength="500"
-        placeholder="z. B. Januarmiete Rettenbacher – erhöhte Nebenkosten prüfen"></label>
-      <label class="sek-wv">Spätestens wieder am <input type="date" id="sekRuhenDatum" min="${morgen}"></label>
-      <label class="sek-wv"><input type="checkbox" id="sekRuhenKalender"> auch im M365-Kalender</label>
-      <button class="btn sek-btn-primaer" data-sek-aktion="ruhen-setzen" data-vorgang="${esc(kurz)}">Ruhen lassen</button>
-      <button class="btn sek-btn-leise" data-sek-aktion="ruhen-oeffnen">Abbrechen</button>
-      <div id="sekRuhenMeldung" class="wiki-meta" role="status"></div>
+  return `<div id="sekRuhenBox" class="sek-warten-box sek-formular" hidden>
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekRuhenBedingung">Worauf / warum</label>
+        <input type="text" id="sekRuhenBedingung" class="input" maxlength="500"
+        placeholder="z. B. Januarmiete Rettenbacher – erhöhte Nebenkosten prüfen"></div>
+      <div class="sek-f-zeile"><label class="sek-f-label" for="sekRuhenDatum" title="Spätestens wieder am">Wieder am</label>
+        <input type="date" id="sekRuhenDatum" min="${morgen}" class="input sek-f-schmal"></div>
+      <div class="sek-f-voll"><label class="sek-f-haken"><input type="checkbox" id="sekRuhenKalender"> auch im M365-Kalender</label></div>
+      <div class="sek-f-knoepfe">
+        <button class="btn sek-btn-primaer" data-sek-aktion="ruhen-setzen" data-vorgang="${esc(kurz)}">Ruhen lassen</button>
+        <button class="btn sek-btn-umriss" data-sek-aktion="ruhen-oeffnen">Abbrechen</button>
+      </div>
+      <div id="sekRuhenMeldung" class="sek-f-meldung" role="status"></div>
     </div>`;
 }
 function sekRuhenOeffnen() {

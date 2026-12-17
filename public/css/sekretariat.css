@@ -92,6 +92,10 @@
 /* Wartegrund oben auf Karte und Detail (Owner 17.12.2026) */
 .sek-wartegrund { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2, #f4f1ea); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sek-wartegrund .btn { margin-left: auto; }
+/* Kontrast (17.12.2026): --muted hat auf --surface-2 nur 4,35:1 → im Wartegrund --text-soft. Vergangene Erinnerungen
+   hatten die Ersatzfarbe #888 (3,54:1) → --muted (5,37:1 auf --surface). */
+.sek-wartegrund .sek-folge { color: var(--text-soft); }
+.sek-vorbei { color: var(--muted); }
 .sek-rechts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
 
 /* ── Einzeiler „Zur Kenntnis“ ── */
@@ -120,7 +124,7 @@
 .sek-schrittkasten .sek-folge { margin-top: 8px; }
 .sek-sk-zweit { margin-top: 8px; }
 .sek-v-text { white-space: pre-wrap; }
-.sek-dkarte { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px 18px; margin-top: 12px; overflow-wrap: anywhere; }
+.sek-dkarte { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px 18px; margin-top: 16px; overflow-wrap: anywhere; }
 .sek-dkarte h3 { margin: 0 0 10px; font-size: var(--fs-14); font-weight: 700; }
 .sek-dkarte h3 small { font-weight: 500; color: var(--muted); margin-left: 8px; font-size: var(--fs-13); }
 .sek-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -133,17 +137,63 @@ button.sek-chip:hover { border-color: var(--border-strong); }
 .sek-chip .ic { color: var(--muted); }
 .sek-chip-x { border: 0; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .sek-chip-x:hover { background: var(--surface-3); color: var(--text); }
-.sek-zuordnen { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
-.sek-zuordnen select { flex: 0 0 auto; }
-.sek-zuordnen input { flex: 1 1 240px; min-width: 0; }
-.sek-haken { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--fs-13); color: var(--text-soft); }
-.sek-umschalter { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-chip); overflow: hidden; margin-bottom: 8px; }
+.sek-zuordnen { margin-top: 12px; }
+.sek-haken { margin-top: 8px; }
+.sek-umschalter { display: inline-flex; align-self: flex-start; justify-self: start; border: 1px solid var(--border); border-radius: var(--r-chip); overflow: hidden; }
 .sek-umschalter button { border: 0; background: var(--surface); padding: 0 14px; min-height: 40px; font: 600 var(--fs-14)/1 var(--font); color: var(--text-soft); cursor: pointer; }
 .sek-umschalter button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); }
 .sek-dkarte textarea { width: 100%; min-height: 88px; }
-.sek-notizzeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-.sek-wv { display: inline-flex; align-items: center; gap: 8px; font: 600 var(--fs-14)/1 var(--font); color: var(--text-soft); }
-.sek-wv input { min-height: 44px; }
+.sek-notizzeile { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* ── Formularraster der Detailseite (Owner-Befund 17.12.2026 am iPhone: „Wora/uf“, Felder nicht bündig) ──
+   Unter 640 px steht jedes Label über seinem Feld (volle Breite). Ab 640 px zwei Spalten: Labelspalte so breit
+   wie das längste Label (mindestens 96 px, linksbündig), Feldspalte füllt. Labels brechen nie um (nowrap).
+   Bausteine: .sek-f-zeile (Label + Feld), .sek-f-voll (nur Feldspalte: Häkchen, Hinweis), .sek-f-knoepfe
+   (Primärknopf rechts, „Abbrechen“ links davon; im Markup steht der Primärknopf zuerst). */
+.sek-formular { display: flex; flex-direction: column; gap: 12px; }
+.sek-f-zeile { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sek-f-label { font: 600 var(--fs-13)/1.3 var(--font); color: var(--muted); white-space: nowrap; }
+.sek-formular .input, .sek-formular .select, .sek-formular .textarea { width: 100%; min-width: 0; font-size: var(--fs-15); }
+.sek-formular .input, .sek-formular .select { height: 44px; min-height: 44px; border-radius: var(--r-input); }
+.sek-formular .input::placeholder, .sek-formular .textarea::placeholder { color: var(--muted); opacity: 1; }
+.sek-formular .sek-f-schmal { width: auto; max-width: 100%; justify-self: start; align-self: flex-start; }
+.sek-f-voll { min-width: 0; }
+.sek-f-hilfe { font-size: var(--fs-13); color: var(--muted); line-height: 1.45; }
+.sek-f-meldung { font-size: var(--fs-13); color: var(--text-soft); margin-top: 8px; }
+.sek-f-meldung:empty { display: none; }
+.sek-f-haken { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-14); color: var(--text-soft); cursor: pointer; }
+.sek-f-haken input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--navy); }
+.sek-f-knoepfe { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 4px; }
+@media (max-width: 639.98px) {
+  /* Telefon: beide Knöpfe teilen sich die Zeile; reicht der Platz nicht, volle Breite untereinander (Primär oben). */
+  .sek-f-knoepfe .btn { flex: 1 1 0; min-width: max-content; }
+}
+@media (min-width: 640px) {
+  .sek-formular { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 12px; align-items: center; }
+  .sek-f-zeile { display: contents; }
+  .sek-f-voll { grid-column: 2; }
+  .sek-f-knoepfe, .sek-formular > .sek-f-meldung { grid-column: 1 / -1; }
+  .sek-formular .textarea { align-self: start; }
+  .sek-f-zeile > .sek-f-label:has(+ .textarea) { align-self: start; padding-top: 12px; }
+}
+
+/* Aufklappende Kästen „Wartet…“ und „Ruhen lassen…“: eigene Fläche unter der Aktionsleiste. --muted erreicht auf
+   --surface-2 nur 4,35:1, deshalb dort Labels und Hinweise in --text-soft (6,09:1). */
+.sek-warten-box { background: var(--surface-2); border-radius: 12px; padding: 16px; margin-top: 12px; max-width: 100%; overflow-wrap: anywhere; }
+.sek-warten-box[hidden] { display: none; }
+.sek-warten-box .sek-f-label, .sek-warten-box .sek-f-hilfe { color: var(--text-soft); }
+
+/* Freigabe-Fenster im Schrittkasten (früher Inline-Stile). */
+.sek-dialog { margin-top: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.sek-dialog-was, .sek-dialog-absatz { font-size: var(--fs-14); }
+.sek-dialog-liste { margin: 2px 0 0; padding-left: 20px; }
+.sek-dialog-text { white-space: pre-wrap; }
+.sek-dialog-klein { font-size: var(--fs-13); }
+.sek-dialog-auftrag { font-size: var(--fs-12); }
+.sek-dialog .sek-f-knoepfe { margin-top: 8px; }
+.sek-pflicht { color: var(--on-red-weak); }
+.sek-abstand { margin-top: 6px; }
+.sek-aktionszeile { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
 #sekMeldung:empty { display: none; }
 #sekMeldung { margin: 8px 0 0; }
 .sek-liste { margin: 0; padding-left: 20px; }
@@ -187,14 +237,16 @@ details:not([open]) > summary > .ic { transform: rotate(-90deg); }
 @media (max-width: 759.98px) {
   .sek-meta { margin-left: 0; width: 100%; }
   .sek-k-aktionen .sek-rechts { margin-left: 0; width: 100%; justify-content: flex-end; }
-  .sek-notizzeile .sek-rechts { margin-left: 0; width: 100%; justify-content: flex-start; }
   .sek-d-titel { font-size: 19px; }
   .sek-karte { padding: 12px 14px 12px 18px; }
   .sek-dkarte { padding: 14px; }
 }
 
-/* Owner 08.12.2026: Statusknöpfe im Kopf der Detailseite, rechtsbündig unter dem Schrittkasten. */
-.sek-d-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+/* Owner 08.12.2026: Statusknöpfe im Kopf der Detailseite unter dem Schrittkasten; ab 640 px rechtsbündig, auf dem
+   Telefon linksbündig in einer umbrechenden Zeile (17.12.2026). Beschriftungen werden nie abgeschnitten. */
+.sek-d-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start; margin-top: 12px; }
+.sek-d-status .btn { min-height: 44px; white-space: nowrap; text-overflow: clip; overflow: visible; flex: 0 0 auto; }
+@media (min-width: 640px) { .sek-d-status { justify-content: flex-end; } }
 .sek-d-status:empty { display: none; }
 
 /* Kurzfassung (Owner 09.12.2026): eine Zeile mit dem Entscheidenden; Einzelheiten eingeklappt. */
