@@ -420,6 +420,29 @@ function sekWartegrundZeile(z, mitKnopf) {
   return `<div class="sek-wartegrund">⏳ ${esc(w.text)}${w.termin ? ` <span class="sek-folge">· Vorschlag: wartet bis ${esc(sekDatum(w.termin))}</span>` : ''}
       ${mitKnopf && sekDarf(z, 'wartet', ['offen', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-karte" data-vorgang="${kurz}">Wartet…</button>` : ''}</div>`;
 }
+/* Pflichtangaben (Owner 17.12.2026: „Sollte ich jetzt nicht den fehlenden Beleg bereits in der Übersicht sehen?“): was für den
+   Abschluss fehlt (Betrag, Bankumsatz/Gegenkonto, Beleg), steht oben auf Karte und Detail — zusätzlich zum Wartegrund. Daten aus
+   dem Core (`fehlt`, sekretariat/pflichtdaten.ts); nur offene und freigegebene Vorgänge. */
+function sekFehltZeile(z) {
+  const f = z && Array.isArray(z.fehlt) ? z.fehlt : [];
+  if (!f.length || !['offen', 'freigegeben'].includes(z.status)) return '';
+  return `<div class="sek-fehlt">⚠️ Es fehlt: ${f.map(esc).join(', ')}</div>`;
+}
+/* Nichts rutscht still durch (Owner 17.12.2026): Dateien, Rechnungs-/Vertragsmails und gesendete Mails ohne Vorgang, letzte
+   7 Tage. Nur sichtbar, wenn es welche gibt; aufklappbar, damit die Liste der Vorgänge oben bleibt. */
+const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail' };
+function sekNichtZugeordnetBlock(nz) {
+  const l = nz && Array.isArray(nz.eintraege) ? nz.eintraege : [];
+  if (!l.length) return '';
+  const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${esc(SEK_NZ_ART[x.art] || x.art)}</td>
+      <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div>
+        ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${x.art === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${x.art === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
+        <div id="sekNz-${esc(x.element)}"></div>`}</td>
+      <td class="wiki-meta">${esc(x.grund || '')}</td></tr>`).join('');
+  return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
+      <span class="wiki-meta">letzte 7 Tage · ohne Vorgang, bitte prüfen</span></summary>
+      <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Art</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table></details>`;
+}
 /** Karte eines Vorgangs (Liste „Für Sie“ und alle flachen Ansichten). */
 function sekKarte(z) {
   const ton = sekTon(z);
@@ -429,6 +452,7 @@ function sekKarte(z) {
     <article class="sek-karte sek-${ton.ton}">
       ${sekKartenKopf(z)}
       ${sekWartegrundZeile(z, true)}
+      ${sekFehltZeile(z)}
       <h3 class="sek-k-titel"><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a></h3>
       ${sekKontextZeile(z)}
       ${schritt ? `<div class="sek-schritt"><div class="sek-clamp"><b>Nächster Schritt (cc):</b> ${esc(schritt)}</div>
@@ -477,6 +501,8 @@ async function sekListe() {
     return;
   }
   SEK.daten = d;
+  let nz = null;
+  try { nz = await apiFetch('/api/sekretariat/nicht-zugeordnet'); } catch { nz = null; }   // Fehler → ohne Kasten, Liste bleibt
   /* Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar (Claude-Design 08.12.2026). */
   const segmente = sekSegmente(d.zaehler, SEK.ansicht).map((s) =>
     `<button type="button" class="${s.id === SEK.ansicht ? 'an' : ''}" aria-pressed="${s.id === SEK.ansicht}" data-sek-aktion="ansicht" data-ansicht="${s.id}">${s.text}<b>${s.anzahl}</b></button>`).join('');
@@ -501,6 +527,7 @@ async function sekListe() {
       ${sekFilterleiste(d)}
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status"></div>
+    ${sekNichtZugeordnetBlock(nz)}
     <div id="sekListe">${inhalt}</div>
     ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}`;
   sekMehrPruefen();
@@ -679,6 +706,7 @@ async function sekDetail(schluessel) {
   }
   /* Wartegrund (Owner 17.12.2026) liefert der Core neben dem Vorgang; am Vorgang hängt er für Kopfzeile und „Wartet…“-Kasten. */
   const v = Object.assign({}, d.vorgang, { wartegrund: d.wartegrund || null });
+  v.fehlt = d.fehlt || [];   // Pflichtangaben aus dem Core (17.12.2026)
   const kurz = v.kurz || v.kennung;
   /* Die Detail-Antwort trägt den Schritt nicht wie die Liste — für Badge und Farbe denselben Schritt ableiten. */
   const aktiv = (d.schritte || []).find((s) => s.status === 'offen' && s.art === 'freigabe') || (d.schritte || []).find((s) => s.status === 'pruefen')
@@ -703,6 +731,7 @@ async function sekDetail(schluessel) {
         <span class="sek-kennung sek-rechts-klein">${esc(v.kennung)}</span>
       </div>
       ${sekWartegrundZeile(v, false)}
+      ${sekFehltZeile(v)}
       <h2 class="sek-d-titel">${esc(sekTitel(v))}</h2>
       ${sekKontextZeile(v, false)}
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}

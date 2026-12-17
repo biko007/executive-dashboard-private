@@ -92,6 +92,10 @@
 /* Wartegrund oben auf Karte und Detail (Owner 17.12.2026) */
 .sek-wartegrund { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2, #f4f1ea); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sek-wartegrund .btn { margin-left: auto; }
+/* „Es fehlt: …“ (Owner 17.12.2026) — gleiche Form wie der Wartegrund, warmer Ton. */
+.sek-fehlt { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; padding: 6px 8px; border-radius: 6px; background: var(--warn-soft, #fbeee0); }
+.sek-nz summary { cursor: pointer; list-style: revert; }
+.sek-nz td { vertical-align: top; padding: 4px 6px 4px 0; }
 /* Kontrast (17.12.2026): --muted hat auf --surface-2 nur 4,35:1 → im Wartegrund --text-soft. Vergangene Erinnerungen
    hatten die Ersatzfarbe #888 (3,54:1) → --muted (5,37:1 auf --surface). */
 .sek-wartegrund .sek-folge { color: var(--text-soft); }
