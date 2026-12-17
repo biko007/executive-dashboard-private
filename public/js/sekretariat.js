@@ -430,19 +430,178 @@ function sekFehltZeile(z) {
 }
 /* Nichts rutscht still durch (Owner 17.12.2026): Dateien, Rechnungs-/Vertragsmails und gesendete Mails ohne Vorgang, letzte
    7 Tage. Nur sichtbar, wenn es welche gibt; aufklappbar, damit die Liste der Vorgänge oben bleibt. */
-const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail' };
+/* KI-first (17.12.2026): „zu prüfen“ = Netz-Treffer, unvollständig gelesen oder relevant aus Spam; „Privat/Gesundheit
+   (ungeprüft)“ = lokal behaltene Gesundheitspost (nie an die KI), nur Metadaten. */
+const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail', pruefung: '🔎 zu prüfen', gesundheit: '🔒 Privat/Gesundheit (ungeprüft)' };
+/* Stichprobe stiller Ablagen (KI-first 17.12.2026, Punkt 9): je Woche bis zu 35 still abgelegte Eingänge, KI-Zweitprüfung
+   am Original. Nur die jüngste Woche; Verdachtsfälle (relevant/unklar) als Liste zum Öffnen. */
+function sekStichprobeBlock(sp) {
+  const l = sp && Array.isArray(sp.stichproben) ? sp.stichproben : [];
+  if (!l.length) return '';
+  const w = l[0];
+  const verdacht = (w.faelle || []).filter((f) => f.urteil === 'relevant' || f.urteil === 'unklar');
+  const zeilen = verdacht.map((x) => `<tr><td>${esc(sekDatum(x.datum))}</td><td>${esc(x.urteil === 'relevant' ? '⚠️ relevant' : '❔ unklar')}</td>
+      <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.von || '')}</div>
+        <button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${/^d-/.test(x.element) ? 'dokument' : 'mail'}" data-ziel="sekSp-${esc(x.element)}">öffnen</button>
+        <div id="sekSp-${esc(x.element)}"></div></td>
+      <td class="wiki-meta">${esc(x.grund || '')}<br>abgelegt: ${esc(x.ablage || '')}</td></tr>`).join('');
+  return `<details class="sek-dkarte sek-nz" id="sek-stichprobe"><summary><b>🎯 Stichprobe stille Ablagen</b> <span class="sek-zahl">${verdacht.length}</span>
+      <span class="wiki-meta">Woche ${esc(w.woche)} · ${w.geprueft} von ${w.grundgesamtheit} geprüft · ${w.relevant} relevant, ${w.unklar} unklar</span></summary>
+      ${zeilen ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:8px">Keine Verdachtsfälle.</div>'}</details>`;
+}
 function sekNichtZugeordnetBlock(nz) {
   const l = nz && Array.isArray(nz.eintraege) ? nz.eintraege : [];
   if (!l.length) return '';
   const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${esc(SEK_NZ_ART[x.art] || x.art)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div>
-        ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${x.art === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${x.art === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
-        <div id="sekNz-${esc(x.element)}"></div>`}</td>
+        ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${(x.typ || x.art) === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${(x.typ || x.art) === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
+        <div id="sekNz-${esc(x.element)}"></div>${sekNzKnoepfe(x)}`}</td>
       <td class="wiki-meta">${esc(x.grund || '')}</td></tr>`).join('');
-  return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
-      <span class="wiki-meta">letzte 7 Tage · ohne Vorgang, bitte prüfen</span></summary>
-      <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Art</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table></details>`;
+  return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"${SEK.nzOffen ? ' open' : ''}><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
+      <span class="wiki-meta">ohne Vorgang, bitte prüfen · Dateien/Mails 7 Tage, „zu prüfen“ und Privat/Gesundheit 30 Tage</span></summary>
+      ${sekNzErgebnisEinmal()}
+      <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Art</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>
+      <div style="margin-top:8px"><button type="button" class="sek-link" data-sek-aktion="nz-entschieden">Als unwichtig oder „später“ markierte anzeigen</button><div id="sekNzEntschieden"></div></div></details>`;
 }
+
+/* ── Knöpfe „Nicht zugeordnet“ (Owner-Freigabe 17.12.2026 23:27) ─────────────────────────────────────────────
+   Vier Entscheidungen je Eintrag, direkt wirksam (Core zuordnen.ts: gleicher Schreibweg, Verlauf, Audit, Lernschleife).
+   Schlicht: kleine Knöpfe unter dem Titel, das Formular klappt darunter auf — auch auf dem iPhone ohne Dialogfenster. */
+const SEK_NZ_STATUS = { offen: 'offen', wartet: 'wartet', freigegeben: 'bei cc', ruhend: 'ruht', erledigt: 'erledigt' };
+function sekNzKnoepfe(x) {
+  const id = esc(x.element);
+  const k = (aktion, text) => `<button type="button" class="btn sek-btn-umriss sek-nz-knopf" data-sek-aktion="${aktion}" data-element="${id}">${text}</button>`;
+  return `<div class="sek-nz-knoepfe" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+      ${k('nz-vorgang', 'Zu Vorgang …')}${k('nz-neu', 'Neuer Vorgang')}${k('nz-unwichtig', 'Unwichtig')}${k('nz-spaeter', 'Später')}</div>
+    <div id="sekNzP-${id}" class="sek-nz-panel"></div>`;
+}
+function sekNzPanel(element) { return document.getElementById('sekNzP-' + element); }
+function sekNzMeldung(panel, text, fehler) {
+  const m = panel && panel.querySelector('.sek-nz-meldung');
+  if (m) { m.textContent = text; m.style.color = fehler ? 'var(--red, #b00)' : ''; }
+}
+const SEK_NZ_VORSCHLAG = {};   // Element → Antwort von /vorschlag (einmal je Öffnen)
+async function sekNzVorschlag(element) {
+  if (!SEK_NZ_VORSCHLAG[element]) SEK_NZ_VORSCHLAG[element] = await apiFetch(`/api/sekretariat/nicht-zugeordnet/${encodeURIComponent(element)}/vorschlag`);
+  return SEK_NZ_VORSCHLAG[element];
+}
+function sekNzTrefferZeile(element, v, gruende) {
+  return `<div class="sek-nz-treffer" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:4px 0">
+      <button type="button" class="btn sek-btn-umriss" data-sek-aktion="nz-zuordnen" data-element="${esc(element)}" data-vorgang="${esc(v.kennung)}">Zuordnen</button>
+      <span><b>${esc(v.kurz || v.kennung)}</b> ${esc(v.titel || '')} <span class="wiki-meta">${esc(SEK_NZ_STATUS[v.status] || v.status)}${v.objekt ? ' · ' + esc(v.objekt) : ''}${gruende && gruende.length ? ' · ' + esc(gruende.join(', ')) : ''}</span></span></div>`;
+}
+async function sekNzOeffnen(knopf, art) {
+  const element = knopf.dataset.element;
+  const panel = sekNzPanel(element);
+  if (!panel) return;
+  if (panel.dataset.art === art) { panel.innerHTML = ''; panel.dataset.art = ''; return; }   // zweiter Klick klappt zu
+  panel.dataset.art = art;
+  const heute = new Date();
+  if (art === 'unwichtig') {
+    panel.innerHTML = `<div class="sek-nz-form" style="margin-top:6px">
+        <label>Grund <select id="sekNzGrund-${esc(element)}">${(SEK.nzGruende || ['Werbung/Newsletter', 'nur zur Kenntnis', 'schon erledigt', 'Kopie/doppelt', 'betrifft mich nicht']).map((g) => `<option>${esc(g)}</option>`).join('')}<option value="sonstiges">sonstiges</option></select></label>
+        <input type="text" id="sekNzText-${esc(element)}" placeholder="optional: kurzer Freitext" maxlength="300" style="width:100%;margin-top:4px">
+        <button type="button" class="btn" data-sek-aktion="nz-unwichtig-ok" data-element="${esc(element)}" style="margin-top:4px">Still ablegen</button>
+        <div class="sek-nz-meldung wiki-meta"></div></div>`;
+    return;
+  }
+  if (art === 'spaeter') {
+    const in7 = new Date(heute.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+    const morgen = new Date(heute.getTime() + 86400000).toISOString().slice(0, 10);
+    panel.innerHTML = `<div class="sek-nz-form" style="margin-top:6px">
+        <label>Wieder zeigen am <input type="date" id="sekNzBis-${esc(element)}" value="${in7}" min="${morgen}"></label>
+        <button type="button" class="btn" data-sek-aktion="nz-spaeter-ok" data-element="${esc(element)}">Bis dahin ausblenden</button>
+        <div class="sek-nz-meldung wiki-meta"></div></div>`;
+    return;
+  }
+  panel.innerHTML = '<div class="wiki-meta" style="margin-top:6px">Lade Vorschläge …</div>';
+  let d;
+  try { d = await sekNzVorschlag(element); } catch (e) { panel.innerHTML = `<div class="wiki-meta">Nicht geladen: ${esc(e.message)}</div>`; return; }
+  if (d.unwichtigGruende) SEK.nzGruende = d.unwichtigGruende;
+  const ki = d.ki ? `<div class="wiki-meta">KI: ${d.ki.relevant ? (d.ki.bestehend ? 'gehört zu ' + esc(d.ki.bestehend) : 'neuer Vorgang') : 'unwichtig'} – ${esc(d.ki.begruendung || '')}</div>` : '';
+  if (art === 'vorgang') {
+    panel.innerHTML = `<div class="sek-nz-form" style="margin-top:6px">${ki}
+        ${d.kandidaten.length ? (d.kandidaten.some((v) => !v.schwach) ? '<div><b>Passende Vorgänge</b></div>' : '<div class="wiki-meta">Nur schwache Treffer (ähnlicher Text) – im Zweifel unten suchen.</div>')
+          + d.kandidaten.map((v) => sekNzTrefferZeile(element, v, v.gruende)).join('') : '<div class="wiki-meta">Kein passender Vorgang gefunden – bitte suchen.</div>'}
+        <input type="search" data-nz-suche="${esc(element)}" data-familie="${d.element.familie ? '1' : ''}" placeholder="Alle Vorgänge durchsuchen (auch ruhend/erledigt) …" style="width:100%;margin-top:6px">
+        <div id="sekNzSuchtreffer-${esc(element)}"></div>
+        <label class="wiki-meta" style="display:block;margin-top:4px"><input type="checkbox" id="sekNzWeck-${esc(element)}" checked> Vorgang wieder öffnen, falls er ruht, wartet oder erledigt ist (neuer Fakt)</label>
+        <div class="sek-nz-meldung wiki-meta"></div></div>`;
+    return;
+  }
+  const n = d.neu;
+  const optionen = Object.entries(SEK_NZ_VORSCHLAEGE).map(([k, t]) => `<option value="${k}"${k === n.vorschlag ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  panel.innerHTML = `<div class="sek-nz-form" style="margin-top:6px">${ki}
+      <div class="wiki-meta">${n.ausKi ? 'Vorbelegt mit dem KI-Vorschlag – bitte anpassen.' : 'Kein KI-Vorschlag vorhanden – bitte ausfüllen.'}</div>
+      <label style="display:block">Titel <input type="text" id="sekNzTitel-${esc(element)}" value="${esc(n.titel)}" maxlength="140" style="width:100%"></label>
+      <label style="display:block">Objekt <input type="text" id="sekNzObjekt-${esc(element)}" value="${esc(n.objekt || '')}" placeholder="z. B. MG24, privat oder leer" maxlength="10"${d.element.familie ? ' disabled' : ''}></label>
+      <label style="display:block">Nächster Schritt <textarea id="sekNzSchritt-${esc(element)}" rows="3" style="width:100%">${esc(n.naechsterSchritt)}</textarea></label>
+      <label style="display:block">Art <select id="sekNzArt-${esc(element)}">${optionen}</select></label>
+      <button type="button" class="btn" data-sek-aktion="nz-neu-ok" data-element="${esc(element)}" style="margin-top:4px">Vorgang anlegen</button>
+      <div class="sek-nz-meldung wiki-meta"></div></div>`;
+}
+const SEK_NZ_VORSCHLAEGE = { a: 'Beleg ablegen + Buchungsvorschlag', b: 'Fakten einarbeiten', c: 'Antwortentwurf', d: 'Frist/Termin anlegen', e: 'Reklamation/Widerspruch', f: 'nur zur Kenntnis' };
+let sekNzSuchTimer = null;
+function sekNzSuchen(feld) {
+  clearTimeout(sekNzSuchTimer);
+  sekNzSuchTimer = setTimeout(async () => {
+    const element = feld.dataset.nzSuche;
+    const ziel = document.getElementById('sekNzSuchtreffer-' + element);
+    if (!ziel) return;
+    const q = feld.value.trim();
+    if (q.length < 2) { ziel.innerHTML = ''; return; }
+    try {
+      const d = await apiFetch(`/api/sekretariat/vorgang-suche?q=${encodeURIComponent(q)}${feld.dataset.familie ? '&familie=1' : ''}`);
+      ziel.innerHTML = d.treffer.length ? d.treffer.map((v) => sekNzTrefferZeile(element, v, null)).join('') : '<div class="wiki-meta">Kein Vorgang gefunden.</div>';
+    } catch (e) { ziel.innerHTML = `<div class="wiki-meta">Suche fehlgeschlagen: ${esc(e.message)}</div>`; }
+  }, 300);
+}
+/** Eine Entscheidung senden; danach Liste neu laden (Kasten bleibt offen) und das Ergebnis kurz zeigen. */
+async function sekNzEntscheiden(knopf, body) {
+  const element = knopf.dataset.element;
+  const panel = sekNzPanel(element);
+  knopf.disabled = true;
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/nicht-zugeordnet/${encodeURIComponent(element)}/entscheiden`, body);
+    delete SEK_NZ_VORSCHLAG[element];
+    SEK.nzOffen = true;
+    SEK.nzErgebnis = r.art === 'vorgang' ? `Zugeordnet zu ${r.kurz || r.vorgang}${r.hinweis ? ' – ' + r.hinweis : ''}.`
+      : r.art === 'neu' ? `Vorgang ${r.kurz || r.vorgang} angelegt.` : r.art === 'unwichtig' ? 'Still abgelegt (auffindbar unter „als unwichtig markierte“).'
+      : `Ausgeblendet bis ${sekDatum(body.bis)}.`;
+    await sekListe();
+  } catch (e) {
+    knopf.disabled = false;
+    sekNzMeldung(panel, 'Nicht gespeichert: ' + e.message, true);
+  }
+}
+async function sekNzEntschiedenZeigen() {
+  const ziel = document.getElementById('sekNzEntschieden');
+  if (!ziel) return;
+  if (ziel.innerHTML) { ziel.innerHTML = ''; return; }
+  try {
+    const d = await apiFetch('/api/sekretariat/nicht-zugeordnet/entschieden');
+    ziel.innerHTML = !d.eintraege.length ? '<div class="wiki-meta">Keine in den letzten 30 Tagen.</div>'
+      : `<table style="width:100%;margin-top:6px"><tr><th>Datum</th><th>Titel</th><th>Entscheidung</th><th></th></tr>${d.eintraege.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td>
+          <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div></td>
+          <td class="wiki-meta">${x.art === 'unwichtig' ? 'unwichtig: ' + esc(x.grund || '') : 'später: bis ' + esc(sekDatum(x.bis))}</td>
+          <td><button type="button" class="btn sek-btn-umriss" data-sek-aktion="nz-zurueck" data-element="${esc(x.element)}">Zurück in die Liste</button></td></tr>`).join('')}</table>`;
+  } catch (e) { ziel.innerHTML = `<div class="wiki-meta">Nicht geladen: ${esc(e.message)}</div>`; }
+}
+async function sekNzZuruecknehmen(knopf) {
+  knopf.disabled = true;
+  try {
+    await sekSchreiben(`/api/sekretariat/nicht-zugeordnet/${encodeURIComponent(knopf.dataset.element)}/zuruecknehmen`, {});
+    SEK.nzOffen = true;
+    SEK.nzErgebnis = 'Zurück in der Liste.';
+    await sekListe();
+  } catch (e) { knopf.disabled = false; knopf.textContent = 'Fehler: ' + e.message; }
+}
+/** Ergebnis der letzten Entscheidung genau einmal zeigen (danach wieder leer). */
+function sekNzErgebnisEinmal() {
+  const t = SEK.nzErgebnis; SEK.nzErgebnis = '';
+  return t ? `<div class="sek-folge" role="status">✓ ${esc(t)}</div>` : '';
+}
+const sekNzWert = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
 /** Karte eines Vorgangs (Liste „Für Sie“ und alle flachen Ansichten). */
 function sekKarte(z) {
   const ton = sekTon(z);
@@ -503,6 +662,8 @@ async function sekListe() {
   SEK.daten = d;
   let nz = null;
   try { nz = await apiFetch('/api/sekretariat/nicht-zugeordnet'); } catch { nz = null; }   // Fehler → ohne Kasten, Liste bleibt
+  let sp = null;
+  try { sp = await apiFetch('/api/sekretariat/stichprobe'); } catch { sp = null; }   // KI-first 17.12.2026: Stichprobe stiller Ablagen
   /* Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar (Claude-Design 08.12.2026). */
   const segmente = sekSegmente(d.zaehler, SEK.ansicht).map((s) =>
     `<button type="button" class="${s.id === SEK.ansicht ? 'an' : ''}" aria-pressed="${s.id === SEK.ansicht}" data-sek-aktion="ansicht" data-ansicht="${s.id}">${s.text}<b>${s.anzahl}</b></button>`).join('');
@@ -528,6 +689,7 @@ async function sekListe() {
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status"></div>
     ${sekNichtZugeordnetBlock(nz)}
+    ${sekStichprobeBlock(sp)}
     <div id="sekListe">${inhalt}</div>
     ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}`;
   sekMehrPruefen();
@@ -1695,6 +1857,17 @@ document.addEventListener('click', (ev) => {
   else if (a === 'liste-ruhend') sekListeErledigt(el, 'ruhend');
   /* Owner 15.12.2026: ruhende Vorgänge (Wiedervorlage) direkt aus der Liste zurückholen (= Aufwecken). */
   else if (a === 'liste-zurueckholen') sekEreignis(el.dataset.vorgang, 'aufwecken');
+  else if (a === 'nz-vorgang') sekNzOeffnen(el, 'vorgang');
+  else if (a === 'nz-neu') sekNzOeffnen(el, 'neu');
+  else if (a === 'nz-unwichtig') sekNzOeffnen(el, 'unwichtig');
+  else if (a === 'nz-spaeter') sekNzOeffnen(el, 'spaeter');
+  else if (a === 'nz-zuordnen') sekNzEntscheiden(el, { art: 'vorgang', vorgang: el.dataset.vorgang, wecken: !!(document.getElementById('sekNzWeck-' + el.dataset.element) || {}).checked });
+  else if (a === 'nz-neu-ok') sekNzEntscheiden(el, { art: 'neu', titel: sekNzWert('sekNzTitel-' + el.dataset.element), objekt: sekNzWert('sekNzObjekt-' + el.dataset.element) || null,
+    naechsterSchritt: sekNzWert('sekNzSchritt-' + el.dataset.element), vorschlag: sekNzWert('sekNzArt-' + el.dataset.element) });
+  else if (a === 'nz-unwichtig-ok') sekNzEntscheiden(el, { art: 'unwichtig', grund: sekNzWert('sekNzGrund-' + el.dataset.element), text: sekNzWert('sekNzText-' + el.dataset.element) });
+  else if (a === 'nz-spaeter-ok') sekNzEntscheiden(el, { art: 'spaeter', bis: sekNzWert('sekNzBis-' + el.dataset.element) });
+  else if (a === 'nz-entschieden') sekNzEntschiedenZeigen();
+  else if (a === 'nz-zurueck') sekNzZuruecknehmen(el);
   else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');
   else if (a === 'bew-ohne') sekBewegungZuordnen(el, 'ohne');
   else if (a === 'privat-regel') sekPrivatRegel(el);
@@ -1731,6 +1904,7 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('input', (ev) => {
   if (currentTab === 'sekretariat' && ev.target.id === 'sekAktenSuche') { sekAktenFiltern(ev.target.value); return; }
+  if (currentTab === 'sekretariat' && ev.target.dataset && ev.target.dataset.nzSuche) { sekNzSuchen(ev.target); return; }
   const el = ev.target.closest('[data-sek-filter="q"]');
   if (!el || currentTab !== 'sekretariat') return;
   clearTimeout(sekSuchTimer);

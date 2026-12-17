@@ -10,8 +10,9 @@ const fn = (name) => { const a = js.indexOf(name); assert.ok(a >= 0, name); retu
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sekDatum = new Function(fn('function sekDatum') + '\nreturn sekDatum;')();
 const nzArt = js.slice(js.indexOf('const SEK_NZ_ART'), js.indexOf('\n', js.indexOf('const SEK_NZ_ART')));
-const h = new Function('esc', 'sekDatum', [nzArt, fn('function sekFehltZeile'), fn('function sekNichtZugeordnetBlock')].join('\n')
-  + '\nreturn { sekFehltZeile, sekNichtZugeordnetBlock };')(esc, sekDatum);
+/* Seit 17.12.2026 (Knöpfe „Nicht zugeordnet“) braucht der Kasten auch die Knopfleiste und die Ergebniszeile. */
+const h = new Function('esc', 'sekDatum', 'SEK', [nzArt, fn('function sekFehltZeile'), fn('function sekNichtZugeordnetBlock'), fn('function sekNzKnoepfe'), fn('function sekNzErgebnisEinmal')].join('\n')
+  + '\nreturn { sekFehltZeile, sekNichtZugeordnetBlock };')(esc, sekDatum, {});
 
 test('Karte und Detail zeigen „Es fehlt: …“ oben, unter dem Wartegrund und vor dem Titel', () => {
   const html = h.sekFehltZeile({ status: 'offen', fehlt: ['Beleg/Rechnung', 'Bankumsatz/Gegenkonto'] });
