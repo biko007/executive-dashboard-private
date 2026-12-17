@@ -89,6 +89,9 @@
 .sek-buchung b { color: var(--text); }
 .sek-k-aktionen { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .sek-folge { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+/* Wartegrund oben auf Karte und Detail (Owner 17.12.2026) */
+.sek-wartegrund { font-size: 13px; line-height: 1.45; margin: 6px 0 2px; padding: 6px 8px; border-radius: 6px; background: var(--surface-2, #f4f1ea); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sek-wartegrund .btn { margin-left: auto; }
 .sek-rechts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
 
 /* ── Einzeiler „Zur Kenntnis“ ── */

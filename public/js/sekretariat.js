@@ -410,6 +410,16 @@ function sekAktionen(z) {
     </div>`;
 }
 
+/* Wartegrund (Owner 17.12.2026 08:17): „Hier in der Übersicht sehe ich eigentlich nicht, was das Problem ist.“ Fehlt für den
+   Abschluss nur Externes (Bankumsatz, Lastschrift, Kartenbelastung), steht der Grund oben auf der Karte — nicht erst in der
+   Pflichtdaten-Warnung nach „Freigeben“. Daten aus dem Core (sekretariat/wartegrund.ts); gesetzt wird erst mit „Wartet…“. */
+function sekWartegrundZeile(z, mitKnopf) {
+  const w = z && z.wartegrund;
+  if (!w || z.status === 'wartet' || z.status === 'ruhend') return '';
+  const kurz = esc(z.kurz || z.kennung);
+  return `<div class="sek-wartegrund">⏳ ${esc(w.text)}${w.termin ? ` <span class="sek-folge">· Vorschlag: wartet bis ${esc(sekDatum(w.termin))}</span>` : ''}
+      ${mitKnopf && sekDarf(z, 'wartet', ['offen', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-karte" data-vorgang="${kurz}">Wartet…</button>` : ''}</div>`;
+}
 /** Karte eines Vorgangs (Liste „Für Sie“ und alle flachen Ansichten). */
 function sekKarte(z) {
   const ton = sekTon(z);
@@ -418,6 +428,7 @@ function sekKarte(z) {
   return `
     <article class="sek-karte sek-${ton.ton}">
       ${sekKartenKopf(z)}
+      ${sekWartegrundZeile(z, true)}
       <h3 class="sek-k-titel"><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a></h3>
       ${sekKontextZeile(z)}
       ${schritt ? `<div class="sek-schritt"><div class="sek-clamp"><b>Nächster Schritt (cc):</b> ${esc(schritt)}</div>
@@ -666,7 +677,8 @@ async function sekDetail(schluessel) {
       '<button class="btn" data-sek-aktion="zurueck">Zur Liste</button>';
     return;
   }
-  const v = d.vorgang;
+  /* Wartegrund (Owner 17.12.2026) liefert der Core neben dem Vorgang; am Vorgang hängt er für Kopfzeile und „Wartet…“-Kasten. */
+  const v = Object.assign({}, d.vorgang, { wartegrund: d.wartegrund || null });
   const kurz = v.kurz || v.kennung;
   /* Die Detail-Antwort trägt den Schritt nicht wie die Liste — für Badge und Farbe denselben Schritt ableiten. */
   const aktiv = (d.schritte || []).find((s) => s.status === 'offen' && s.art === 'freigabe') || (d.schritte || []).find((s) => s.status === 'pruefen')
@@ -690,6 +702,7 @@ async function sekDetail(schluessel) {
         ${v.betrag ? `<span class="sek-betrag">${esc(sekEuro(v.betrag))}</span>` : ''}
         <span class="sek-kennung sek-rechts-klein">${esc(v.kennung)}</span>
       </div>
+      ${sekWartegrundZeile(v, false)}
       <h2 class="sek-d-titel">${esc(sekTitel(v))}</h2>
       ${sekKontextZeile(v, false)}
       ${v.verweis ? `<div class="sek-folge">Verweis: ${esc(v.verweis)}</div>` : ''}
@@ -1440,6 +1453,9 @@ function sekWartenVorschlag(v) {
   const heute = sekHeute();
   const termin = p && /^\d{4}-\d{2}-\d{2}/.test(String(p.faellig || '')) && String(p.faellig).slice(0, 10) > heute ? String(p.faellig).slice(0, 10) : '';
   if (v && v.warten) return { worauf: v.warten.worauf || '', termin: v.warten.termin || termin };
+  /* Owner 17.12.2026: Grund und Datum (1 Tag nach der erwarteten Buchung) aus dem Core vorausgefüllt; ohne Quelle bleibt
+     das Datum leer und der Hinweis sagt warum. Der Owner bestätigt nur. */
+  if (v && v.wartegrund) return { worauf: v.wartegrund.worauf, termin: v.wartegrund.termin || '', hinweis: v.wartegrund.termin ? `Datum = 1 Tag nach ${sekDatum(v.wartegrund.erwartet)} (${v.wartegrund.quelle})` : `Kein Datum vorgeschlagen: ${v.wartegrund.quelle}` };
   if (p && p.art === 'lastschrift') return { worauf: `Lastschrift ${p.empfaenger || ''}`.trim(), termin };
   if (p && p.art === 'erstattung') return { worauf: `Zahlung ${p.empfaenger || ''}`.trim(), termin };
   return { worauf: '', termin };
@@ -1451,6 +1467,7 @@ function sekWartenBox(kurz, v) {
       <label class="sek-wv">Worauf <input type="text" id="sekWartenWorauf" class="input" maxlength="500" value="${esc(w.worauf)}"
         placeholder="z. B. Lastschrift Zisch-Frisch, Antwort Hausverwaltung"></label>
       <label class="sek-wv">Termin <input type="date" id="sekWartenTermin" min="${morgen}" value="${esc(w.termin)}"></label>
+      ${w.hinweis ? `<div class="wiki-meta" id="sekWartenHinweis">${esc(w.hinweis)}</div>` : ''}
       <label class="sek-wv"><input type="checkbox" id="sekWartenKalender"> auch im M365-Kalender</label>
       <button class="btn sek-btn-primaer" data-sek-aktion="wartet-setzen" data-vorgang="${esc(kurz)}">Auf wartet setzen</button>
       <button class="btn sek-btn-leise" data-sek-aktion="wartet-oeffnen">Abbrechen</button>
@@ -1621,6 +1638,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'wartet-oeffnen') sekWartenOeffnen();
+  else if (a === 'wartet-karte') sekDetail(el.dataset.vorgang).then(() => sekWartenOeffnen());
   else if (a === 'wartet-setzen') sekWartenSetzen(el.dataset.vorgang);
   else if (a === 'ruhen-oeffnen') sekRuhenOeffnen();
   else if (a === 'ruhen-setzen') sekRuhenSetzen(el.dataset.vorgang);
