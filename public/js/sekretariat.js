@@ -1595,7 +1595,11 @@ async function sekFreigabeStart(kurz, schritt, opt) {
   const i = p.inhalt || {};
   /* Owner 09.12.2026: Freigabe auch für Belege/Fakten/Fristen (Art a/b/d) — dort führt cc den Schritt aus, kein Entwurf. */
   const entwurf = typeof p.entwurf === 'boolean' ? p.entwurf : /NUR Entwurf/.test(p.auftrag || '');
-  const was = entwurf ? `Mailentwurf ${sekAbsenderText(p.absender || i.absender || 'B')} – senden Sie selbst` : sekFreigabeFolge(i.vorschlag).replace(/ \(cc\)$/, ' durch cc');
+  /* Freigaben direkt (Owner 17.12.2026 19:32): Verlangt der Schritt nur noch den Abschluss und ist alles belegt, schließt
+     das System selbst – ohne cc, ohne Report. Fehlt etwas, geht die Freigabe wie bisher an cc; der Grund steht hier. */
+  const direkt = p.direkt && p.direkt.moeglich;
+  const was = direkt ? `Sofort erledigt – ohne cc (${p.direkt.regelText})`
+    : entwurf ? `Mailentwurf ${sekAbsenderText(p.absender || i.absender || 'B')} – senden Sie selbst` : sekFreigabeFolge(i.vorschlag).replace(/ \(cc\)$/, ' durch cc');
   ziel.innerHTML = `
     <div class="sek-dialog">
       <b>Sie geben genau das frei:</b>
@@ -1608,14 +1612,21 @@ async function sekFreigabeStart(kurz, schritt, opt) {
       ${p.kalenderMoeglich ? `<label class="sek-f-haken"><input type="checkbox" id="sekKalenderFreigabe" data-vorgang="${esc(kurz)}" data-schritt="${schritt}"${p.kalender ? ' checked' : ''}> auch im M365-Kalender eintragen</label>
       <div class="sek-f-hilfe">${p.kalender ? 'cc legt zusätzlich einen Eintrag im Kalender juergen.bickel@ an (Erinnerung 1 Tag vorher).' : 'Ohne Häkchen kein Kalendereintrag – die Frist steht nur im Vorgang.'}</div>` : ''}
       ${sekFristInfo(p.fristInfo, true)}
-      <details><summary>Auftrag an cc ansehen</summary><pre class="sek-dialog-text sek-dialog-auftrag">${esc(p.auftrag)}</pre></details>
-      <div class="sek-f-hilfe">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
+      ${sekDirektHinweis(p.direkt)}
+      ${direkt ? '' : `<details><summary>Auftrag an cc ansehen</summary><pre class="sek-dialog-text sek-dialog-auftrag">${esc(p.auftrag)}</pre></details>`}
+      <div class="sek-f-hilfe">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${direkt ? 'Geprüft wie bei cc; rückgängig mit „Wieder öffnen“.' : entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
       ${sekPflichtHinweis(p.pflicht)}
       <div class="sek-f-knoepfe">
-        <button class="btn sek-btn-primaer" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : 'Freigabe bestätigen'}</button>
+        <button class="btn sek-btn-primaer" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : direkt ? 'Erledigt bestätigen' : 'Freigabe bestätigen'}</button>
         <button class="btn sek-btn-umriss" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
       </div>
     </div>`;
+}
+
+/* Freigaben direkt: einfacher Schritt, aber etwas fehlt → „Es fehlt: …“, die Freigabe geht an cc. */
+function sekDirektHinweis(d) {
+  if (!d || !d.regel || d.moeglich) return '';
+  return `<div class="sek-fehlt">⚠️ Es fehlt: ${(d.fehlt || []).map(esc).join(', ')} – darum geht die Freigabe an cc.</div>`;
 }
 
 /* Punkt 4 (Owner 10.12.2026): Pflichtdaten (Betrag, Gegenkonto/Quelle, Beleg). Fehlt etwas: Grund sichtbar,
@@ -1648,6 +1659,20 @@ function sekFristInfo(fi, mitAkte) {
   return teile.length ? `<div class="sek-fristinfo" style="margin-top:8px"><b>Frist & Erinnerungen</b>${teile.join('')}</div>` : '';
 }
 
+/* Nach einer direkten Freigabe: „Wieder öffnen“ gleich an der Meldung (gleicher Weg wie im Detail: Ereignis aufwecken). */
+function sekWiederOeffnenKnopf(kurz) {
+  const m = document.getElementById('sekKopfMeldung') || document.getElementById('sekListeMeldung');
+  if (!m) return;
+  const b = document.createElement('button');
+  b.className = 'btn btn-ghost';
+  b.style.cssText = 'padding:0 6px;min-height:0;margin-left:6px';
+  b.dataset.sekAktion = 'ereignis';
+  b.dataset.art = 'aufwecken';
+  b.dataset.vorgang = kurz;
+  b.textContent = 'Wieder öffnen';
+  m.appendChild(b);
+}
+
 async function sekFreigabeJetzt(knopf) {
   const v = SEK.vorschau;
   if (!v) return;
@@ -1656,7 +1681,10 @@ async function sekFreigabeJetzt(knopf) {
   try {
     const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(v.kurz)}/schritte/${v.schritt}/freigeben`, v.body, { 'X-Approval-Token': v.token });
     SEK.vorschau = null;
-    await sekWeiterNachAktion(v.kurz, `${v.kurz} freigegeben, Auftrag ${r.auftrag} ist bei cc`);
+    if (r.direkt) {
+      await sekWeiterNachAktion(v.kurz, `${v.kurz} erledigt – direkt, ohne cc`);
+      sekWiederOeffnenKnopf(v.kurz);
+    } else await sekWeiterNachAktion(v.kurz, `${v.kurz} freigegeben, Auftrag ${r.auftrag} ist bei cc`);
   } catch (e) {
     SEK.vorschau = null;
     if (ziel) ziel.innerHTML = '<div class="empty" style="color:var(--danger,#b42318)">' + esc(e.message) + '</div>';
