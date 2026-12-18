@@ -124,6 +124,7 @@
 .sek-detailkopf .sek-betrag + .sek-rechts-klein { margin-left: 10px; }
 .sek-d-titel { font-size: var(--fs-22); font-weight: 800; margin: 10px 0 4px; line-height: 1.2; overflow-wrap: anywhere; }
 .sek-schrittkasten { margin-top: 12px; background: var(--surface-3); border-radius: var(--r-inner); padding: 12px 14px; font-size: var(--fs-14); color: var(--text); overflow-wrap: anywhere; }
+.sek-inarbeit { margin-bottom: 8px; }
 .sek-schrittkasten ul { margin: 6px 0 0 18px; padding: 0; color: var(--text-soft); }
 .sek-schrittkasten .sek-folge { margin-top: 8px; }
 .sek-sk-zweit { margin-top: 8px; }

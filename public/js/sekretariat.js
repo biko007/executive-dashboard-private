@@ -130,6 +130,8 @@ function sekTon(z) {
   if (z.schritt && z.schritt.art === 'rueckfrage' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Was stattdessen?' };
   if (z.schritt && z.schritt.art === 'freigabe' && z.schritt.status === 'offen') return { ton: 'gold', text: 'Wartet auf Ihre Freigabe' };
   if (z.schritt && z.schritt.status === 'pruefen') return { ton: 'blau', text: 'Ergebnis prüfen' };
+  /* Owner 18.12.2026: Auftrag an cc > 60 Min ohne Ergebnis → sichtbare Warnung statt stillem Hängen (Core: ccWarnungVon). */
+  if (z.ccWarnung && (z.status === 'freigegeben' || (z.schritt && z.schritt.status === 'uebergeben'))) return { ton: 'gold', text: '⚠️ ' + z.ccWarnung.text };
   if (z.status === 'freigegeben' || (z.schritt && z.schritt.status === 'uebergeben')) return { ton: 'neutral', text: 'In Arbeit (cc)' };
   const t = SEK_STATUS[z.status] || z.status || '';
   return { ton: 'neutral', text: t.charAt(0).toUpperCase() + t.slice(1) };
@@ -829,10 +831,19 @@ function sekSchrittKasten(d, kurz) {
   const pruefen = schritte.find((s) => s.status === 'pruefen');
   const ergebnis = pruefen ? (d.zeitleiste || []).find((z) => z.typ === 'ereignis' && z.art === 'ergebnis' && (z.schritt === pruefen.id || z.schritt == null)) : null;
   const anweisungen = (d.zeitleiste || []).filter((z) => z.typ === 'ereignis' && z.art === 'anweisung' && z.text).map((z) => z.text);
+  const inArbeit = sekInArbeitZeile(d);
   const knoepfe = [];
   for (const s of offen) {
     knoepfe.push(`<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Freigeben</button>`,
       `<button class="btn sek-btn-umriss" data-sek-aktion="ablehnen" data-vorgang="${esc(kurz)}" data-schritt="${s.id}">Ablehnen…</button>`);
+  }
+  /* Owner 18.12.2026: Ergebnis zur Freigabe – „Freigeben“ (Folgeschritt oben) bzw. „Passt – erledigt“, und „Ändern…“
+     (= neue Anweisung, geht sofort als Auftrag an cc). */
+  if (pruefen && !offen.length && !schritte.some((s) => s.status === 'offen' && s.art === 'aufgabe')) {
+    knoepfe.push(`<button class="btn sek-btn-primaer" data-sek-aktion="ereignis" data-art="erledigt" data-vorgang="${esc(kurz)}" title="Ergebnis passt, der Vorgang ist erledigt">Passt – erledigt</button>`);
+  }
+  if (pruefen || offen.length) {
+    knoepfe.push('<button class="btn sek-btn-umriss" data-sek-aktion="aendern" title="Anweisung an cc schreiben – geht sofort als Auftrag an cc">Ändern…</button>');
   }
   if (d.schreiben) {
     const istMail = d.schreiben.typ === 'mail';
@@ -840,6 +851,7 @@ function sekSchrittKasten(d, kurz) {
       title="${esc(d.schreiben.titel)} · ${esc(d.schreiben.von || '')}">${istMail ? 'Mail' : 'Datei'} vom ${esc(sekDatum(d.schreiben.datum).slice(0, 6))} öffnen${istMail ? '' : ' ↗'}</button>`);
   }
   return `<div class="sek-schrittkasten">
+      ${inArbeit}
       ${ergebnis ? `<div><b>Ergebnis (cc) · ${esc(fmtDT(ergebnis.zeit))}</b> – ${esc(ergebnis.text || '')}</div>
         <div class="sek-sk-zweit"><b>Nächster Schritt (cc):</b></div>` : '<div><b>Nächster Schritt (cc)</b></div>'}
       ${v.kurzfassung
@@ -854,6 +866,18 @@ function sekSchrittKasten(d, kurz) {
       ${offen.map((s) => `<div id="sekVorschau-${s.id}"></div>`).join('')}
       <div id="sekOriginalOben"></div>
     </div>`;
+}
+
+/** „Auftrag an cc übergeben HH:MM → in Arbeit“ für den jüngsten übergebenen Schritt, mit Warnung > 60 Min (Owner 18.12.2026). */
+function sekInArbeitZeile(d) {
+  const s = [...(d.schritte || [])].reverse().find((x) => x.status === 'uebergeben');
+  if (!s) return '';
+  const u = [...(d.zeitleiste || [])].reverse().find((z) => z.typ === 'ereignis' && z.art === 'uebergabe' && (z.schritt === s.id || z.schritt == null));
+  const zeit = u ? u.zeit : s.updated_at;
+  const uhr = zeit ? new Date(zeit).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }) : '';
+  const tag = zeit ? new Date(zeit).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit' }) : '';
+  const warnung = d.ccWarnung ? ` <span class="sek-spaet" role="status">⚠️ ${esc(d.ccWarnung.text)}</span>` : '';
+  return `<div class="sek-inarbeit"><b>Auftrag an cc übergeben ${esc(tag)} ${esc(uhr)}</b> → in Arbeit – das Ergebnis kommt hier zur Freigabe zurück.${warnung}</div>`;
 }
 
 async function sekDetail(schluessel) {
@@ -873,7 +897,7 @@ async function sekDetail(schluessel) {
   /* Die Detail-Antwort trägt den Schritt nicht wie die Liste — für Badge und Farbe denselben Schritt ableiten. */
   const aktiv = (d.schritte || []).find((s) => s.status === 'offen' && s.art === 'freigabe') || (d.schritte || []).find((s) => s.status === 'pruefen')
     || (d.schritte || []).find((s) => s.status === 'uebergeben') || null;
-  const z = Object.assign({}, v, { schritt: aktiv ? { id: aktiv.id, art: aktiv.art, status: aktiv.status } : null, bezuege: [], wartetage: null });
+  const z = Object.assign({}, v, { schritt: aktiv ? { id: aktiv.id, art: aktiv.art, status: aktiv.status } : null, bezuege: [], wartetage: null, ccWarnung: d.ccWarnung || null });
   const ton = sekTon(z);
   const frist = sekFristText(v, sekHeute());
   const docs = (d.dokumente || []).map((x) => {
@@ -930,7 +954,7 @@ async function sekDetail(schluessel) {
             <button type="button" data-sek-aktion="notiz-art" data-art="anweisung" aria-pressed="${SEK.notizArt === 'anweisung'}">Anweisung an cc</button>
           </div></div>
         <div class="sek-f-zeile"><label class="sek-f-label" for="sekText">Text</label>
-          <textarea id="sekText" class="textarea" rows="3" placeholder="Kommentar bleibt eine Notiz für Sie. Eine Anweisung geht in den nächsten Auftrag an cc – erst mit „Freigeben“ und „Freigabe bestätigen“."></textarea></div>
+          <textarea id="sekText" class="textarea" rows="3" placeholder="Kommentar bleibt eine Notiz für Sie. Eine Anweisung geht sofort als Auftrag an cc (in jedem Status); das Ergebnis kommt hier zur Freigabe zurück."></textarea></div>
         <div class="sek-f-knoepfe">
           <button class="btn sek-btn-primaer" data-sek-aktion="notiz-speichern" data-vorgang="${esc(kurz)}">Speichern</button>
         </div>
@@ -1778,18 +1802,20 @@ async function sekEreignis(kurz, art) {
     }
     await sekDetail(kurz);
     if (art === 'wiedervorlage') { const m3 = document.getElementById('sekMeldung'); if (m3) m3.textContent = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText} – der Vorgang ruht bis dahin.`; }
-    /* Owner-Befund 03.12.2026 (Vodafone): Eine Anweisung allein löst nichts aus. Ist ein
-       Freigabeschritt offen, gleich die Vorschau öffnen — erst „Freigabe bestätigen“ schickt den Auftrag. */
+    /* Owner 18.12.2026 07:58: Die Anweisung geht sofort als Auftrag an cc (Core legt die Auftragsdatei an); kein
+       zweiter Freigabeklick mehr. Ohne Auftrag (abgelegter Vorgang) bleibt es eine gespeicherte Anweisung. */
     if (art === 'anweisung') {
-      const knopf = document.querySelector('[data-sek-aktion="freigeben-start"]');
       const m2 = document.getElementById('sekMeldung');
-      if (knopf) {
-        await sekFreigabeStart(kurz, Number(knopf.dataset.schritt));
-        if (m2) m2.textContent = 'Anweisung gespeichert. Ausgeführt wird sie erst mit „Freigabe bestätigen“ (oben im Kasten „Nächster Schritt“); dann wechselt der Vorgang nach „In Arbeit“.';
-        document.getElementById('sekVorschau-' + knopf.dataset.schritt)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else if (m2) m2.textContent = 'Anweisung gespeichert.';
+      if (m2) m2.textContent = sekAnweisungMeldung(r);
     }
   } catch (e) { if (m) m.textContent = 'Nicht gespeichert: ' + e.message; }
+}
+
+/** Rückmeldung nach dem Speichern einer Anweisung (rein, getestet). */
+function sekAnweisungMeldung(r) {
+  return r && r.auftrag
+    ? `Auftrag an cc übergeben ${r.auftrag.uhrzeit || ''} – cc arbeitet daran; das Ergebnis kommt hier zur Freigabe zurück.`
+    : 'Anweisung gespeichert (kein Auftrag an cc: der Vorgang ist abgelegt).';
 }
 
 async function sekAblehnen(kurz, schritt) {
@@ -1836,6 +1862,13 @@ document.addEventListener('click', (ev) => {
     el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
   }
   else if (a === 'notiz-speichern') sekEreignis(el.dataset.vorgang, SEK.notizArt);
+  else if (a === 'aendern') {
+    /* „Ändern…“ am Ergebnis: Notizfeld auf „Anweisung an cc“ stellen und dorthin springen (Owner 18.12.2026). */
+    SEK.notizArt = 'anweisung';
+    document.querySelectorAll('[data-sek-aktion="notiz-art"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.art === 'anweisung')));
+    const t = document.getElementById('sekText');
+    if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus(); }
+  }
   else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);
   else if (a === 'zurueck') sekListe();
   else if (a === 'naechster') sekNaechster(el);
