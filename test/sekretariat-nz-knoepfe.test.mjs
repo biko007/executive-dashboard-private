@@ -20,9 +20,9 @@ test('Element-Kennung wird maskiert (keine Einschleusung über Titel/Kennung)', 
   assert.doesNotMatch(sekNzKnoepfe({ element: '"><script>' }), /<script>/);
 });
 
-test('Liste hängt die Knöpfe an jeden Eintrag außer gesendeten Mails', () => {
-  assert.match(funktion('sekNichtZugeordnetBlock'), /\$\{sekNzKnoepfe\(x\)\}/);
-  assert.match(funktion('sekNichtZugeordnetBlock'), /x\.art === 'gesendet' \? ''/);
+test('Liste hängt die Knöpfe an jeden Eintrag, seit 19.12.2026 auch an gesendete Mails (dort ohne „Mail öffnen“)', () => {
+  assert.match(funktion('sekNichtZugeordnetBlock'), /`\}\$\{sekNzKnoepfe\(x\)\}<\/td>/);
+  assert.match(funktion('sekNichtZugeordnetBlock'), /x\.art === 'gesendet' \? '' : `<button type="button" class="sek-link" data-sek-aktion="original"/);
 });
 
 test('alle Klicks gehen an den Core-Weg /entscheiden bzw. /zuruecknehmen (kein Inbox-Auftrag)', () => {

@@ -457,24 +457,26 @@ function sekNichtZugeordnetBlock(nz) {
   const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${esc(SEK_NZ_ART[x.art] || x.art)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div>
         ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${(x.typ || x.art) === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${(x.typ || x.art) === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
-        <div id="sekNz-${esc(x.element)}"></div>${sekNzKnoepfe(x)}`}</td>
+        <div id="sekNz-${esc(x.element)}"></div>`}${sekNzKnoepfe(x)}</td>
       <td class="wiki-meta">${esc(x.grund || '')}</td></tr>`).join('');
   return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"${SEK.nzOffen ? ' open' : ''}><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
       <span class="wiki-meta">ohne Vorgang, bitte prüfen · Dateien/Mails 7 Tage, „zu prüfen“ und Privat/Gesundheit 30 Tage</span></summary>
       ${sekNzErgebnisEinmal()}
       <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Art</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>
-      <div style="margin-top:8px"><button type="button" class="sek-link" data-sek-aktion="nz-entschieden">Als unwichtig oder „später“ markierte anzeigen</button><div id="sekNzEntschieden"></div></div></details>`;
+      <div style="margin-top:8px"><button type="button" class="sek-link" data-sek-aktion="nz-entschieden">Als unwichtig, persönlich oder „später“ markierte anzeigen</button><div id="sekNzEntschieden"></div></div></details>`;
 }
 
 /* ── Knöpfe „Nicht zugeordnet“ (Owner-Freigabe 17.12.2026 23:27) ─────────────────────────────────────────────
-   Vier Entscheidungen je Eintrag, direkt wirksam (Core zuordnen.ts: gleicher Schreibweg, Verlauf, Audit, Lernschleife).
+   Seit 19.12.2026 (Owner 06:27: „bei dem oberen greetingseintrag kann man nicht mal eine rückmeldung geben“) auch an
+   gesendeten Mails, dazu „Persönlich“: Freund/Familie, kein Handlungsbedarf, Absender bzw. Empfänger wird privater Kontakt.
+   Fünf Entscheidungen je Eintrag, direkt wirksam (Core zuordnen.ts: gleicher Schreibweg, Verlauf, Audit, Lernschleife).
    Schlicht: kleine Knöpfe unter dem Titel, das Formular klappt darunter auf — auch auf dem iPhone ohne Dialogfenster. */
 const SEK_NZ_STATUS = { offen: 'offen', wartet: 'wartet', freigegeben: 'bei cc', ruhend: 'ruht', erledigt: 'erledigt' };
 function sekNzKnoepfe(x) {
   const id = esc(x.element);
   const k = (aktion, text) => `<button type="button" class="btn sek-btn-umriss sek-nz-knopf" data-sek-aktion="${aktion}" data-element="${id}">${text}</button>`;
   return `<div class="sek-nz-knoepfe" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-      ${k('nz-vorgang', 'Zu Vorgang …')}${k('nz-neu', 'Neuer Vorgang')}${k('nz-unwichtig', 'Unwichtig')}${k('nz-spaeter', 'Später')}</div>
+      ${k('nz-vorgang', 'Zu Vorgang …')}${k('nz-neu', 'Neuer Vorgang')}${k('nz-unwichtig', 'Unwichtig')}${k('nz-persoenlich', 'Persönlich')}${k('nz-spaeter', 'Später')}</div>
     <div id="sekNzP-${id}" class="sek-nz-panel"></div>`;
 }
 function sekNzPanel(element) { return document.getElementById('sekNzP-' + element); }
@@ -504,6 +506,14 @@ async function sekNzOeffnen(knopf, art) {
         <label>Grund <select id="sekNzGrund-${esc(element)}">${(SEK.nzGruende || ['Werbung/Newsletter', 'nur zur Kenntnis', 'schon erledigt', 'Kopie/doppelt', 'betrifft mich nicht']).map((g) => `<option>${esc(g)}</option>`).join('')}<option value="sonstiges">sonstiges</option></select></label>
         <input type="text" id="sekNzText-${esc(element)}" placeholder="optional: kurzer Freitext" maxlength="300" style="width:100%;margin-top:4px">
         <button type="button" class="btn" data-sek-aktion="nz-unwichtig-ok" data-element="${esc(element)}" style="margin-top:4px">Still ablegen</button>
+        <div class="sek-nz-meldung wiki-meta"></div></div>`;
+    return;
+  }
+  if (art === 'persoenlich') {
+    panel.innerHTML = `<div class="sek-nz-form" style="margin-top:6px">
+        <div class="wiki-meta">Persönliche Post (Freund/Familie), kein Handlungsbedarf. Wird still abgelegt; Absender bzw. Empfänger gilt künftig als privater Kontakt.</div>
+        <input type="text" id="sekNzPText-${esc(element)}" placeholder="optional: wer ist das (z. B. Freund)" maxlength="300" style="width:100%;margin-top:4px">
+        <button type="button" class="btn" data-sek-aktion="nz-persoenlich-ok" data-element="${esc(element)}" style="margin-top:4px">Persönlich – still ablegen</button>
         <div class="sek-nz-meldung wiki-meta"></div></div>`;
     return;
   }
@@ -569,6 +579,7 @@ async function sekNzEntscheiden(knopf, body) {
     SEK.nzOffen = true;
     SEK.nzErgebnis = r.art === 'vorgang' ? `Zugeordnet zu ${r.kurz || r.vorgang}${r.hinweis ? ' – ' + r.hinweis : ''}.`
       : r.art === 'neu' ? `Vorgang ${r.kurz || r.vorgang} angelegt.` : r.art === 'unwichtig' ? 'Still abgelegt (auffindbar unter „als unwichtig markierte“).'
+      : r.art === 'persoenlich' ? `Persönlich – still abgelegt${r.kontakt && r.kontakt.length ? `; privater Kontakt: ${r.kontakt.join(', ')}` : ''}.`
       : `Ausgeblendet bis ${sekDatum(body.bis)}.`;
     await sekListe();
   } catch (e) {
@@ -585,7 +596,7 @@ async function sekNzEntschiedenZeigen() {
     ziel.innerHTML = !d.eintraege.length ? '<div class="wiki-meta">Keine in den letzten 30 Tagen.</div>'
       : `<table style="width:100%;margin-top:6px"><tr><th>Datum</th><th>Titel</th><th>Entscheidung</th><th></th></tr>${d.eintraege.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td>
           <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div></td>
-          <td class="wiki-meta">${x.art === 'unwichtig' ? 'unwichtig: ' + esc(x.grund || '') : 'später: bis ' + esc(sekDatum(x.bis))}</td>
+          <td class="wiki-meta">${x.art === 'unwichtig' ? 'unwichtig: ' + esc(x.grund || '') : x.art === 'persoenlich' ? esc(x.grund || 'persönlich') : 'später: bis ' + esc(sekDatum(x.bis))}</td>
           <td><button type="button" class="btn sek-btn-umriss" data-sek-aktion="nz-zurueck" data-element="${esc(x.element)}">Zurück in die Liste</button></td></tr>`).join('')}</table>`;
   } catch (e) { ziel.innerHTML = `<div class="wiki-meta">Nicht geladen: ${esc(e.message)}</div>`; }
 }
@@ -1922,6 +1933,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'nz-neu') sekNzOeffnen(el, 'neu');
   else if (a === 'nz-unwichtig') sekNzOeffnen(el, 'unwichtig');
   else if (a === 'nz-spaeter') sekNzOeffnen(el, 'spaeter');
+  else if (a === 'nz-persoenlich') sekNzOeffnen(el, 'persoenlich');
+  else if (a === 'nz-persoenlich-ok') sekNzEntscheiden(el, { art: 'persoenlich', text: sekNzWert('sekNzPText-' + el.dataset.element) });
   else if (a === 'nz-zuordnen') sekNzEntscheiden(el, { art: 'vorgang', vorgang: el.dataset.vorgang, wecken: !!(document.getElementById('sekNzWeck-' + el.dataset.element) || {}).checked });
   else if (a === 'nz-neu-ok') sekNzEntscheiden(el, { art: 'neu', titel: sekNzWert('sekNzTitel-' + el.dataset.element), objekt: sekNzWert('sekNzObjekt-' + el.dataset.element) || null,
     naechsterSchritt: sekNzWert('sekNzSchritt-' + el.dataset.element), vorschlag: sekNzWert('sekNzArt-' + el.dataset.element) });
