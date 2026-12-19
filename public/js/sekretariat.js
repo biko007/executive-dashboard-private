@@ -451,10 +451,12 @@ function sekStichprobeBlock(sp) {
       <span class="wiki-meta">Woche ${esc(w.woche)} · ${w.geprueft} von ${w.grundgesamtheit} geprüft · ${w.relevant} relevant, ${w.unklar} unklar</span></summary>
       ${zeilen ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:8px">Keine Verdachtsfälle.</div>'}</details>`;
 }
+const SEK_NZ_DRINGLICH = { 1: '🔴 heute', 2: '🟠 diese Woche', 3: '🟡 später' };
 function sekNichtZugeordnetBlock(nz) {
   const l = nz && Array.isArray(nz.eintraege) ? nz.eintraege : [];
   if (!l.length) return '';
-  const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${esc(SEK_NZ_ART[x.art] || x.art)}</td>
+  /* Rückstand-KI (Owner-Freigabe 19.12.2026 06:54): echt offene Fälle mit Dringlichkeit, der Core sortiert sie nach vorn. */
+  const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${x.dringlichkeit ? `<b>${SEK_NZ_DRINGLICH[x.dringlichkeit] || ''}</b><br>` : ''}${esc(SEK_NZ_ART[x.art] || x.art)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div>
         ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${(x.typ || x.art) === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${(x.typ || x.art) === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
         <div id="sekNz-${esc(x.element)}"></div>`}${sekNzKnoepfe(x)}</td>
