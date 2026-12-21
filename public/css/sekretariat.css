@@ -120,6 +120,12 @@
 /* ── Detailseite ── */
 .sek-zurueck { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .sek-detailkopf { padding: 16px 18px 16px 22px; }
+/* Bestätigung nach „Speichern“ einer Anweisung, oben im Vorgang (Owner 21.12.2026): unübersehbar, „Nächster Vorgang →“ daneben. */
+.sek-bestaetigung { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 12px; padding: 12px 14px;
+  background: var(--green-weak); color: var(--on-green-weak); border: 1px solid var(--green); border-radius: var(--r-card);
+  font-size: var(--fs-14); font-weight: 600; }
+.sek-bestaetigung[hidden] { display: none; }
+.sek-bestaetigung-text { flex: 1 1 240px; overflow-wrap: anywhere; }
 .sek-rechts-klein { margin-left: auto; }
 .sek-detailkopf .sek-betrag + .sek-rechts-klein { margin-left: 10px; }
 .sek-d-titel { font-size: var(--fs-22); font-weight: 800; margin: 10px 0 4px; line-height: 1.2; overflow-wrap: anywhere; }

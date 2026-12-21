@@ -893,6 +893,18 @@ function sekInArbeitZeile(d) {
   return `<div class="sek-inarbeit"><b>Auftrag an cc übergeben ${esc(tag)} ${esc(uhr)}</b> → in Arbeit – das Ergebnis kommt hier zur Freigabe zurück.${warnung}</div>`;
 }
 
+/* Owner 21.12.2026 („manchmal springt das mitten in den nächsten Vorgang“): Nach jedem Neuzeichnen steht die Ansicht
+   oben. Ursache war, dass `content.innerHTML` ersetzt wurde, die Scrollposition des Fensters aber blieb — wer unten
+   „Speichern“ oder in der weit gescrollten Liste „Öffnen“ klickte, landete mitten im neu gezeichneten Vorgang.
+   Dazu blieb der Fokus auf einem gelöschten Feld; auf iPhone/iPad schließt dann die Tastatur und verschiebt die
+   Ansicht noch einmal. Darum: Fokus lösen, nach oben, und nach dem nächsten Layout-Schritt noch einmal. */
+function sekNachOben() {
+  const f = document.activeElement;
+  if (f && f !== document.body && typeof f.blur === 'function') f.blur();
+  window.scrollTo(0, 0);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => window.scrollTo(0, 0));
+}
+
 async function sekDetail(schluessel) {
   sekAdresse(schluessel);
   const c = document.getElementById('content');
@@ -901,6 +913,7 @@ async function sekDetail(schluessel) {
   catch (e) {
     c.innerHTML = '<div class="empty">Vorgang nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>' +
       '<button class="btn" data-sek-aktion="zurueck">Zur Liste</button>';
+    sekNachOben();
     return;
   }
   /* Wartegrund (Owner 17.12.2026) liefert der Core neben dem Vorgang; am Vorgang hängt er für Kopfzeile und „Wartet…“-Kasten. */
@@ -922,6 +935,7 @@ async function sekDetail(schluessel) {
     <div class="sek-zurueck"><button class="btn sek-btn-umriss" data-sek-aktion="zurueck">← Zur Liste</button>
       <button class="btn sek-btn-leise" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}" title="Nächster Vorgang in der Reihenfolge der Liste">Nächster Vorgang →</button>
       <span id="sekKopfMeldung" class="wiki-meta" role="status"></span></div>
+    <div id="sekKopfBestaetigung" class="sek-bestaetigung" role="status" hidden></div>
     <article class="sek-karte sek-detailkopf sek-${ton.ton}">
       <div class="sek-k-kopf">
         <span class="sek-badge sek-${ton.ton}"><span class="sek-punkt"></span>${esc(ton.text)}</span>
@@ -981,12 +995,13 @@ async function sekDetail(schluessel) {
         </div>
       </div></div>
       <div id="sekMeldung" class="sek-f-meldung" role="status"></div>
-      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht in den nächsten Auftrag an cc (erst mit „Freigeben“). <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum (nicht in „Für Sie“, nicht im Briefing) und erscheint dann wieder normal; ein neuer Fakt – neue Post, zugeordnete Zahlung, Ihr Kommentar oder Ihre Anweisung – holt ihn sofort zurück. Nur eine harte Frist vor dem Datum erscheint als „ruht, aber Frist“. Liste: „Ruhend (Wiedervorlage)“, dort „Zurückholen“. <b>Wartet…:</b> es kommt etwas von außen (Zahlung, Antwort, Lieferung); im Kasten am Knopf „Worauf“ und „Termin“ eintragen, dann „Auf wartet setzen“. Trifft es ein, steht der Vorgang wieder unter „Für Sie“, sonst am Termin als überfällig. <b>Ruhen lassen:</b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist und ist dann wieder offen. Eingetragen wird im Kasten am Knopf „Ruhen lassen…“ („Worauf / warum“ und Datum); dieser Text ist die Begründung und holt den Vorgang nicht zurück, ein späterer Kommentar oder eine Anweisung von Ihnen schon. <b>Kalender</b> nur mit Häkchen.
+      <p class="sek-erklaerung"><b>Kommentar:</b> nur Notiz für Sie. <b>Anweisung an cc:</b> geht beim Speichern sofort als Auftrag an cc – Sie können weiterarbeiten, das Ergebnis kommt hier zur Freigabe zurück. <b>Wiedervorlage:</b> der Vorgang ruht bis zum Datum; neue Post, eine Zahlung oder Ihre Notiz holen ihn früher zurück. <b>Wartet…:</b> es kommt etwas von außen – im Kasten am Knopf „Worauf“ und „Termin“ eintragen. <b>Kalender</b> nur mit Häkchen.
         ${SEK_KNOPF_HINWEIS}</p>
     </section>
     ${docs ? `<section class="sek-dkarte"><h3>Dokumente</h3><ul class="sek-liste">${docs}</ul></section>` : ''}
     <section class="sek-dkarte"><h3>Verlauf</h3>
       <ul class="sek-verlauf">${d.zeitleiste.map(sekZeitleiste).join('')}</ul></section>`;
+  sekNachOben();
 }
 
 /* Owner 03.12.2026: „Nächster Vorgang →“ neben „Zur Liste“. Reihenfolge = aktuelle Liste
@@ -1703,8 +1718,7 @@ async function sekFreigabeJetzt(knopf) {
     if (ziel) ziel.innerHTML = '<div class="empty" style="color:var(--danger,#b42318)">' + esc(e.message) + '</div>';
     if (['STALE_ENTITY', 'BODY_CHANGED', 'SCHRITT_NICHT_OFFEN', 'TOKEN_USED'].includes(e.code)) {
       setTimeout(() => sekDetail(v.kurz).then(() => {
-        const m = document.getElementById('sekMeldung');
-        if (m) m.textContent = e.message;
+        for (const id of ['sekKopfMeldung', 'sekMeldung']) { const m = document.getElementById(id); if (m) m.textContent = e.message; }
       }), 1200);
     }
   }
@@ -1842,10 +1856,18 @@ async function sekEreignis(kurz, art) {
       return;
     }
     await sekDetail(kurz);
-    if (art === 'wiedervorlage') { const m3 = document.getElementById('sekMeldung'); if (m3) m3.textContent = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText} – der Vorgang ruht bis dahin.`; }
+    if (art === 'wiedervorlage') {
+      const text3 = `Wiedervorlage ${sekDatum(datum)} gesetzt${kalText} – der Vorgang ruht bis dahin.`;
+      /* Die Ansicht steht nach dem Neuzeichnen oben — die Meldung muss dort stehen, nicht nur unten am Formular. */
+      for (const id of ['sekKopfMeldung', 'sekMeldung']) { const m3 = document.getElementById(id); if (m3) m3.textContent = text3; }
+    }
     /* Owner 18.12.2026 07:58: Die Anweisung geht sofort als Auftrag an cc (Core legt die Auftragsdatei an); kein
        zweiter Freigabeklick mehr. Ohne Auftrag (abgelegter Vorgang) bleibt es eine gespeicherte Anweisung. */
     if (art === 'anweisung') {
+      /* Owner 21.12.2026: „ich speichere und es passiert nichts weiter“ — die Bestätigung steht jetzt oben im Vorgang,
+         unübersehbar, mit „Nächster Vorgang →“ direkt daneben (die Ansicht steht nach dem Neuzeichnen oben). */
+      const kopf = document.getElementById('sekKopfBestaetigung');
+      if (kopf) { kopf.innerHTML = sekAnweisungBestaetigung(kurz, r); kopf.hidden = false; }
       const m2 = document.getElementById('sekMeldung');
       if (m2) m2.textContent = sekAnweisungMeldung(r);
     }
@@ -1855,8 +1877,15 @@ async function sekEreignis(kurz, art) {
 /** Rückmeldung nach dem Speichern einer Anweisung (rein, getestet). */
 function sekAnweisungMeldung(r) {
   return r && r.auftrag
-    ? `Auftrag an cc übergeben ${r.auftrag.uhrzeit || ''} – cc arbeitet daran; das Ergebnis kommt hier zur Freigabe zurück.`
+    ? `✓ An cc übergeben ${r.auftrag.uhrzeit || ''} – Sie können weiterarbeiten, das Ergebnis kommt hier zur Freigabe zurück.`.replace('  ', ' ')
     : 'Anweisung gespeichert (kein Auftrag an cc: der Vorgang ist abgelegt).';
+}
+
+/** Bestätigung oben im Vorgang nach dem Speichern einer Anweisung, mit „Nächster Vorgang →“ daneben (rein, getestet). */
+function sekAnweisungBestaetigung(kurz, r) {
+  const ok = !!(r && r.auftrag);
+  return `<span class="sek-bestaetigung-text">${esc(sekAnweisungMeldung(r))}</span>`
+    + `<button class="btn ${ok ? 'sek-btn-primaer' : 'sek-btn-umriss'}" data-sek-aktion="naechster" data-vorgang="${esc(kurz)}">Nächster Vorgang →</button>`;
 }
 
 async function sekAblehnen(kurz, schritt) {
@@ -1910,8 +1939,8 @@ document.addEventListener('click', (ev) => {
     const t = document.getElementById('sekText');
     if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus(); }
   }
-  else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);
-  else if (a === 'zurueck') sekListe();
+  else if (a === 'oeffnen') sekDetail(el.dataset.vorgang);   // sekDetail stellt die Ansicht selbst nach oben
+  else if (a === 'zurueck') sekListe().then(sekNachOben);
   else if (a === 'naechster') sekNaechster(el);
   else if (a === 'aktualisieren') sekAktualisieren(el);
   else if (a === 'hansdampf') sekHansDampfUmschalten(el);

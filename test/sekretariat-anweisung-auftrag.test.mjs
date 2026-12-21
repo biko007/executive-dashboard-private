@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 test('Meldung nach der Anweisung: „Auftrag an cc übergeben HH:MM“, kein Freigabeklick mehr', () => {
   const f = new Function(funktion('sekAnweisungMeldung') + '\nreturn sekAnweisungMeldung;')();
-  assert.match(f({ ok: true, auftrag: { uhrzeit: '07:49' } }), /^Auftrag an cc übergeben 07:49 – .*zur Freigabe zurück/);
+  assert.match(f({ ok: true, auftrag: { uhrzeit: '07:49' } }), /^✓ An cc übergeben 07:49 – Sie können weiterarbeiten, das Ergebnis kommt hier zur Freigabe zurück\.$/);
   assert.match(f({ ok: true, status: 'abgelegt' }), /kein Auftrag an cc/);
   const ereignis = funktion('sekEreignis');
   assert.doesNotMatch(ereignis, /sekFreigabeStart/);

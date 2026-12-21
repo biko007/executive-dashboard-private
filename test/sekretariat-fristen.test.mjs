@@ -41,7 +41,9 @@ test('Wiedervorlage/Ruhen/Wartet: Häkchen geht nur bei diesen Arten mit', () =>
   assert.match(e, /\(art === 'wiedervorlage' \|\| art === 'ruhend' \|\| art === 'wartet'\) && !!\(document\.getElementById\('sekKalender'\)/);
   assert.match(e, /\.\.\.\(kalender \? \{ kalender: true \} : \{\}\)/);
   assert.match(js, /<input type="checkbox" id="sekKalender"> auch im M365-Kalender/);
-  assert.match(js, /<b>Ruhen lassen:<\/b> bewusst zurückgestellt; der Vorgang ruht bis zum Datum oder bis die Bedingung erfüllt ist/);
+  /* Hilfetext gekürzt (Owner 21.12.2026): „Ruhen lassen“ erklärt der gemeinsame Knopfhinweis am Ende desselben Absatzes. */
+  assert.match(js, /<b>Ruhen lassen:<\/b> aus „Für Sie“ nehmen/);
+  assert.match(js, /<b>Kalender<\/b> nur mit Häkchen\.\s*\$\{SEK_KNOPF_HINWEIS\}<\/p>/);
 });
 
 // „wartet“ mit Termin (Owner 11.12.2026 10:49): eigene Liste, Knopf „Wartet…“, Anzeige worauf/Termin.
