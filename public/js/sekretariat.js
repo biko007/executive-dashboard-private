@@ -436,20 +436,44 @@ function sekFehltZeile(z) {
    (ungeprüft)“ = lokal behaltene Gesundheitspost (nie an die KI), nur Metadaten. */
 const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail', pruefung: '🔎 zu prüfen', gesundheit: '🔒 Privat/Gesundheit (ungeprüft)' };
 /* Stichprobe stiller Ablagen (KI-first 17.12.2026, Punkt 9): je Woche bis zu 35 still abgelegte Eingänge, KI-Zweitprüfung
-   am Original. Nur die jüngste Woche; Verdachtsfälle (relevant/unklar) als Liste zum Öffnen. */
+   am Original. Nur die jüngste Woche. Owner-Screenshot 21.12.2026 („damit kann ich nichts anfangen“): eine Zeile Erklärung,
+   alle geprüften Fälle (Verdacht zuerst) und je Zeile „Richtig abgelegt“ / „Doch wichtig“ mit Lernschleife. */
+const SEK_SP_URTEIL = { relevant: '⚠️ relevant', unklar: '❔ unklar', unwichtig: '✓ unwichtig', fehler: '– nicht lesbar' };
+function sekStichprobeKnoepfe(x) {
+  if (x.owner) return `<div class="wiki-meta" style="margin-top:4px"><b>${x.owner.urteil === 'wichtig' ? '⚠️ Doch wichtig – steht jetzt unter „Nicht zugeordnet“' : '✓ Richtig abgelegt'}</b></div>`;
+  const k = (u, t, kl) => `<button type="button" class="btn ${kl}" data-sek-aktion="sp-urteil" data-urteil="${u}" data-element="${esc(x.element)}">${t}</button>`;
+  return `<div class="sek-nz-knoepfe" style="margin-top:4px">${k('richtig', 'Richtig abgelegt', 'sek-btn-umriss')}${k('wichtig', 'Doch wichtig', '')}</div>`;
+}
 function sekStichprobeBlock(sp) {
   const l = sp && Array.isArray(sp.stichproben) ? sp.stichproben : [];
   if (!l.length) return '';
   const w = l[0];
-  const verdacht = (w.faelle || []).filter((f) => f.urteil === 'relevant' || f.urteil === 'unklar');
-  const zeilen = verdacht.map((x) => `<tr><td>${esc(sekDatum(x.datum))}</td><td>${esc(x.urteil === 'relevant' ? '⚠️ relevant' : '❔ unklar')}</td>
+  const rang = { relevant: 0, unklar: 1, unwichtig: 2, fehler: 3 };
+  const faelle = (w.faelle || []).slice().sort((a, b) => (rang[a.urteil] ?? 9) - (rang[b.urteil] ?? 9));
+  const offen = faelle.filter((f) => (f.urteil === 'relevant' || f.urteil === 'unklar') && !f.owner);
+  const zeilen = faelle.map((x) => `<tr><td>${esc(sekDatum(x.datum))}</td><td>${esc(SEK_SP_URTEIL[x.urteil] || x.urteil)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.von || '')}</div>
         <button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${/^d-/.test(x.element) ? 'dokument' : 'mail'}" data-ziel="sekSp-${esc(x.element)}">öffnen</button>
-        <div id="sekSp-${esc(x.element)}"></div></td>
+        <div id="sekSp-${esc(x.element)}"></div>${sekStichprobeKnoepfe(x)}</td>
       <td class="wiki-meta">${esc(x.grund || '')}<br>abgelegt: ${esc(x.ablage || '')}</td></tr>`).join('');
-  return `<details class="sek-dkarte sek-nz" id="sek-stichprobe"><summary><b>🎯 Stichprobe stille Ablagen</b> <span class="sek-zahl">${verdacht.length}</span>
-      <span class="wiki-meta">Woche ${esc(w.woche)} · ${w.geprueft} von ${w.grundgesamtheit} geprüft · ${w.relevant} relevant, ${w.unklar} unklar</span></summary>
-      ${zeilen ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:8px">Keine Verdachtsfälle.</div>'}</details>`;
+  return `<details class="sek-dkarte sek-nz" id="sek-stichprobe"${SEK.spOffen ? ' open' : ''}><summary><b>🎯 Stichprobe stille Ablagen</b> <span class="sek-zahl">${offen.length}</span>
+      <span class="wiki-meta">Woche ${esc(w.woche)} · ${w.geprueft} von ${faelle.length} gezogenen geprüft (aus ${w.grundgesamtheit} still abgelegten) · ${w.relevant} relevant, ${w.unklar} unklar</span></summary>
+      <p class="wiki-meta" style="margin:8px 0 0">Wöchentliche Kontrolle: Die KI prüft zufällig ausgewählte still abgelegte Einträge nach. „Relevant“ = wurde zu Unrecht abgelegt.</p>
+      ${zeilen ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:8px">Keine Fälle.</div>'}</details>`;
+}
+async function sekStichprobeUrteil(knopf) {
+  const element = knopf.dataset.element;
+  knopf.disabled = true;
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/stichprobe/${encodeURIComponent(element)}/urteil`, { urteil: knopf.dataset.urteil });
+    SEK.spOffen = true;
+    if (r.inListe) SEK.nzOffen = true;
+    await sekListe();
+  } catch (e) {
+    knopf.disabled = false;
+    const z = document.getElementById('sekSp-' + element);
+    if (z) z.innerHTML = `<div class="wiki-meta" style="color:var(--red, #b00)">Nicht gespeichert: ${esc(e.message)}</div>`;
+  }
 }
 const SEK_NZ_DRINGLICH = { 1: '🔴 heute', 2: '🟠 diese Woche', 3: '🟡 später' };
 function sekNichtZugeordnetBlock(nz) {
@@ -1973,6 +1997,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'nz-spaeter-ok') sekNzEntscheiden(el, { art: 'spaeter', bis: sekNzWert('sekNzBis-' + el.dataset.element) });
   else if (a === 'nz-entschieden') sekNzEntschiedenZeigen();
   else if (a === 'nz-zurueck') sekNzZuruecknehmen(el);
+  else if (a === 'sp-urteil') sekStichprobeUrteil(el);
   else if (a === 'bew-vorgang') sekBewegungZuordnen(el, 'vorgang');
   else if (a === 'bew-ohne') sekBewegungZuordnen(el, 'ohne');
   else if (a === 'privat-regel') sekPrivatRegel(el);
