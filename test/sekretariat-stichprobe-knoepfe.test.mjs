@@ -12,21 +12,27 @@ const fall = (element, urteil, owner) => ({ element, titel: `T ${element}`, von:
 const sp = { stichproben: [{ woche: '2026-W52', geprueft: 3, grundgesamtheit: 410, relevant: 1, unklar: 1, fehler: 0,
   faelle: [fall('m-1', 'unwichtig'), fall('d-2', 'unklar'), fall('m-3', 'relevant', { urteil: 'wichtig', zeit: 'z', von: 'o' })] }] };
 
-test('Erklärzeile über der Tabelle', () => {
-  assert.match(block(sp), /Wöchentliche Kontrolle: Die KI prüft zufällig ausgewählte still abgelegte Einträge nach\. „Relevant“ = wurde zu Unrecht abgelegt\./);
+/* Owner 22.12.2026 08:50: nie sehen, solange die KI nichts Verdächtiges findet; sonst eine eingeklappte Hinweiszeile. */
+test('ohne Verdacht unsichtbar (auch wenn alle Verdachtsfälle schon beurteilt sind)', () => {
+  const ruhig = { stichproben: [{ ...sp.stichproben[0], faelle: [fall('m-1', 'unwichtig'), fall('m-3', 'relevant', { urteil: 'richtig', zeit: 'z', von: 'o' })] }] };
+  assert.equal(block(ruhig), '');
+  assert.equal(block({ stichproben: [] }), '');
+  assert.equal(block(null), '');
 });
-test('alle Fälle, Verdacht zuerst', () => {
+test('mit Verdacht: eine eingeklappte Hinweiszeile, nur offene Fälle', () => {
   const h = block(sp);
-  assert.ok(h.indexOf('T m-3') < h.indexOf('T d-2') && h.indexOf('T d-2') < h.indexOf('T m-1'));
+  assert.match(h, /<details class="sek-dkarte sek-nz" id="sek-stichprobe"><summary><b>⚠ 1 still abgelegter Eintrag sollte angesehen werden →<\/b><\/summary>/);
+  assert.doesNotMatch(h, / open/);
+  assert.match(h, /T d-2/);
+  assert.doesNotMatch(h, /T m-1/);   // unwichtig: nicht gezeigt
+  assert.doesNotMatch(h, /T m-3/);   // schon beurteilt: nicht gezeigt
+  assert.equal((h.match(/data-sek-aktion="sp-urteil" data-urteil="richtig"/g) || []).length, 1);
 });
-test('Knöpfe je offener Zeile, Owner-Urteil statt Knöpfen', () => {
-  const h = block(sp);
-  assert.equal((h.match(/data-sek-aktion="sp-urteil" data-urteil="richtig"/g) || []).length, 2);
-  assert.equal((h.match(/data-urteil="wichtig"/g) || []).length, 2);
-  assert.match(h, /Doch wichtig – steht jetzt unter „Nicht zugeordnet“/);
-});
-test('Zähler: offene Verdachtsfälle ohne Owner-Urteil', () => {
-  assert.match(block(sp), /<span class="sek-zahl">1<\/span>/);
+test('Mehrzahl und Reihenfolge: relevant vor unklar', () => {
+  const zwei = { stichproben: [{ ...sp.stichproben[0], faelle: [fall('d-2', 'unklar'), fall('m-4', 'relevant')] }] };
+  const h = block(zwei);
+  assert.match(h, /⚠ 2 still abgelegte Einträge sollten angesehen werden →/);
+  assert.ok(h.indexOf('T m-4') < h.indexOf('T d-2'));
 });
 test('Knopf geht an den Core-Endpunkt', () => {
   assert.match(js, /else if \(a === 'sp-urteil'\) sekStichprobeUrteil\(el\);/);

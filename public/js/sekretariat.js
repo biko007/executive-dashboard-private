@@ -79,7 +79,7 @@ const SEK_FREIGABE_FOLGE = {
   a: 'Beleg wird abgelegt und gebucht (cc)',
   b: 'Fakten werden in bikosoc eingetragen (cc)',
   c: 'Mailentwurf wird angelegt – senden Sie selbst',
-  d: 'Frist bzw. Termin wird angelegt (cc)',
+  d: 'Frist wird eingetragen, danach wartet der Vorgang bis zur Frist (cc)',
   e: 'Entwurf für Reklamation/Widerspruch wird angelegt – senden Sie selbst',
   f: 'wird zur Kenntnis abgelegt (cc)',
 };
@@ -409,7 +409,7 @@ function sekAktionen(z) {
         ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
         ${sekDarf(z, 'aufwecken', z.status === 'ruhend') ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-zurueckholen" data-vorgang="${kurz}">Zurückholen</button>` : ''}
       </span>
-    </div>`;
+    </div>${freigabe ? `<div id="sekVorschau-${z.schritt.id}"></div>` : ''}`;
 }
 
 /* Wartegrund (Owner 17.12.2026 08:17): „Hier in der Übersicht sehe ich eigentlich nicht, was das Problem ist.“ Fehlt für den
@@ -444,22 +444,26 @@ function sekStichprobeKnoepfe(x) {
   const k = (u, t, kl) => `<button type="button" class="btn ${kl}" data-sek-aktion="sp-urteil" data-urteil="${u}" data-element="${esc(x.element)}">${t}</button>`;
   return `<div class="sek-nz-knoepfe" style="margin-top:4px">${k('richtig', 'Richtig abgelegt', 'sek-btn-umriss')}${k('wichtig', 'Doch wichtig', '')}</div>`;
 }
+/* Owner 22.12.2026 08:50: „Stichprobe, stille Ablage überhaupt nie sehen, bis sie jemand für notwendig hält, dass ich es mir
+   anschaue … schon gar nicht ausgeklappt.“ Darum: unsichtbar, solange die KI-Zweitprüfung keinen Fall „relevant“ oder „unklar“
+   ohne Owner-Urteil hat. Sonst genau eine eingeklappte Hinweiszeile mit nur diesen Fällen. Die Messung läuft weiter (Core). */
 function sekStichprobeBlock(sp) {
   const l = sp && Array.isArray(sp.stichproben) ? sp.stichproben : [];
   if (!l.length) return '';
   const w = l[0];
-  const rang = { relevant: 0, unklar: 1, unwichtig: 2, fehler: 3 };
-  const faelle = (w.faelle || []).slice().sort((a, b) => (rang[a.urteil] ?? 9) - (rang[b.urteil] ?? 9));
-  const offen = faelle.filter((f) => (f.urteil === 'relevant' || f.urteil === 'unklar') && !f.owner);
-  const zeilen = faelle.map((x) => `<tr><td>${esc(sekDatum(x.datum))}</td><td>${esc(SEK_SP_URTEIL[x.urteil] || x.urteil)}</td>
+  const rang = { relevant: 0, unklar: 1 };
+  const offen = (w.faelle || []).filter((f) => (f.urteil === 'relevant' || f.urteil === 'unklar') && !f.owner)
+    .sort((a, b) => (rang[a.urteil] ?? 9) - (rang[b.urteil] ?? 9));
+  if (!offen.length) return '';
+  const zeilen = offen.map((x) => `<tr><td>${esc(sekDatum(x.datum))}</td><td>${esc(SEK_SP_URTEIL[x.urteil] || x.urteil)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.von || '')}</div>
         <button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${/^d-/.test(x.element) ? 'dokument' : 'mail'}" data-ziel="sekSp-${esc(x.element)}">öffnen</button>
         <div id="sekSp-${esc(x.element)}"></div>${sekStichprobeKnoepfe(x)}</td>
       <td class="wiki-meta">${esc(x.grund || '')}<br>abgelegt: ${esc(x.ablage || '')}</td></tr>`).join('');
-  return `<details class="sek-dkarte sek-nz" id="sek-stichprobe"${SEK.spOffen ? ' open' : ''}><summary><b>🎯 Stichprobe stille Ablagen</b> <span class="sek-zahl">${offen.length}</span>
-      <span class="wiki-meta">Woche ${esc(w.woche)} · ${w.geprueft} von ${faelle.length} gezogenen geprüft (aus ${w.grundgesamtheit} still abgelegten) · ${w.relevant} relevant, ${w.unklar} unklar</span></summary>
-      <p class="wiki-meta" style="margin:8px 0 0">Wöchentliche Kontrolle: Die KI prüft zufällig ausgewählte still abgelegte Einträge nach. „Relevant“ = wurde zu Unrecht abgelegt.</p>
-      ${zeilen ? `<table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:8px">Keine Fälle.</div>'}</details>`;
+  const n = offen.length;
+  return `<details class="sek-dkarte sek-nz" id="sek-stichprobe"${SEK.spOffen ? ' open' : ''}><summary><b>⚠ ${n} still abgelegte${n === 1 ? 'r Eintrag sollte' : ' Einträge sollten'} angesehen werden →</b></summary>
+      <p class="wiki-meta" style="margin:8px 0 0">Die KI hat bei der wöchentlichen Nachprüfung (Woche ${esc(w.woche)}) Zweifel, ob ${n === 1 ? 'dieser Eintrag' : 'diese Einträge'} zu Recht still abgelegt ${n === 1 ? 'wurde' : 'wurden'}.</p>
+      <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>KI-Zweitprüfung</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table></details>`;
 }
 async function sekStichprobeUrteil(knopf) {
   const element = knopf.dataset.element;
@@ -1634,8 +1638,21 @@ async function sekAkteAendern(el, aktion) {
 
 // ── Freigabe ─────────────────────────────────────────────────────────────
 
+/* Owner 22.12.2026 08:50: „wenn ich auf Freigabe klicke, kommt … Freigabe bestätigen. Also springt auch an einen falschen
+   Punkt runter, weil die Freigabe selber damit aus dem Blick verschwindet.“ Ursache: Aus der Liste wechselte „Freigeben“ in
+   die Detailansicht (oben) und legte die Bestätigung weiter unten in den Schrittkasten. Jetzt erscheint sie an derselben
+   Stelle (Listenzeile bzw. Schrittkasten), der Bestätigungsknopf steht gleich unter „Sie geben genau das frei“, und die
+   Ansicht rückt nur so weit, dass der Kasten sichtbar ist. */
+function sekFreigabeKnopfText(vorschlag, direkt, frist, pflichtFehlt) {
+  if (pflichtFehlt) return 'Trotzdem freigeben';
+  if (direkt) return 'Erledigt – ohne cc';
+  const bis = frist ? ' bis ' + sekDatum(frist).slice(0, 6) : '';
+  return ({ a: 'Ablegen und buchen lassen', b: 'Fakten eintragen lassen', c: 'Entwurf anlegen lassen', d: `Frist eintragen – wartet${bis}`,
+    e: 'Entwurf anlegen lassen', f: 'Zur Kenntnis ablegen' })[vorschlag] || 'Ausführen lassen';
+}
 async function sekFreigabeStart(kurz, schritt, opt) {
-  if (new URLSearchParams(location.search).get('vorgang') !== kurz) await sekDetail(kurz);
+  /* Nur wenn es an der Stelle keinen Platz für die Bestätigung gibt (z. B. Aufruf von außen), in den Vorgang wechseln. */
+  if (!document.getElementById('sekVorschau-' + schritt)) await sekDetail(kurz);
   const ziel = document.getElementById('sekVorschau-' + schritt);
   if (!ziel) return;
   ziel.innerHTML = '<div class="spinner">Vorschau…</div>';
@@ -1650,12 +1667,19 @@ async function sekFreigabeStart(kurz, schritt, opt) {
   /* Freigaben direkt (Owner 17.12.2026 19:32): Verlangt der Schritt nur noch den Abschluss und ist alles belegt, schließt
      das System selbst – ohne cc, ohne Report. Fehlt etwas, geht die Freigabe wie bisher an cc; der Grund steht hier. */
   const direkt = p.direkt && p.direkt.moeglich;
+  const fi = p.fristInfo || {};
+  const fristDatum = (fi.akte && fi.akte.beiFreigabe && fi.akte.beiFreigabe.datum) || ((fi.fristen || [])[0] || {}).datum || null;
   const was = direkt ? `Sofort erledigt – ohne cc (${p.direkt.regelText})`
     : entwurf ? `Mailentwurf ${sekAbsenderText(p.absender || i.absender || 'B')} – senden Sie selbst` : sekFreigabeFolge(i.vorschlag).replace(/ \(cc\)$/, ' durch cc');
   ziel.innerHTML = `
     <div class="sek-dialog">
       <b>Sie geben genau das frei:</b>
       <div class="sek-dialog-was">${esc(was)}</div>
+      ${sekPflichtHinweis(p.pflicht)}
+      <div class="sek-f-knoepfe">
+        <button class="btn sek-btn-primaer" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${esc(sekFreigabeKnopfText(i.vorschlag, direkt, fristDatum, sekPflichtFehlt(p.pflicht)))}</button>
+        <button class="btn sek-btn-umriss" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
+      </div>
       ${p.kurzfassung ? `<div class="sek-dialog-absatz"><b>${esc(p.kurzfassung)}</b></div>` : ''}
       ${(p.hinweise || []).length ? `<div class="sek-dialog-absatz"><b>Ihre Anweisung${p.hinweise.length > 1 ? 'en' : ''}:</b><ul class="sek-dialog-liste">${p.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
       ${p.kurzfassung
@@ -1666,13 +1690,12 @@ async function sekFreigabeStart(kurz, schritt, opt) {
       ${sekFristInfo(p.fristInfo, true)}
       ${sekDirektHinweis(p.direkt)}
       ${direkt ? '' : `<details><summary>Auftrag an cc ansehen</summary><pre class="sek-dialog-text sek-dialog-auftrag">${esc(p.auftrag)}</pre></details>`}
-      <div class="sek-f-hilfe">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${direkt ? 'Geprüft wie bei cc; rückgängig mit „Wieder öffnen“.' : entwurf ? 'Nichts wird gesendet.' : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
-      ${sekPflichtHinweis(p.pflicht)}
-      <div class="sek-f-knoepfe">
-        <button class="btn sek-btn-primaer" data-sek-aktion="freigeben-jetzt"${sekPflichtFehlt(p.pflicht) ? ' disabled' : ''}>${sekPflichtFehlt(p.pflicht) ? 'Trotzdem freigeben' : direkt ? 'Erledigt bestätigen' : 'Freigabe bestätigen'}</button>
-        <button class="btn sek-btn-umriss" data-sek-aktion="freigeben-abbrechen" data-schritt="${schritt}">Abbrechen</button>
-      </div>
+      <div class="sek-f-hilfe">Gültig bis ${esc(fmtTime(p.expires_at))} Uhr, einmal. ${direkt ? 'Geprüft wie bei cc; rückgängig mit „Wieder öffnen“.' : entwurf ? 'Nichts wird gesendet.'
+        : i.vorschlag === 'd' ? 'Keine Mail, keine Zahlung. Danach wartet der Vorgang bis zur Frist und kommt zurück, sobald Post dazu eingeht oder die Frist erreicht ist.'
+        : 'Keine Mail, keine Zahlung. Bei sauberem Ergebnis ist der Vorgang danach erledigt.'}</div>
     </div>`;
+  /* Nicht nach oben oder unten springen: nur so weit rücken, dass der Kasten im Blick ist. */
+  if (typeof ziel.scrollIntoView === 'function') ziel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 /* Freigaben direkt: einfacher Schritt, aber etwas fehlt → „Es fehlt: …“, die Freigabe geht an cc. */

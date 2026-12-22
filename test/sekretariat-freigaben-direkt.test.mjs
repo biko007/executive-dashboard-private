@@ -7,11 +7,12 @@ const js = fs.readFileSync(new URL('../public/js/sekretariat.js', import.meta.ur
 const funktion = (name) => { const a = js.indexOf(`function ${name}`); return js.slice(a, js.indexOf('\n}\n', a) + 2); };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-test('Vorschau: direkter Abschluss wird angesagt, ohne Auftrag an cc; Knopf „Erledigt bestätigen“', () => {
+test('Vorschau: direkter Abschluss wird angesagt, ohne Auftrag an cc; Knopf „Erledigt – ohne cc“ (Owner 22.12.2026)', () => {
   const f = funktion('sekFreigabeStart');
   assert.match(f, /Sofort erledigt – ohne cc/);
   assert.match(f, /direkt \? '' : `<details><summary>Auftrag an cc ansehen/);
-  assert.match(f, /direkt \? 'Erledigt bestätigen' : 'Freigabe bestätigen'/);
+  assert.match(f, /sekFreigabeKnopfText\(i\.vorschlag, direkt, fristDatum, sekPflichtFehlt\(p\.pflicht\)\)/);
+  assert.doesNotMatch(f, /Freigabe bestätigen/);
 });
 
 test('„Es fehlt: …“ nur bei einfachem Schritt mit Lücke, maskiert', () => {
