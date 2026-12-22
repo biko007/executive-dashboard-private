@@ -725,7 +725,7 @@ async function sekListe() {
         <select class="sek-sortierung" data-sek-filter="sortierung" aria-label="Sortierung">${SEK_SORTIERUNG
           .map(([w, t]) => `<option value="${w}"${sortierung === w ? ' selected' : ''}>Sortierung: ${t}</option>`).join('')}</select>
         ${sekFilterChips(d)}
-        <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen durchsuchen und mit den Bankumsätzen abgleichen (sonst stündlich um :07). Bankkonten vorher im Bereich Banking aktualisieren.">${sekIcon('refresh-cw')} Aktualisieren</button>
+        <button type="button" class="btn sek-btn-leise" data-sek-aktion="aktualisieren" title="Alle Postfächer und Ablagen durchsuchen und mit den Bankumsätzen abgleichen (sonst stündlich um :01). Bankkonten vorher im Bereich Banking aktualisieren.">${sekIcon('refresh-cw')} Aktualisieren</button>
         <div class="sek-meta"><span id="sekAktualisierenStand" role="status"></span><span>Sortiert nach ${esc((SEK_SORTIERUNG.find(([w]) => w === sortierung) || SEK_SORTIERUNG[0])[1])}</span><span>Freigaben gelten einmal, für den gezeigten Stand</span></div>
       </div>
       ${sekFilterleiste(d)}
