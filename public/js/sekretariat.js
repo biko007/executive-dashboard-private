@@ -677,12 +677,13 @@ function sekSpamBlock(d) {
   const l = d && Array.isArray(d.eintraege) ? d.eintraege : [];
   const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.seit))}</td>
       <td><b>${esc(x.adresse)}</b><div class="wiki-meta">${esc(x.titel || '')} · ${esc(x.quelle || '')}</div></td>
+      <td>${x.umfang === 'ganz' ? '<b>ganz</b>' : 'nur Werbung'}</td>
       <td class="wiki-meta">${esc(SEK_SPAM_ABMELDUNG[x.abmeldung && x.abmeldung.ergebnis] || '')}${x.abmeldung && (x.abmeldung.ergebnis === 'abgemeldet' || x.abmeldung.ergebnis === 'mail-gesendet') ? ' am ' + esc(sekDatum(x.abmeldung.zeit)) : ''}${x.abmeldeMail ? '<br>an ' + esc(x.abmeldeMail.an) + ' aus ' + esc(x.abmeldeMail.postfach) + ', ' + esc(new Date(x.abmeldeMail.zeit).toLocaleString('de-DE')) : x.abmeldung && x.abmeldung.hinweis ? '<br>' + esc(x.abmeldung.hinweis) : ''}${x.ignoriert ? '<br><b>ignoriert Abmeldung</b>' : ''}</td>
       <td class="wiki-meta">${esc(x.verschoben || '')}</td>
       <td><button type="button" class="btn sek-btn-umriss" data-sek-aktion="spam-aufheben" data-adresse="${esc(x.adresse)}">Kein Spam</button></td></tr>`).join('');
   return `<details class="sek-dkarte sek-nz" id="sek-spam"><summary><b>🚫 Spam</b> <span class="sek-zahl">${l.length}</span>
       <span class="wiki-meta">gesperrte Absender · neue Post still abgelegt, ohne KI</span></summary>
-      ${l.length ? `<table style="width:100%;margin-top:8px"><tr><th>Seit</th><th>Absender</th><th>Abmeldung</th><th>Spam-Ordner</th><th></th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:6px">Noch kein Absender gesperrt.</div>'}</details>`;
+      ${l.length ? `<table style="width:100%;margin-top:8px"><tr><th>Seit</th><th>Absender</th><th>Umfang</th><th>Abmeldung</th><th>Spam-Ordner</th><th></th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:6px">Noch kein Absender gesperrt.</div>'}</details>`;
 }
 async function sekKeinSpam(knopf) {
   knopf.disabled = true;
