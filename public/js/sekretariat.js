@@ -671,13 +671,13 @@ async function sekNzSpam(knopf) {
     sekNzMeldung(sekNzPanel(element), 'Nicht gespeichert: ' + e.message, true);
   }
 }
-const SEK_SPAM_ABMELDUNG = { abgemeldet: 'abgemeldet', 'nur-mail': 'Abmeldung nur per Mail möglich', formular: 'nicht möglich (Formular)',
+const SEK_SPAM_ABMELDUNG = { abgemeldet: 'abgemeldet', 'mail-gesendet': 'Abmelde-Mail gesendet', 'nur-mail': 'Abmeldung nur per Mail möglich – nicht gesendet', formular: 'nicht möglich (Formular)',
   'nicht-moeglich': 'nicht möglich', fehlgeschlagen: 'fehlgeschlagen', 'fremdes-postfach': 'fremdes Postfach – nur ausgeblendet', offen: 'offen' };
 function sekSpamBlock(d) {
   const l = d && Array.isArray(d.eintraege) ? d.eintraege : [];
   const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.seit))}</td>
       <td><b>${esc(x.adresse)}</b><div class="wiki-meta">${esc(x.titel || '')} · ${esc(x.quelle || '')}</div></td>
-      <td class="wiki-meta">${esc(SEK_SPAM_ABMELDUNG[x.abmeldung && x.abmeldung.ergebnis] || '')}${x.abmeldung && x.abmeldung.ergebnis === 'abgemeldet' ? ' am ' + esc(sekDatum(x.abmeldung.zeit)) : ''}${x.abmeldung && x.abmeldung.hinweis && x.abmeldung.ergebnis !== 'nur-mail' ? '<br>' + esc(x.abmeldung.hinweis) : ''}${x.ignoriert ? '<br><b>ignoriert Abmeldung</b>' : ''}</td>
+      <td class="wiki-meta">${esc(SEK_SPAM_ABMELDUNG[x.abmeldung && x.abmeldung.ergebnis] || '')}${x.abmeldung && (x.abmeldung.ergebnis === 'abgemeldet' || x.abmeldung.ergebnis === 'mail-gesendet') ? ' am ' + esc(sekDatum(x.abmeldung.zeit)) : ''}${x.abmeldeMail ? '<br>an ' + esc(x.abmeldeMail.an) + ' aus ' + esc(x.abmeldeMail.postfach) + ', ' + esc(new Date(x.abmeldeMail.zeit).toLocaleString('de-DE')) : x.abmeldung && x.abmeldung.hinweis ? '<br>' + esc(x.abmeldung.hinweis) : ''}${x.ignoriert ? '<br><b>ignoriert Abmeldung</b>' : ''}</td>
       <td class="wiki-meta">${esc(x.verschoben || '')}</td>
       <td><button type="button" class="btn sek-btn-umriss" data-sek-aktion="spam-aufheben" data-adresse="${esc(x.adresse)}">Kein Spam</button></td></tr>`).join('');
   return `<details class="sek-dkarte sek-nz" id="sek-spam"><summary><b>🚫 Spam</b> <span class="sek-zahl">${l.length}</span>
