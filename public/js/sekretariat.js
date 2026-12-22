@@ -432,9 +432,9 @@ function sekFehltZeile(z) {
 }
 /* Nichts rutscht still durch (Owner 17.12.2026): Dateien, Rechnungs-/Vertragsmails und gesendete Mails ohne Vorgang, letzte
    7 Tage. Nur sichtbar, wenn es welche gibt; aufklappbar, damit die Liste der Vorgänge oben bleibt. */
-/* KI-first (17.12.2026): „zu prüfen“ = Netz-Treffer, unvollständig gelesen oder relevant aus Spam; „Privat/Gesundheit
-   (ungeprüft)“ = lokal behaltene Gesundheitspost (nie an die KI), nur Metadaten. */
-const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail', pruefung: '🔎 zu prüfen', gesundheit: '🔒 Privat/Gesundheit (ungeprüft)' };
+/* KI-first (17.12.2026): „zu prüfen“ = Netz-Treffer, unvollständig gelesen oder relevant aus Spam. Gesundheitspost seit
+   22.12.2026 ohne Sonderkategorie (Owner). */
+const SEK_NZ_ART = { gesendet: '📤 gesendet', dokument: '📄 Datei', mail: '✉️ Mail', pruefung: '🔎 zu prüfen' };
 /* Stichprobe stiller Ablagen (KI-first 17.12.2026, Punkt 9): je Woche bis zu 35 still abgelegte Eingänge, KI-Zweitprüfung
    am Original. Nur die jüngste Woche. Owner-Screenshot 21.12.2026 („damit kann ich nichts anfangen“): eine Zeile Erklärung,
    alle geprüften Fälle (Verdacht zuerst) und je Zeile „Richtig abgelegt“ / „Doch wichtig“ mit Lernschleife. */
@@ -490,7 +490,7 @@ function sekNichtZugeordnetBlock(nz) {
         <div id="sekNz-${esc(x.element)}"></div>`}${sekNzKnoepfe(x)}</td>
       <td class="wiki-meta">${esc(x.grund || '')}</td></tr>`).join('');
   return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"${SEK.nzOffen ? ' open' : ''}><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
-      <span class="wiki-meta">ohne Vorgang, bitte prüfen · Dateien/Mails 7 Tage, „zu prüfen“ und Privat/Gesundheit 30 Tage</span></summary>
+      <span class="wiki-meta">ohne Vorgang, bitte prüfen · Dateien/Mails 7 Tage, „zu prüfen“ 30 Tage</span></summary>
       ${sekNzErgebnisEinmal()}
       <table style="width:100%;margin-top:8px"><tr><th>Datum</th><th>Art</th><th>Titel</th><th>Grund</th></tr>${zeilen}</table>
       <div style="margin-top:8px"><button type="button" class="sek-link" data-sek-aktion="nz-entschieden">Als unwichtig, persönlich oder „später“ markierte anzeigen</button><div id="sekNzEntschieden"></div></div></details>`;
@@ -1401,7 +1401,7 @@ async function sekBewegungZuordnen(knopf, art) {
 }
 
 /* Privatausgaben (Owner 10./11.12.2026): Regelwerk Runde 3, Monatssummen je Kategorie und Burn Rate.
-   Gesundheit (C5) kommt vom Core nur als Summe; Händlerlisten enthalten keine Gesundheitszahlungen. */
+   Gesundheitspositionen im Klartext wie alle anderen (seit 22.12.2026). */
 function sekPrivatTabelle(d) {
   const euro0 = (n) => n == null || n === 0 ? '' : Math.round(-n).toLocaleString('de-DE');
   const kopf = d.monate.map((m) => `<th style="text-align:right">${esc(m.slice(5))}</th>`).join('');
