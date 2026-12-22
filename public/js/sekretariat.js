@@ -506,7 +506,7 @@ function sekNzKnoepfe(x) {
   const id = esc(x.element);
   const k = (aktion, text) => `<button type="button" class="btn sek-btn-umriss sek-nz-knopf" data-sek-aktion="${aktion}" data-element="${id}">${text}</button>`;
   return `<div class="sek-nz-knoepfe" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
-      ${k('nz-vorgang', 'Zu Vorgang …')}${k('nz-neu', 'Neuer Vorgang')}${k('nz-unwichtig', 'Unwichtig')}${k('nz-persoenlich', 'Persönlich')}${k('nz-spaeter', 'Später')}</div>
+      ${k('nz-vorgang', 'Zu Vorgang …')}${k('nz-neu', 'Neuer Vorgang')}${k('nz-unwichtig', 'Unwichtig')}${(x.typ || x.art) === 'mail' && x.art !== 'gesendet' ? k('nz-spam', 'Spam') : ''}${k('nz-persoenlich', 'Persönlich')}${k('nz-spaeter', 'Später')}</div>
     <div id="sekNzP-${id}" class="sek-nz-panel"></div>`;
 }
 function sekNzPanel(element) { return document.getElementById('sekNzP-' + element); }
@@ -639,6 +639,62 @@ async function sekNzZuruecknehmen(knopf) {
     await sekListe();
   } catch (e) { knopf.disabled = false; knopf.textContent = 'Fehler: ' + e.message; }
 }
+/* ── Spam (Owner-Auftrag 22.12.2026 16:56/16:57) ─────────────────────────────────────────────────────────────
+   Ein Klick: Absender gesperrt (Spam-Liste), Abmeldung über den Abmelde-Kopf versucht, Mail in den Spam-Ordner (nur eigene
+   Postfächer). Bestätigung am Ort, der Eintrag verschwindet, die Ansicht springt nicht (keine Neuladung der Liste). */
+async function sekNzSpam(knopf) {
+  const element = knopf.dataset.element;
+  const zeile = knopf.closest('tr');
+  knopf.disabled = true;
+  knopf.textContent = 'Spam … (Abmeldung läuft)';
+  try {
+    const r = await sekSchreiben(`/api/sekretariat/nicht-zugeordnet/${encodeURIComponent(element)}/entscheiden`, { art: 'spam' });
+    delete SEK_NZ_VORSCHLAG[element];
+    const mit = r.mitAbgelegt ? ` Dazu ${r.mitAbgelegt} weitere Post dieses Absenders abgelegt` : '';
+    if (zeile) {
+      zeile.innerHTML = `<td colspan="4"><div role="status" style="color:var(--green, #1a7f37);font-weight:600">✓ ${esc(r.satz || 'Absender gesperrt')}.${esc(mit)}</div></td>`;
+    }
+    /* Weitere Post desselben Absenders verschwindet ebenfalls aus der Liste (ohne Neuladen). */
+    let weg = 1;
+    for (const id of r.mitElemente || []) {
+      const k = document.querySelector(`#sek-nicht-zugeordnet [data-sek-aktion="nz-spam"][data-element="${CSS.escape(id)}"]`);
+      const tr = k && k.closest('tr');
+      if (tr) { tr.remove(); weg++; }
+    }
+    const zahl = document.querySelector('#sek-nicht-zugeordnet .sek-zahl');
+    if (zahl) zahl.textContent = String(Math.max(0, Number(zahl.textContent) - weg));
+    const sz = document.querySelector('#sek-spam .sek-zahl');
+    if (sz) sz.textContent = String(Number(sz.textContent || 0) + 1);
+  } catch (e) {
+    knopf.disabled = false;
+    knopf.textContent = 'Spam';
+    sekNzMeldung(sekNzPanel(element), 'Nicht gespeichert: ' + e.message, true);
+  }
+}
+const SEK_SPAM_ABMELDUNG = { abgemeldet: 'abgemeldet', 'nur-mail': 'Abmeldung nur per Mail möglich', formular: 'nicht möglich (Formular)',
+  'nicht-moeglich': 'nicht möglich', fehlgeschlagen: 'fehlgeschlagen', 'fremdes-postfach': 'fremdes Postfach – nur ausgeblendet', offen: 'offen' };
+function sekSpamBlock(d) {
+  const l = d && Array.isArray(d.eintraege) ? d.eintraege : [];
+  const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.seit))}</td>
+      <td><b>${esc(x.adresse)}</b><div class="wiki-meta">${esc(x.titel || '')} · ${esc(x.quelle || '')}</div></td>
+      <td class="wiki-meta">${esc(SEK_SPAM_ABMELDUNG[x.abmeldung && x.abmeldung.ergebnis] || '')}${x.abmeldung && x.abmeldung.ergebnis === 'abgemeldet' ? ' am ' + esc(sekDatum(x.abmeldung.zeit)) : ''}${x.abmeldung && x.abmeldung.hinweis && x.abmeldung.ergebnis !== 'nur-mail' ? '<br>' + esc(x.abmeldung.hinweis) : ''}${x.ignoriert ? '<br><b>ignoriert Abmeldung</b>' : ''}</td>
+      <td class="wiki-meta">${esc(x.verschoben || '')}</td>
+      <td><button type="button" class="btn sek-btn-umriss" data-sek-aktion="spam-aufheben" data-adresse="${esc(x.adresse)}">Kein Spam</button></td></tr>`).join('');
+  return `<details class="sek-dkarte sek-nz" id="sek-spam"><summary><b>🚫 Spam</b> <span class="sek-zahl">${l.length}</span>
+      <span class="wiki-meta">gesperrte Absender · neue Post still abgelegt, ohne KI</span></summary>
+      ${l.length ? `<table style="width:100%;margin-top:8px"><tr><th>Seit</th><th>Absender</th><th>Abmeldung</th><th>Spam-Ordner</th><th></th></tr>${zeilen}</table>` : '<div class="wiki-meta" style="margin-top:6px">Noch kein Absender gesperrt.</div>'}</details>`;
+}
+async function sekKeinSpam(knopf) {
+  knopf.disabled = true;
+  try {
+    const r = await sekSchreiben('/api/sekretariat/spam/kein-spam', { adresse: knopf.dataset.adresse });
+    const zeile = knopf.closest('tr');
+    if (zeile) zeile.innerHTML = `<td colspan="5"><div role="status" style="color:var(--green, #1a7f37);font-weight:600">✓ Kein Spam: ${esc(r.adresse)} entsperrt, ${r.zurueck} Post zurück in der Bewertung${r.postfach === 'ja' ? ', Mail zurück im Posteingang' : ''}.</div></td>`;
+    const sz = document.querySelector('#sek-spam .sek-zahl');
+    if (sz && Number(sz.textContent) > 0) sz.textContent = String(Number(sz.textContent) - 1);
+  } catch (e) { knopf.disabled = false; knopf.textContent = 'Fehler: ' + e.message; }
+}
+
 /** Ergebnis der letzten Entscheidung genau einmal zeigen (danach wieder leer). */
 function sekNzErgebnisEinmal() {
   const t = SEK.nzErgebnis; SEK.nzErgebnis = '';
@@ -705,6 +761,8 @@ async function sekListe() {
   SEK.daten = d;
   let nz = null;
   try { nz = await apiFetch('/api/sekretariat/nicht-zugeordnet'); } catch { nz = null; }   // Fehler → ohne Kasten, Liste bleibt
+  let spam = null;
+  try { spam = await apiFetch('/api/sekretariat/spam'); } catch { spam = null; }   // Spam-Liste (Owner 22.12.2026)
   let sp = null;
   try { sp = await apiFetch('/api/sekretariat/stichprobe'); } catch { sp = null; }   // KI-first 17.12.2026: Stichprobe stiller Ablagen
   /* Ansichten mit 0 Vorgängen ausblenden, die gewählte bleibt sichtbar (Claude-Design 08.12.2026). */
@@ -732,6 +790,7 @@ async function sekListe() {
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status"></div>
     ${sekNichtZugeordnetBlock(nz)}
+    ${sekSpamBlock(spam)}
     ${sekStichprobeBlock(sp)}
     <div id="sekListe">${inhalt}</div>
     ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}`;
@@ -2012,6 +2071,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'nz-unwichtig') sekNzOeffnen(el, 'unwichtig');
   else if (a === 'nz-spaeter') sekNzOeffnen(el, 'spaeter');
   else if (a === 'nz-persoenlich') sekNzOeffnen(el, 'persoenlich');
+  else if (a === 'nz-spam') sekNzSpam(el);
+  else if (a === 'spam-aufheben') sekKeinSpam(el);
   else if (a === 'nz-persoenlich-ok') sekNzEntscheiden(el, { art: 'persoenlich', text: sekNzWert('sekNzPText-' + el.dataset.element) });
   else if (a === 'nz-zuordnen') sekNzEntscheiden(el, { art: 'vorgang', vorgang: el.dataset.vorgang, wecken: !!(document.getElementById('sekNzWeck-' + el.dataset.element) || {}).checked });
   else if (a === 'nz-neu-ok') sekNzEntscheiden(el, { art: 'neu', titel: sekNzWert('sekNzTitel-' + el.dataset.element), objekt: sekNzWert('sekNzObjekt-' + el.dataset.element) || null,
