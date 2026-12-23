@@ -102,7 +102,7 @@ const mitKlasse = (wurzel, name) => finde(wurzel, k => klasse(k).split(' ').incl
 const MORGEN = ['Posteingang', 'Kalender', 'Reisen (7 Tage)', 'Gesundheit',
   'Fuhrpark — Fristen', 'NK-Fristen (30 Tage)', 'Banking', 'Trading (Paper)'];
 const OHNE_POST = MORGEN.slice(1);
-const ABEND = ['cc-Aufträge heute', 'Termine morgen', 'Fristen (14 Tage)'];
+const ABEND = ['Termine morgen', 'Fristen (14 Tage)'];   // „cc-Aufträge heute“ nicht auf Seite 1 (Owner 23.12.2026)
 const W = (ort, rest) => ['Wetter — ' + ort, ...rest];
 const ERWARTET = {
   '2026-11-06 morgen': W('Tuttlingen', MORGEN), '2026-11-05 morgen': W('Tuttlingen', MORGEN),
@@ -138,7 +138,7 @@ const normal = (t) => t
   .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\p{Cc}]/gu, '')
   .replace(/[\s•·:,—()]/gu, '');
 /* Originaltext ohne die Abschnitte, die Seite 1 bewusst nicht zeigt (Owner 23.12.2026 15:50). */
-const ENTFERNT = /^<b>[^<]*(Zuordnungsfragen|Offene cc-Aufträge \(24 h\))<\/b>\s*$/u;
+const ENTFERNT = /^<b>[^<]*(Zuordnungsfragen|Offene cc-Aufträge \(24 h\)|cc-Aufträge heute)<\/b>\s*$/u;
 const ohneEntfernte = (textHtml) => {
   const aus = []; let weg = false;
   for (const z of textHtml.split('\n')) {
@@ -748,4 +748,14 @@ test('Zuordnungsfragen und Offene cc-Aufträge (24 h) samt Zeilen fehlen, Nachba
   const json = JSON.stringify(g);
   assert.doesNotMatch(json, /Zuordnungsfragen|cc-Aufträge|Porsche|Vortage|ältere offene|Freigabe Vorgang/);
   assert.match(json, /Schlaf 6,5 h/);
+});
+
+test('abends fehlt „cc-Aufträge heute“ samt Offen-Liste, Termine morgen bleiben', () => {
+  const text = ['<b>🌙 Abendbriefing — Mittwoch, 23. Dezember 2026</b>', '',
+    '<b>📋 cc-Aufträge heute</b>', '• Erledigt: 5', '• Offen: 2', '  ⚠️ Porsche-Rückruf — Ihre Aktion: anrufen',
+    '  offene Aktionen der Vortage (≤ 7 Tage): 32', '  ältere offene Aktionen: 371', '',
+    '<b>📆 Termine morgen</b>', '• keine Termine'].join('\n');
+  const g = gliedern(text);
+  assert.deepEqual(g.abschnitte.map(a => a.titel), ['Termine morgen']);
+  assert.doesNotMatch(JSON.stringify(g), /cc-Aufträge|Erledigt|Porsche|Vortage|ältere offene/);
 });
