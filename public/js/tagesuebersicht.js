@@ -541,6 +541,8 @@ function heuteBriefingTextKnoten(absaetze) {
    Emojis werden entfernt; 🔴 und ⚠️ werden vorher als Ton festgehalten.
    Rückgabe null = Format unbekannt → vollständiger Text als Absätze. */
 function heuteBriefingGliedern(textHtml) {
+  /* Abschnitte des Briefings, die Seite 1 nicht zeigt (Owner 23.12.2026 15:50). */
+  const ohneAbschnitt = /^(Zuordnungsfragen|Offene cc-Aufträge \(24 h\))$/;
   const entmaskiert = String(textHtml || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   /* Pictogramme samt Variantenwähler, Verbinder und Hauttönen. Pfeile (→),
@@ -606,6 +608,9 @@ function heuteBriefingGliedern(textHtml) {
 
   for (const r of roh) {
     const titel = ohneEmoji(r.titelRoh);
+    /* Owner 23.12.2026 15:50: „Zuordnungsfragen“ und „Offene cc-Aufträge (24 h)“ samt allen Zeilen nicht auf
+       Seite 1. Nur die Anzeige; der gespeicherte Text, das Sekretariat und die Reports bleiben unverändert. */
+    if (ohneAbschnitt.test(titel)) continue;
     if (/^Wetter\b/.test(titel)) {
       const w = heuteBriefingWetter(titel, r.zeilen, ohneEmoji);
       if (w) { ergebnis.abschnitte.push(w); continue; }

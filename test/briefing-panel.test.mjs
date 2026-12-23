@@ -98,7 +98,8 @@ const finde = (k, pruefe, treffer = []) => {
 const klasse = (k) => String(k.className || (k.attribute && k.attribute.class) || '');
 const mitKlasse = (wurzel, name) => finde(wurzel, k => klasse(k).split(' ').includes(name));
 
-const MORGEN = ['Posteingang', 'Kalender', 'Reisen (7 Tage)', 'Offene cc-Aufträge (24 h)', 'Gesundheit',
+/* „Offene cc-Aufträge (24 h)“ und „Zuordnungsfragen“ zeigt Seite 1 nicht mehr (Owner 23.12.2026 15:50). */
+const MORGEN = ['Posteingang', 'Kalender', 'Reisen (7 Tage)', 'Gesundheit',
   'Fuhrpark — Fristen', 'NK-Fristen (30 Tage)', 'Banking', 'Trading (Paper)'];
 const OHNE_POST = MORGEN.slice(1);
 const ABEND = ['cc-Aufträge heute', 'Termine morgen', 'Fristen (14 Tage)'];
@@ -136,7 +137,17 @@ test('die 13 echten Briefings werden in die erwarteten Abschnitte zerlegt, Wette
 const normal = (t) => t
   .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\p{Cc}]/gu, '')
   .replace(/[\s•·:,—()]/gu, '');
-const originalZeilen = (textHtml) => textHtml
+/* Originaltext ohne die Abschnitte, die Seite 1 bewusst nicht zeigt (Owner 23.12.2026 15:50). */
+const ENTFERNT = /^<b>[^<]*(Zuordnungsfragen|Offene cc-Aufträge \(24 h\))<\/b>\s*$/u;
+const ohneEntfernte = (textHtml) => {
+  const aus = []; let weg = false;
+  for (const z of textHtml.split('\n')) {
+    if (/^<b>/.test(z)) weg = ENTFERNT.test(z);
+    if (!weg) aus.push(z);
+  }
+  return aus.join('\n');
+};
+const originalZeilen = (textHtml) => ohneEntfernte(textHtml)
   .replace(/<\/?b>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
   .split('\n').map(z => z.replace(/^\s*[•-]\s+/, '')).map(normal).filter(Boolean);
 
@@ -195,9 +206,7 @@ test('Einträge: Kalendertag, Zeit, Ihre Aktion, Frist und Ton werden erkannt', 
   assert.deepEqual(kal[0], { tag: 'Fr 06.11.', zeit: '14:00–15:00', titel: 'BvCW-Vorstand "FORUM"', sub: '1 Std.', ton: '' });
   assert.deepEqual(kal[1], { tag: '', zeit: '18:00–23:55', titel: 'FoTA Mitgliederversammlung', sub: '5,9 Std.', ton: '' });
   assert.deepEqual(kal[2], { tag: 'Mo 09.11.', zeit: 'ganztägig', titel: 'Tausch Soleflüssigkeit', sub: '1 Tag', ton: '' });
-  const cc = ab('Offene cc-Aufträge (24 h)').eintraege[0];
-  assert.equal(cc.titel, 'SWT 18213 abgelegt: N24 Reststrom Oktober 2026, Faktor 1 bestätigt');
-  assert.match(cc.sub, /^Ihre Aktion: Wenn die sieben/);
+  assert.equal(ab('Offene cc-Aufträge (24 h)'), undefined);
   const nk = ab('NK-Fristen (30 Tage)').eintraege[0];
   assert.equal(nk.titel, 'N24 — Doris: Rückmeldung v5 + Rückstandsfragen (wartet auf Antwort)');
   assert.equal(nk.sub, 'in 1 Tag (07.11.)');
@@ -205,7 +214,6 @@ test('Einträge: Kalendertag, Zeit, Ihre Aktion, Frist und Ton werden erkannt', 
   assert.equal(fz[0].ton, 'rot');
   assert.equal(fz[1].ton, 'gelb');
   assert.match(ab('Posteingang').eintraege[1].sub, /^→ Neueste: "/);
-  assert.match(ab('Offene cc-Aufträge (24 h)').eintraege[1].sub, /Performance & Reports > Statements/);
 });
 
 test('unbekanntes Format: null, damit der vollständige Text als Absätze erscheint', () => {
@@ -724,4 +732,20 @@ test('Mond über dem Horizont → Mondscheibe sichtbar, Bahn gezeichnet (Morgen-
   const g = bau.heuteTagesbogenGeometrie(lesen(gliedern(mondText(MOND_FAELLE[1])).kopf), 12 * 60 + 57);
   assert.deepEqual([g.winE, g.mondOben, g.mondBeschnitten], [1440, true, true]);
   assert.ok(g.M.x2 > 580 && g.pM.x > 20 && g.pM.x < 580, 'Bahn über den Rand, Scheibe im Fenster');
+});
+
+// ── Seite 1 ohne Zuordnungsfragen und offene cc-Aufträge (Owner 23.12.2026 15:50) ──
+test('Zuordnungsfragen und Offene cc-Aufträge (24 h) samt Zeilen fehlen, Nachbarn bleiben', () => {
+  const text = ['<b>☀️ Morgenbriefing — Mittwoch, 23. Dezember 2026 — 07:00 Uhr</b>', '📍 Tuttlingen', '',
+    '<b>📆 Kalender</b>', '• keine Termine', '',
+    '<b>🧩 Zuordnungsfragen</b>', '• MG24-Kaltwasserzaehler-E0-Leittechnik → Freigabe Vorgang MG24-Kaltwasserzaehler-E0-Leittechnik', '',
+    '<b>✈️ Reisen (7 Tage)</b>', '• keine', '',
+    '<b>📋 Offene cc-Aufträge (24 h)</b>', '• ⚠️ Porsche-Rückruf — Ihre Aktion: anrufen',
+    '• offene Aktionen der Vortage (≤ 7 Tage): 32', '• ältere offene Aktionen: 371', '',
+    '<b>❤️ Gesundheit</b>', '• Schlaf 6,5 h'].join('\n');
+  const g = gliedern(text);
+  assert.deepEqual(g.abschnitte.map(a => a.titel), ['Kalender', 'Reisen (7 Tage)', 'Gesundheit']);
+  const json = JSON.stringify(g);
+  assert.doesNotMatch(json, /Zuordnungsfragen|cc-Aufträge|Porsche|Vortage|ältere offene|Freigabe Vorgang/);
+  assert.match(json, /Schlaf 6,5 h/);
 });
