@@ -100,7 +100,7 @@ const mitKlasse = (wurzel, name) => finde(wurzel, k => klasse(k).split(' ').incl
 
 /* „Offene cc-Aufträge (24 h)“ und „Zuordnungsfragen“ zeigt Seite 1 nicht mehr (Owner 23.12.2026 15:50). */
 const MORGEN = ['Posteingang', 'Kalender', 'Reisen (7 Tage)', 'Gesundheit',
-  'Fuhrpark — Fristen', 'NK-Fristen (30 Tage)', 'Banking', 'Trading (Paper)'];
+  'Fuhrpark — Fristen', 'Banking', 'Trading (Paper)'];   // ohne „NK-Fristen (30 Tage)“ (Owner 23.12.2026 16:24)
 const OHNE_POST = MORGEN.slice(1);
 const ABEND = ['Termine morgen', 'Fristen (14 Tage)'];   // „cc-Aufträge heute“ nicht auf Seite 1 (Owner 23.12.2026)
 const W = (ort, rest) => ['Wetter — ' + ort, ...rest];
@@ -138,7 +138,7 @@ const normal = (t) => t
   .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\p{Cc}]/gu, '')
   .replace(/[\s•·:,—()]/gu, '');
 /* Originaltext ohne die Abschnitte, die Seite 1 bewusst nicht zeigt (Owner 23.12.2026 15:50). */
-const ENTFERNT = /^<b>[^<]*(Zuordnungsfragen|Offene cc-Aufträge \(24 h\)|cc-Aufträge heute)<\/b>\s*$/u;
+const ENTFERNT = /^<b>[^<]*(Zuordnungsfragen|Offene cc-Aufträge \(24 h\)|cc-Aufträge heute|NK-Fristen[^<]*)<\/b>\s*$/u;
 const ohneEntfernte = (textHtml) => {
   const aus = []; let weg = false;
   for (const z of textHtml.split('\n')) {
@@ -207,9 +207,7 @@ test('Einträge: Kalendertag, Zeit, Ihre Aktion, Frist und Ton werden erkannt', 
   assert.deepEqual(kal[1], { tag: '', zeit: '18:00–23:55', titel: 'FoTA Mitgliederversammlung', sub: '5,9 Std.', ton: '' });
   assert.deepEqual(kal[2], { tag: 'Mo 09.11.', zeit: 'ganztägig', titel: 'Tausch Soleflüssigkeit', sub: '1 Tag', ton: '' });
   assert.equal(ab('Offene cc-Aufträge (24 h)'), undefined);
-  const nk = ab('NK-Fristen (30 Tage)').eintraege[0];
-  assert.equal(nk.titel, 'N24 — Doris: Rückmeldung v5 + Rückstandsfragen (wartet auf Antwort)');
-  assert.equal(nk.sub, 'in 1 Tag (07.11.)');
+  assert.equal(ab('NK-Fristen (30 Tage)'), undefined);   // Owner 23.12.2026 16:24
   const fz = ab('Fuhrpark — Fristen').eintraege;
   assert.equal(fz[0].ton, 'rot');
   assert.equal(fz[1].ton, 'gelb');
@@ -758,4 +756,19 @@ test('abends fehlt „cc-Aufträge heute“ samt Offen-Liste, Termine morgen ble
   const g = gliedern(text);
   assert.deepEqual(g.abschnitte.map(a => a.titel), ['Termine morgen']);
   assert.doesNotMatch(JSON.stringify(g), /cc-Aufträge|Erledigt|Porsche|Vortage|ältere offene/);
+});
+
+test('NK-Fristen (Morgen) samt allen Zeilen fehlen; Fristerkennung bleibt für andere Abschnitte', () => {
+  const text = ['<b>📅 Mittwoch, 23. Dezember 2026 — 07:00 Uhr</b>', '',
+    '<b>🚗 Fuhrpark — Fristen</b>', '• Porsche Panamera — Versicherung: in 10 Tagen (01.01.2027)', '',
+    '<b>🏠 NK-Fristen (30 Tage)</b>', '• N24 — NK-Abrechnung 2025 zustellen (§ 556 BGB): in 8 Tagen (31.12.)',
+    '• MG24 — MG24 E-Check Photovoltaikanlage – ADREX Service – ÜBERFÄLLIG: überfällig seit 264 Tagen (03.04.) 🔴',
+    '• ⚠️ veraltet? 6 (über 14 Tage überfällig, seither nicht bearbeitet)', '',
+    '<b>💶 Banking</b>', '• Konten: 3'].join('\n');
+  const g = gliedern(text);
+  assert.deepEqual(g.abschnitte.map(a => a.titel), ['Fuhrpark — Fristen', 'Banking']);
+  assert.doesNotMatch(JSON.stringify(g), /NK-|556|ADREX|veraltet/);
+  const fz = g.abschnitte[0].eintraege[0];
+  assert.equal(fz.titel, 'Porsche Panamera — Versicherung');
+  assert.equal(fz.sub, 'in 10 Tagen (01.01.2027)');
 });

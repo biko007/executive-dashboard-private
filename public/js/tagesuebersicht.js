@@ -542,7 +542,7 @@ function heuteBriefingTextKnoten(absaetze) {
    Rückgabe null = Format unbekannt → vollständiger Text als Absätze. */
 function heuteBriefingGliedern(textHtml) {
   /* Abschnitte des Briefings, die Seite 1 nicht zeigt (Owner 23.12.2026 15:50). */
-  const ohneAbschnitt = /^(Zuordnungsfragen|Offene cc-Aufträge \(24 h\)|cc-Aufträge heute)$/;   // „cc-Aufträge heute“ (abends) seit 23.12.2026 16:15
+  const ohneAbschnitt = /^(Zuordnungsfragen|Offene cc-Aufträge \(24 h\)|cc-Aufträge heute|NK-Fristen\b.*)$/;   // „cc-Aufträge heute“ (abends) 16:15, „NK-Fristen (30 Tage)“ 16:24
   const entmaskiert = String(textHtml || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   /* Pictogramme samt Variantenwähler, Verbinder und Hauttönen. Pfeile (→),
