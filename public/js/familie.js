@@ -32,7 +32,7 @@ function famMonatAuswahl(aktuell) {
 function famPersonKarte(p) {
   const zeilen = p.konten.map((k) => `
       <tr>
-        <td style="white-space:normal">${esc(k.bezeichnung)} <span style="color:var(--muted)">…${esc(k.endziffern)}</span>
+        <td style="white-space:normal">${esc(k.bezeichnung)} <span style="color:var(--muted)"${k.iban ? ' title="' + esc(k.iban) + '"' : ''}>…${esc(k.endziffern)}</span>
           <div style="font-size:12px;color:var(--muted)">${esc(FAM_QUELLE[k.quelle] || k.quelle)}${k.hinweis ? ' · ' + esc(k.hinweis) : ''}</div></td>
         <td style="text-align:right;white-space:nowrap">${famEuro(k.saldo)}<div style="font-size:12px;color:var(--muted)">${famDatum(k.saldoDatum)}</div></td>
         <td style="text-align:right;white-space:nowrap">${k.anzahl ? famEuro(k.eingaenge) : '–'}</td>
