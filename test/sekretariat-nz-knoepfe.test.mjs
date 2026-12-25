@@ -20,9 +20,24 @@ test('Element-Kennung wird maskiert (keine Einschleusung über Titel/Kennung)', 
   assert.doesNotMatch(sekNzKnoepfe({ element: '"><script>' }), /<script>/);
 });
 
-test('Liste hängt die Knöpfe an jeden Eintrag, seit 19.12.2026 auch an gesendete Mails (dort ohne „Mail öffnen“)', () => {
-  assert.match(funktion('sekNichtZugeordnetBlock'), /`\}\$\{sekNzKnoepfe\(x\)\}<\/td>/);
-  assert.match(funktion('sekNichtZugeordnetBlock'), /x\.art === 'gesendet' \? '' : `<button type="button" class="sek-link" data-sek-aktion="original"/);
+test('Liste hängt die Knöpfe an jeden Eintrag; seit 25.12.2026 hat jede Mail, auch die gesendete, „Mail öffnen“', () => {
+  assert.match(funktion('sekNichtZugeordnetBlock'), /\}\)\(\)\}\$\{sekNzKnoepfe\(x\)\}<\/td>/);
+  assert.match(funktion('sekNichtZugeordnetBlock'), /x\.art === 'gesendet';/);
+});
+
+test('Spam-Kasten steht ganz unten im Reiter, unter Liste und Erklärung (Owner 25.12.2026)', () => {
+  const l = funktion('sekListe');
+  const pos = (t) => l.indexOf(t);
+  assert.ok(pos('${sekNichtZugeordnetBlock(nz)}') < pos('${sekStichprobeBlock(sp)}'));
+  assert.ok(pos('<div id="sekListe">') < pos('${sekSpamBlock(spam)}'));
+  assert.ok(pos('SEK_KNOPF_HINWEIS') < pos('${sekSpamBlock(spam)}'));
+  assert.equal(l.split('sekSpamBlock(').length - 1, 1);
+});
+
+test('fehlende Mail: verständliche Meldung statt Fehlercode', () => {
+  assert.match(js, /NICHT_GEFUNDEN: 'Diese Mail ist im Postfach nicht mehr vorhanden/);
+  assert.match(funktion('sekOriginal'), /e\.verstaendlich/);
+  assert.match(funktion('sekOriginalHolen'), /SEK_ORIGINAL_FEHLER\[j\.code\]/);
 });
 
 test('alle Klicks gehen an den Core-Weg /entscheiden bzw. /zuruecknehmen (kein Inbox-Auftrag)', () => {

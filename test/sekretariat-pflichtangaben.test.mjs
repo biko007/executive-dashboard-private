@@ -28,7 +28,7 @@ test('nichts fehlt, oder Vorgang wartet/ruht/erledigt: keine Zeile', () => {
   for (const status of ['wartet', 'ruhend', 'erledigt']) assert.equal(h.sekFehltZeile({ status, fehlt: ['Betrag'] }), '');
 });
 
-test('„Nicht zugeordnet“: Kasten nur mit Einträgen, gesendete Mails ohne Öffnen-Knopf, Titel escaped', () => {
+test('„Nicht zugeordnet“: Kasten nur mit Einträgen, gesendete Mails mit Mail-Vorschau (seit 25.12.2026), Titel escaped', () => {
   assert.equal(h.sekNichtZugeordnetBlock(null), '');
   assert.equal(h.sekNichtZugeordnetBlock({ eintraege: [] }), '');
   const html = h.sekNichtZugeordnetBlock({ eintraege: [
@@ -38,6 +38,7 @@ test('„Nicht zugeordnet“: Kasten nur mit Einträgen, gesendete Mails ohne Ö
   assert.match(html, /❓ Nicht zugeordnet<\/b> <span class="sek-zahl">2<\/span>/);
   assert.match(html, /📤 gesendet/);
   assert.match(html, /Scan &lt;b&gt;/);
-  assert.equal((html.match(/data-sek-aktion="original"/g) || []).length, 1);
+  assert.equal((html.match(/data-sek-aktion="original"/g) || []).length, 2);
+  assert.match(html, /data-element="m-cbadef8c" data-typ="mail"/);
   assert.match(html, /data-element="d-1" data-typ="dokument"/);
 });

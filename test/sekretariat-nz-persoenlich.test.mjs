@@ -23,7 +23,8 @@ test('gesendete Einträge bekommen die Knöpfe', () => {
     { art: 'gesendet', element: 'm-43b537b1', zeit: '2026-12-18T09:00:00Z', titel: 'Re: Greetings', wo: 'Yahoo an freund@example.org', grund: 'gesendete Mail ohne erkennbaren Vorgang' }] });
   assert.match(h, /data-sek-aktion="nz-persoenlich" data-element="m-43b537b1"/);
   assert.match(h, /data-sek-aktion="nz-vorgang" data-element="m-43b537b1"/);
-  assert.doesNotMatch(h, /Mail öffnen/);
+  /* seit 25.12.2026 mit Mail-Vorschau (dieselbe Ansicht wie im Vorgang) */
+  assert.match(h, /data-sek-aktion="original" data-element="m-43b537b1" data-typ="mail" data-ziel="sekNz-m-43b537b1">Mail öffnen</);
 });
 
 test('„Persönlich“ sendet art persoenlich an den Core-Weg; Ergebnis nennt den privaten Kontakt', () => {

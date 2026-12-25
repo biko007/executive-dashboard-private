@@ -486,8 +486,10 @@ function sekNichtZugeordnetBlock(nz) {
   /* Rückstand-KI (Owner-Freigabe 19.12.2026 06:54): echt offene Fälle mit Dringlichkeit, der Core sortiert sie nach vorn. */
   const zeilen = l.map((x) => `<tr><td>${esc(sekDatum(x.zeit))}</td><td>${x.dringlichkeit ? `<b>${SEK_NZ_DRINGLICH[x.dringlichkeit] || ''}</b><br>` : ''}${esc(SEK_NZ_ART[x.art] || x.art)}</td>
       <td><b>${esc(x.titel || x.element)}</b><div class="wiki-meta">${esc(x.wo || '')}</div>
-        ${x.art === 'gesendet' ? '' : `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${(x.typ || x.art) === 'mail' ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${(x.typ || x.art) === 'mail' ? 'Mail öffnen' : 'Datei öffnen'}</button>
-        <div id="sekNz-${esc(x.element)}"></div>`}${sekNzKnoepfe(x)}</td>
+        ${(() => { /* Mail-Vorschau auch für gesendete Mails (Owner 25.12.2026): dieselbe Ansicht wie in der Vorgangsansicht. */
+          const mail = (x.typ || x.art) === 'mail' || x.art === 'gesendet';
+          return `<button type="button" class="sek-link" data-sek-aktion="original" data-element="${esc(x.element)}" data-typ="${mail ? 'mail' : 'dokument'}" data-ziel="sekNz-${esc(x.element)}">${mail ? 'Mail öffnen' : 'Datei öffnen'}</button>
+        <div id="sekNz-${esc(x.element)}"></div>`; })()}${sekNzKnoepfe(x)}</td>
       <td class="wiki-meta">${esc(x.grund || '')}</td></tr>`).join('');
   return `<details class="sek-dkarte sek-nz" id="sek-nicht-zugeordnet"${SEK.nzOffen ? ' open' : ''}><summary><b>❓ Nicht zugeordnet</b> <span class="sek-zahl">${l.length}</span>
       <span class="wiki-meta">ohne Vorgang, bitte prüfen · Dateien/Mails 7 Tage, „zu prüfen“ 30 Tage</span></summary>
@@ -791,10 +793,10 @@ async function sekListe() {
     </div>
     <div id="sekListeMeldung" class="wiki-meta" role="status"></div>
     ${sekNichtZugeordnetBlock(nz)}
-    ${sekSpamBlock(spam)}
     ${sekStichprobeBlock(sp)}
     <div id="sekListe">${inhalt}</div>
-    ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}`;
+    ${d.vorgaenge.length ? `<p class="sek-erklaerung">${SEK_KNOPF_HINWEIS}</p>` : ''}
+    ${sekSpamBlock(spam)}`;   /* Spam ganz unten (Owner 25.12.2026 08:59: oben nicht sehen) */
   sekMehrPruefen();
   stamp();
   sekLaufStandZeigen();
@@ -1162,14 +1164,32 @@ async function sekOriginal(el) {
   if (ziel.innerHTML) { ziel.innerHTML = ''; return; }   // zweiter Klick schließt
   ziel.innerHTML = '<div class="wiki-meta">Mail wird aus dem Postfach geholt …</div>';
   try {
-    const o = await apiFetch('/api/sekretariat/elemente/' + encodeURIComponent(element) + '/original');
+    const o = await sekOriginalHolen(element);
     ziel.innerHTML = `<div class="card" style="padding:10px 12px;margin-top:6px;background:var(--surface-2,#fafafa)">
       <div class="wiki-meta">Von ${esc(o.von || '')}${o.an ? ' · an ' + esc(o.an) : ''} · ${esc(fmtDT(o.datum))}</div>
       <div style="font-weight:600;margin:2px 0 6px">${esc(o.titel)}</div>
       ${o.anhaenge.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${o.anhaenge.map((a) =>
         `<button class="btn" data-sek-aktion="anhang" data-element="${esc(element)}" data-nr="${a.nr}">📎 ${esc(a.name)}</button>`).join('')}</div>` : ''}
       <div style="white-space:pre-wrap;font-size:13px;max-height:420px;overflow:auto">${esc(o.text || '(ohne Text)')}</div></div>`;
-  } catch (e) { ziel.innerHTML = '<div class="wiki-meta">Nicht abrufbar: ' + esc(netzFehlerText(e)) + '</div>'; }
+  } catch (e) { ziel.innerHTML = '<div class="wiki-meta">' + esc(e.verstaendlich || 'Nicht abrufbar: ' + netzFehlerText(e)) + '</div>'; }
+}
+
+/* Mail holen; die Fehlermeldung des Servers (Code) in einen verständlichen Satz übersetzen (Owner 25.12.2026). */
+const SEK_ORIGINAL_FEHLER = {
+  NICHT_GEFUNDEN: 'Diese Mail ist im Postfach nicht mehr vorhanden (gelöscht oder verschoben). Betreff, Absender und Datum oben stammen aus der Erfassung.',
+  VERBINDUNG_WEG: 'Das Postfach ist gerade nicht erreichbar. Bitte in ein paar Minuten noch einmal öffnen.',
+  ELEMENT_UNBEKANNT: 'Zu diesem Eintrag ist keine Mail gespeichert.',
+};
+async function sekOriginalHolen(element) {
+  const res = await netzFetch('/dashboard/api/sekretariat/elemente/' + encodeURIComponent(element) + '/original?token=' + encodeURIComponent(TOKEN));
+  if (res.status === 401) { logout(); throw new Error('401'); }
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}));
+    const f = new Error(`HTTP ${res.status}`);
+    f.verstaendlich = SEK_ORIGINAL_FEHLER[j.code] || (res.status >= 500 ? 'Das Postfach hat nicht geantwortet (' + (j.error || res.status) + '). Bitte später noch einmal öffnen.' : j.error ? 'Nicht abrufbar: ' + j.error : '');
+    throw f;
+  }
+  return res.json();
 }
 
 /* Delegieren: ein Chip je Person (Klick = bisherige Delegieren-Aktion). Ob zusätzlich ein Mailentwurf an die Person
