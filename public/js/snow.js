@@ -895,11 +895,12 @@ async function snowDetail(id) {
   const linkEintrag = SNOW.linkKonfig?.gebiete?.[g.id];
   const aktionsLinks = snowAktionsLinks(linkEintrag);
   const planLink = aktionsLinks.find((x) => x.feld === 'pistenplan');
-  /* Zwei Zeilen (Owner 07.12.2026): oben die Lage am Berg, unten Reiseinfo und Bewertungsportale – hält den Kopf niedrig. */
+  /* Zwei Zeilen: Reihenfolge wie seit 07.12.2026 (Lage am Berg, Messstation, dann Reiseinfo und Bewertungsportale);
+     aufgeteilt 4 oben, Rest unten (Owner 26.12.2026). */
   const INFO_FELDER = ['tourismus', 'skiresort', 'bergfex'];
-  const zeileLage = [...aktionsLinks.filter((x) => !INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation')].join('');
-  const zeileInfo = aktionsLinks.filter((x) => INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text)).join('');
-  const aktionen = [zeileLage, zeileInfo].filter(Boolean).map((z) => `<div class="snow-d-zeile">${z}</div>`).join('');
+  const chipsLinks = [...aktionsLinks.filter((x) => !INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text)), link(d.links.station, 'Messstation'),
+    ...aktionsLinks.filter((x) => INFO_FELDER.includes(x.feld)).map((x) => link(x.url, x.text))];
+  const aktionen = snowLinkReihen(chipsLinks).map((r) => `<div class="snow-d-zeile">${r.join('')}</div>`).join('');
   // Titel führt zum Liftbetreiber (Tickets), Owner 07.12.2026; ohne geprüften Link bleibt er reiner Text
   const betreiber = snowBetreiberLink(linkEintrag);
   const titel = betreiber ? `<a class="snow-d-titel" href="${esc(betreiber)}" target="_blank" rel="noopener" title="Liftbetreiber: Tickets und Skipass">${esc(g.name)}</a>` : esc(g.name);

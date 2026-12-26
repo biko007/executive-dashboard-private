@@ -149,3 +149,14 @@ test('Prüfskript: Betreiber, Tourismus und Portale brauchen den Gebietsnamen, b
   assert.equal(bewerten('bergfex', bf, { status: 403, typ: 'text/html', text: '', endUrl: bf }, g).ergebnis, 'ungeprueft');
   assert.equal(bewerten('skiresort', s, { status: 403, typ: 'text/html', text: '', endUrl: s }, g).ergebnis, 'fehler', '403 nur bei bergfex toleriert');
 });
+
+test('Detailkopf: Links in zwei Reihen, die ersten vier oben, der Rest unten (Owner 26.12.2026)', () => {
+  const ctx3 = { URL };
+  vm.runInNewContext(lies('public/js/snow-geo.js') + '\nthis.geo = { snowLinkReihen };', ctx3);
+  const R = (xs) => JSON.parse(JSON.stringify(ctx3.geo.snowLinkReihen(xs)));
+  assert.deepEqual(R(['a', 'b', 'c', 'd', 'e', 'f', 'g']), [['a', 'b', 'c', 'd'], ['e', 'f', 'g']]);
+  assert.deepEqual(R(['a', '', 'b', 'c', 'd', 'e']), [['a', 'b', 'c', 'd'], ['e']], 'leere Einträge (ungeprüfte Links) zählen nicht');
+  assert.deepEqual(R(['a', 'b', 'c']), [['a', 'b', 'c']]);
+  assert.deepEqual(R(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']), [['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'h']]);
+  assert.deepEqual(R([]), []);
+});

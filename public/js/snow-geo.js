@@ -487,6 +487,13 @@ function snowAktionsLinks(eintrag) {
     .map(([feld, text]) => ({ feld, text, url: eintrag[feld].url, quelle: eintrag[feld].quelle }));
 }
 
+/** Reihen der Aktions-Links im Kopf der Detailseite (Owner 26.12.2026): oben die ersten vier, darunter der Rest,
+ *  Reihenfolge unverändert. Leere Einträge entfallen; ohne Links keine Reihe. */
+function snowLinkReihen(chips) {
+  const alle = (chips || []).filter(Boolean);
+  return [alle.slice(0, 4), alle.slice(4)].filter((r) => r.length);
+}
+
 /** Liftbetreiber mit Ticketverkauf (Owner 07.12.2026): Ziel des Titels der Detailseite, sonst null. */
 function snowBetreiberLink(eintrag) {
   const b = eintrag && eintrag.betreiber;
