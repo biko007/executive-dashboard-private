@@ -397,7 +397,8 @@ function sekKontextZeile(z, mitBezuegen = true) {
   return `<div class="sek-k-kontext">${sekKontext(z, mitBezuegen).map((t) =>
     `<span${t.kennung ? ' class="sek-kennung"' : ''}${t.titel ? ` title="${esc(t.titel)}"` : ''}>${esc(t.text)}</span>`).join('')}</div>`;
 }
-/** Aktionen: „Freigeben“ einziger Primärknopf (nur wo die Aktion existiert), rechts „Ruhen lassen“/„Erledigt“ als Umriss-Knöpfe. */
+/** Aktionen: „Freigeben“ einziger Primärknopf (nur wo die Aktion existiert), rechts „Wartet…“/„Ruhen lassen“/„Erledigt“ als
+    Umriss-Knöpfe. „Wartet…“ auf der Karte (Owner 29.12.2026, Telegram 78f0ad89) öffnet den Kasten der Detailseite an der Karte. */
 function sekAktionen(z) {
   const kurz = esc(z.kurz || z.kennung);
   const freigabe = z.schritt && z.schritt.status === 'offen' && z.schritt.art === 'freigabe';
@@ -405,6 +406,7 @@ function sekAktionen(z) {
       ${freigabe ? `<button class="btn sek-btn-primaer" data-sek-aktion="freigeben-start" data-vorgang="${kurz}" data-schritt="${z.schritt.id}">Freigeben</button>
         ${z.kurzfassung && ['a', 'b', 'd'].includes(z.vorschlag) ? '' : `<span class="sek-folge">${esc(sekFreigabeFolge(z.vorschlag, z.absender))}</span>`}` : ''}
       <span class="sek-rechts">
+        ${sekDarf(z, 'wartet', ['offen', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="wartet-karte" data-vorgang="${kurz}" title="Wartet auf Zahlung, Antwort oder Lieferung">Wartet…</button>` : ''}
         ${sekDarf(z, 'ruhend', ['offen', 'wartet', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-ruhend" data-vorgang="${kurz}">Ruhen lassen</button>` : ''}
         ${sekDarf(z, 'erledigt', ['offen', 'wartet', 'ruhend', 'freigegeben'].includes(z.status)) ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-erledigt" data-vorgang="${kurz}">Erledigt</button>` : ''}
         ${sekDarf(z, 'aufwecken', z.status === 'ruhend') ? `<button class="btn sek-btn-umriss" data-sek-aktion="liste-zurueckholen" data-vorgang="${kurz}">Zurückholen</button>` : ''}
@@ -712,7 +714,7 @@ function sekKarte(z) {
   return `
     <article class="sek-karte sek-${ton.ton}">
       ${sekKartenKopf(z)}
-      ${sekWartegrundZeile(z, true)}
+      ${sekWartegrundZeile(z, false)}
       ${sekFehltZeile(z)}
       <h3 class="sek-k-titel"><a href="#" data-sek-aktion="oeffnen" data-vorgang="${esc(z.kurz || z.kennung)}">${esc(sekTitel(z))}</a></h3>
       ${sekKontextZeile(z)}
@@ -1903,8 +1905,41 @@ async function sekWartenSetzen(kurz) {
   try {
     const r = await sekSchreiben(`/api/sekretariat/vorgaenge/${encodeURIComponent(kurz)}/ereignis`, { art: 'wartet', text: worauf, datum: termin, ...(kalender ? { kalender: true } : {}) });
     const kalText = r && r.kalender ? (r.kalender.ok ? ' – Kalendereintrag ' + (r.kalender.neu ? 'angelegt' : 'war schon da') : ' – Kalendereintrag fehlgeschlagen: ' + r.kalender.fehler) : '';
-    await sekWeiterNachAktion(kurz, `${kurz} wartet: ${worauf} bis ${sekDatum(termin)}${kalText}`);
+    const meldung = `${kurz} wartet: ${worauf} bis ${sekDatum(termin)}${kalText}`;
+    const box = document.getElementById('sekWartenBox');
+    /* Auf der Karte gesetzt: Liste neu laden – die Karte verlässt „Freigabe nötig“, man bleibt in der Liste. */
+    if (box && box.dataset && box.dataset.karte) {
+      await sekListe();
+      const lm = document.getElementById('sekListeMeldung');
+      if (lm) lm.textContent = meldung + '. Rückgängig: Titel anklicken → Status ändern.';
+    } else await sekWeiterNachAktion(kurz, meldung);
   } catch (e) { if (m) m.textContent = 'Nicht gesetzt: ' + e.message; }
+}
+
+/* „Wartet…“ auf der Karte (Owner 29.12.2026, Telegram 78f0ad89): derselbe Kasten und dieselbe Vorbelegung wie auf der
+   Detailseite, unter der Knopfzeile der Karte eingesetzt; „Auf wartet setzen“ läuft über sekWartenSetzen. Höchstens ein
+   Kasten zugleich; ein zweiter Klick auf denselben Knopf schließt ihn. */
+async function sekWartenKarte(knopf) {
+  const kurz = knopf.dataset.vorgang;
+  const alt = document.getElementById('sekWartenBox');
+  if (alt) { const offen = alt.dataset.karte === kurz; alt.remove(); if (offen) return; }
+  const karte = knopf.closest('.sek-karte');
+  const zeile = karte && karte.querySelector('.sek-k-aktionen');
+  if (!zeile) { await sekDetail(kurz); sekWartenOeffnen(); return; }
+  knopf.disabled = true;
+  let v;
+  try {
+    const d = await apiFetch('/api/sekretariat/vorgaenge/' + encodeURIComponent(kurz));
+    v = Object.assign({}, d.vorgang, { wartegrund: d.wartegrund || null });
+  } catch (e) {
+    const m = document.getElementById('sekListeMeldung');
+    if (m) m.textContent = `${kurz}: Vorgang nicht abrufbar – ${netzFehlerText(e)}`;
+    return;
+  } finally { knopf.disabled = false; }
+  zeile.insertAdjacentHTML('afterend', sekWartenBox(kurz, v));
+  const box = document.getElementById('sekWartenBox');
+  box.dataset.karte = kurz;
+  sekWartenOeffnen();
 }
 
 /* „Ruhen lassen…“ (Owner 16.12.2026): Bedingung + Datum im eigenen Kasten, ein Klick setzt „ruhend“. Der Text ist die
@@ -2079,7 +2114,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'ablehnen') sekAblehnen(el.dataset.vorgang, Number(el.dataset.schritt));
   else if (a === 'ereignis') sekEreignis(el.dataset.vorgang, el.dataset.art);
   else if (a === 'wartet-oeffnen') sekWartenOeffnen();
-  else if (a === 'wartet-karte') sekDetail(el.dataset.vorgang).then(() => sekWartenOeffnen());
+  else if (a === 'wartet-karte') sekWartenKarte(el);
   else if (a === 'wartet-setzen') sekWartenSetzen(el.dataset.vorgang);
   else if (a === 'ruhen-oeffnen') sekRuhenOeffnen();
   else if (a === 'ruhen-setzen') sekRuhenSetzen(el.dataset.vorgang);

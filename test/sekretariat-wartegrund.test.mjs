@@ -27,7 +27,7 @@ test('Karte zeigt den Grund oben, mit Vorschlag und Knopf „Wartet…“', () =
   assert.match(html, /data-sek-aktion="wartet-karte" data-vorgang="Privat-Abo-PorscheConnect-911Turbo">Wartet…<\/button>/);
   // Die Zeile steht direkt unter dem Kartenkopf, vor dem Titel.
   // Seit 17.12.2026 folgt darunter „Es fehlt: …“ (sekretariat-pflichtangaben.test.mjs), weiterhin vor dem Titel.
-  assert.match(fn('function sekKarte('), /\$\{sekKartenKopf\(z\)\}\s*\$\{sekWartegrundZeile\(z, true\)\}\s*\$\{sekFehltZeile\(z\)\}\s*<h3/);
+  assert.match(fn('function sekKarte('), /\$\{sekKartenKopf\(z\)\}\s*\$\{sekWartegrundZeile\(z, false\)\}\s*\$\{sekFehltZeile\(z\)\}\s*<h3/);
 });
 
 test('ohne Wartegrund, oder schon wartend/ruhend: keine Zeile', () => {
@@ -55,8 +55,8 @@ test('bestehendes Warten und Lastschrift-Vorschlag bleiben wie bisher', () => {
   assert.deepEqual(h.sekWartenVorschlag({ zahlungsplan: { art: 'lastschrift', empfaenger: 'Zisch-Frisch', faellig: '2026-12-22' } }), { worauf: 'Lastschrift Zisch-Frisch', termin: '2026-12-22' });
 });
 
-test('Kartenknopf öffnet das Detail mit offenem Kasten; Detail zeigt den Grund und reicht ihn in den Kasten', () => {
-  assert.match(js, /else if \(a === 'wartet-karte'\) sekDetail\(el\.dataset\.vorgang\)\.then\(\(\) => sekWartenOeffnen\(\)\);/);
+test('Kartenknopf öffnet den Kasten an der Karte (seit 29.12.2026); Detail zeigt den Grund und reicht ihn in den Kasten', () => {
+  assert.match(js, /else if \(a === 'wartet-karte'\) sekWartenKarte\(el\);/);
   assert.match(fn('async function sekDetail('), /const v = Object\.assign\(\{\}, d\.vorgang, \{ wartegrund: d\.wartegrund \|\| null \}\);/);
   assert.match(fn('async function sekDetail('), /\$\{sekWartegrundZeile\(v, false\)\}\s*\$\{sekFehltZeile\(v\)\}\s*<h2 class="sek-d-titel">/);
   assert.match(fn('async function sekDetail('), /sekWartenBox\(kurz, v\)/);

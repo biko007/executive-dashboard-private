@@ -17,7 +17,7 @@ const h = new Function('esc', 'sekDatum', 'SEK', [nzArt, fn('function sekFehltZe
 test('Karte und Detail zeigen „Es fehlt: …“ oben, unter dem Wartegrund und vor dem Titel', () => {
   const html = h.sekFehltZeile({ status: 'offen', fehlt: ['Beleg/Rechnung', 'Bankumsatz/Gegenkonto'] });
   assert.match(html, /⚠️ Es fehlt: Beleg\/Rechnung, Bankumsatz\/Gegenkonto/);
-  assert.match(fn('function sekKarte('), /sekWartegrundZeile\(z, true\)\}\s*\$\{sekFehltZeile\(z\)\}\s*<h3/);
+  assert.match(fn('function sekKarte('), /sekWartegrundZeile\(z, false\)\}\s*\$\{sekFehltZeile\(z\)\}\s*<h3/);
   assert.match(js, /sekWartegrundZeile\(v, false\)\}\s*\$\{sekFehltZeile\(v\)\}\s*<h2/);
   assert.match(js, /v\.fehlt = d\.fehlt \|\| \[\];/);
 });
