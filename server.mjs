@@ -3321,6 +3321,9 @@ app.get('/api/snow/kacheln/:ebene/:z/:x/:y.png', auth, async (req, res) => {
   } catch (e) { console.error('[snow/kacheln]', e?.message || e); res.status(500).json({ error: 'Kachel nicht lieferbar' }); }
 });
 app.get('/api/snow/*', requireSession, proxyToCore);
+/* Reiter „Mein Jahr“ (Owner 30.12.2026): Aufenthaltstagebuch und Jahreskennzahlen; schreiben nur die Owner-Eingabe je Tag. */
+app.get('/api/mein-jahr', requireSession, proxyToCore);
+app.post('/api/mein-jahr/tage', requireSession, requireCsrf, proxyToCore);
 app.put('/api/snow/einstellungen', requireSession, requireCsrf, proxyToCore);
 app.get('/api/wiki/search', requireSession, proxyToCore);
 app.get('/api/wiki/categories', requireSession, proxyToCore);
